@@ -3,7 +3,7 @@
   "name": "Conjure UCG",
   "format": 2,
   "testing": true,
-  "cardCount": 50
+  "cardCount": 51
  },
  "cards": [
   {
@@ -2625,6 +2625,62 @@
    "mark": "wm_cmudw0ix3xj34z",
    "range": "",
    "testing": 1
+  },
+  {
+   "id": "cmwmrsxk5h0hqh",
+   "name": "_Cage Hound",
+   "manaCost": "VR",
+   "cmc": "2",
+   "colors": [
+    "red",
+    "violet"
+   ],
+   "superTypes": [
+    "Quick",
+    "Character"
+   ],
+   "subTypes": [
+    "Fanged",
+    "Undead"
+   ],
+   "attack": "3",
+   "health": "2",
+   "arcane": "",
+   "ruleText": "Swift\nThis card Arrives Locked, unless a Character died this turn.",
+   "flavor": "\"You accidently cut yourself on the fence, which you quickly forgot about once you heard the ragged footsteps.\"",
+   "saga": "My Cards",
+   "sagaId": "my-cards-fd0flxp",
+   "sagaIds": [
+    "my-cards-fd0flxp"
+   ],
+   "revision": "",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2026",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmwmrsxk57f3iboncd0d4",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "3"
+    },
+    {
+     "type": "health",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-18",
+   "range": "",
+   "testing": 1,
+   "flavorRows": ""
   }
  ]
 }

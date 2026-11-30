@@ -31976,7 +31976,7 @@
    "revision": "Rev 1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2026",
-   "lastUpdated": "2026-10-01",
+   "lastUpdated": "2026-11-20",
    "variants": [
     {
      "id": "v1",
@@ -43033,19 +43033,19 @@
    "arcane": "",
    "ruleText": "Spells you play cost {1} less for each Green or Blue counter on this card.\nObjects you play cost {1} less for each Orange or Yellow counter on this card.\nWhenever you play an Object or Spell, you may put a +1 or Color counter among colors of that card’s Mana Cost on this card.",
    "flavor": "",
-   "imageUrl": "",
+   "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/image314.webp",
    "art": "",
    "saga": "Beginnings",
    "revision": "Rev 1.0",
    "artist": "Midjourney",
    "designer": "ConjureUCG LLC 2026",
-   "lastUpdated": "2026-09-05",
+   "lastUpdated": "2026-11-20",
    "variants": [
     {
      "id": "v1",
      "label": "Default",
      "art": "",
-     "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art/image314.webp",
+     "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/userart_cmwoajymh4eo3h_mwoatqjx.webp",
      "artXf": {
       "z": 1,
       "x": 0,

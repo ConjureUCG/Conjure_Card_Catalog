@@ -384,12 +384,6 @@
   "reminder": "Unblockable — This card can’t be blocked."
  },
  {
-  "name": "Unique",
-  "mode": "keyword",
-  "match": "Unique",
-  "reminder": "Unique — Decks may contain only one of this card."
- },
- {
   "name": "Unlimited",
   "mode": "keyword",
   "match": "Unlimited",
@@ -659,5 +653,15 @@
   "__custom": true,
   "__id": "kwc_cmtr9p43fa273g",
   "__alias": true
+ },
+ {
+  "name": "Unique",
+  "mode": "keyword",
+  "match": "Unique",
+  "reminder": "Unique — Decks may contain only one of this card.",
+  "reminderBare": "",
+  "param": "none",
+  "__custom": true,
+  "__id": "kwc_cmwqlm2gx04nwm"
  }
 ]

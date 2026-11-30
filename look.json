@@ -98,7 +98,7 @@
     "oh": "#ff00f7",
     "f": "#ebe6d5",
     "fh": "#6feccd",
-    "t": "#302803",
+    "t": "#000000",
     "shape": "box",
     "hl": "fiery",
     "w": 1.5
@@ -675,12 +675,22 @@
     "param": "none",
     "reminder": "Flip a coin to determine \"Heads or Tails\".",
     "reminderBare": ""
+   },
+   {
+    "id": "kwc_cmwqlm2gx04nwm",
+    "name": "Unique",
+    "mode": "keyword",
+    "match": "Unique",
+    "matchAlt": "",
+    "param": "none",
+    "reminder": "Unique — Decks may contain only one of this card.",
+    "reminderBare": ""
    }
   ],
   "cardLook": {
    "frame": "classic",
    "orbs": "",
-   "back": "epitaph"
+   "back": "cosmos"
   },
   "format": 1
  },
