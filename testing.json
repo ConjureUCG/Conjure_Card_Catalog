@@ -3,7 +3,7 @@
   "name": "Conjure UCG",
   "format": 2,
   "testing": true,
-  "cardCount": 51
+  "cardCount": 59
  },
  "cards": [
   {
@@ -31,9 +31,9 @@
    "ruleText": "Overwhelm, Intimidate\nDiscard 1: Another target Character you control with Arcane less than this card's Arcane gains Thaumaturge this turn.",
    "flavor": "",
    "saga": "Beginnings",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "orbs": [
@@ -55,7 +55,7 @@
     }
    ],
    "range": "",
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "cid": "c1fhd70c1xt2dpy",
    "sagaIds": [
     "Beginnings"
@@ -105,10 +105,10 @@
    "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/image317.webp",
    "art": "",
    "saga": "Infinite",
-   "revision": "Rev 1.0",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
-   "lastUpdated": "2026-10-03",
+   "designer": "Conjure UCG LLC 2027",
+   "lastUpdated": "2026-11-30",
    "variants": [
     {
      "id": "v1",
@@ -149,9 +149,9 @@
    "ruleText": "Raid — Target Non-Ongoing Spell in your Grave gains Recall this turn.\nEmpower — Target Non-Ongoing Action in your Grace gains Recall this turn.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmurpwi95k0ae7f3sehs3",
@@ -178,7 +178,7 @@
    ],
    "sagaId": "Beginnings",
    "range": "",
-   "lastUpdated": "2026-10-07",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -203,9 +203,9 @@
    "ruleText": "Arrive — Target Character gains -2 this turn.\nSacrifice, Sacrifice a Character or pay 3 Life: Delve 2.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmurpwi953zqvjd0ktdp4",
@@ -234,7 +234,7 @@
     "Beginnings"
    ],
    "sagaId": "Beginnings",
-   "lastUpdated": "2026-10-03",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -260,9 +260,9 @@
    "ruleText": "Intimidate, Lethal\nArrive — Pay X Life, Revive target Character with Mana Cost X or less. That card gains Intimidate, Lethal, Swift, and Decayed this turn, Banish it at the next Offset.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmurpwi96zz3dex4fnuzr",
@@ -289,7 +289,7 @@
     "Beginnings"
    ],
    "sagaId": "Beginnings",
-   "lastUpdated": "2026-11-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -315,9 +315,9 @@
    "ruleText": "Coalesce — Arm this card.\nAs long as this card is Armed, it gains  \"{L}: Create 1 mana of any color among the Armed card's colors.\"",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmurpwi96mqfkfm7y3kxa",
@@ -343,7 +343,7 @@
     "Infinite"
    ],
    "sagaId": "Infinite",
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "mark": "wm_cmudw0ix3xj34z"
   },
@@ -368,9 +368,9 @@
    "ruleText": "Swift\nArrive — Discard up to 2 cards. If you do, you Draw or Ignite that many cards.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmurpwi96nlju8vzfbpg5",
@@ -400,7 +400,7 @@
     "Beginnings"
    ],
    "sagaId": "Beginnings",
-   "lastUpdated": "2026-10-03",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -426,9 +426,9 @@
    "ruleText": "Arrive — Discard your Hand. You may sacrifice any number of other Characters. If you do, Draw or Ignite equal to the number of cards sacrificed.\nDemise — You may sacrifice any number of Characters. If you do, put a Depleted or Decayed counter on up to X target Field Cards.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmurpwi9632rhmviio71e",
@@ -455,7 +455,7 @@
    ],
    "sagaId": "Beginnings",
    "range": "",
-   "lastUpdated": "2026-10-03",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -483,9 +483,9 @@
    "ruleText": "Depleted, Swift, Airborne, Gouge\nRaid & Your Offset — Sacrifice a Non-Avatar Character. If you do, create a copy of this card.",
    "flavor": "\"Be alert and of sober mind. Your enemy the devil prowls around like a roaring lion looking for someone to devour.\" 1 Peter 5:8: ",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmurpwi962in9k863abe3",
@@ -509,7 +509,7 @@
    ],
    "range": "",
    "flavorRows": 2,
-   "lastUpdated": "2026-10-03",
+   "lastUpdated": "2026-11-30",
    "sagaIds": [
     "Beginnings"
    ],
@@ -540,9 +540,9 @@
    "ruleText": "Whenever you play a Hero card, this card gains +1 this turn.\nWhenever you play a Yellow Hero card, this card gains Sustain this turn.\nWhenever you play an Orange Hero card, this card gains Volley this turn.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuy7jzc4io8d2d632txt",
@@ -566,7 +566,7 @@
    ],
    "testing": 1,
    "range": "",
-   "lastUpdated": "2026-10-07"
+   "lastUpdated": "2026-11-30"
   },
   {
    "name": "_Bash",
@@ -608,10 +608,10 @@
    "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/image1019.webp",
    "art": "",
    "saga": "Beginnings",
-   "revision": "Rev 1.0",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "ConjureUCG LLC 2026",
-   "lastUpdated": "2026-10-07",
+   "designer": "Conjure UCG LLC 2027",
+   "lastUpdated": "2026-11-30",
    "variants": [
     {
      "id": "v1",
@@ -650,9 +650,9 @@
    "ruleText": "Shade\nYour Offset — Sacrifice a Field Card unless you've gained life this turn.",
    "flavor": "\"I lived for eons, seen the end, then lived long enough to see it begin anew.\"",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyn3bz6nrv3eba22o52",
@@ -675,7 +675,7 @@
     }
    ],
    "range": "",
-   "lastUpdated": "2026-10-07",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -699,9 +699,9 @@
    "ruleText": "Lacerate\nWhenever a Character an opponent controls dies, Revive that card unless an opponent pays 3 Life.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyna6dgdmb62q288ogl",
@@ -724,7 +724,7 @@
     }
    ],
    "range": "",
-   "lastUpdated": "2026-10-10",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -751,9 +751,9 @@
    "ruleText": "",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuysac5qzida7epg0viv",
@@ -776,7 +776,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "range": "",
    "__fxSteps": {
     "r": "",
@@ -803,9 +803,9 @@
    "ruleText": "Reveal the top 5 cards of your Deck, target opponent splits those cards into 2 piles. Put 1 pile into your Hand and the other into your Grave.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuytbv2cmd0rayu309cs",
@@ -827,7 +827,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -851,9 +851,9 @@
    "ruleText": "Cancel target card unless its controller pays {2}.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuytf8jr4vu5p2qmf2pg",
@@ -876,7 +876,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-10-08"
+   "lastUpdated": "2026-11-30"
   },
   {
    "id": "cmuytiaxrwf0ym",
@@ -898,9 +898,9 @@
    "ruleText": "Look at target player's Hand, choose a card for them to Discard unless they Grind equal to its Mana Cost.\nDraw 1.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuytiaxrybro2y1tqxn7",
@@ -922,7 +922,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -945,9 +945,9 @@
    "ruleText": "Draw 3.\nDiscard 2 unless you Discard an Object.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyw40b1tfywlst4vyz7",
@@ -970,7 +970,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-10-08"
+   "lastUpdated": "2026-11-30"
   },
   {
    "id": "cmuyw5arij2cg1",
@@ -994,9 +994,9 @@
    "ruleText": "Ignite 3.\nDiscard 2 unless you Discard an Action or Spell.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyw5arijpq7xdnubn0j",
@@ -1019,7 +1019,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-10-08"
+   "lastUpdated": "2026-11-30"
   },
   {
    "id": "cmuyw97eqe33o2",
@@ -1042,9 +1042,9 @@
    "ruleText": "Draw 3, lose 3 Life.\nDiscard 2 cards unless you Discard a Character.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyw97eqhr91digfxu77",
@@ -1067,7 +1067,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-10-08"
+   "lastUpdated": "2026-11-30"
   },
   {
    "id": "cmuywg1vb88g3g",
@@ -1090,9 +1090,9 @@
    "ruleText": "Draw 2. Discard 1 unless you've Ignited this turn.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuywg1vbnyojg9zsjymq",
@@ -1115,7 +1115,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-10-08"
+   "lastUpdated": "2026-11-30"
   },
   {
    "id": "cmuywghe3h35a4",
@@ -1138,9 +1138,9 @@
    "ruleText": "Intimidate, Bloodlust\nArrive — Look at target player's Hand, choose a card and put it on the bottom of their Deck.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuywghe3zno8spl8m5db",
@@ -1163,90 +1163,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-10-08",
-   "range": ""
-  },
-  {
-   "id": "cmuyws2kotn8kf",
-   "name": "_Default Test Card",
-   "manaCost": "1",
-   "cmc": "1",
-   "colors": [],
-   "superTypes": [],
-   "subTypes": [],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "",
-   "flavor": "",
-   "saga": "",
-   "revision": "",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuyws2koe7lwc5m25qkv",
-   "orbs": [
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-10-08",
-   "testing": 1
-  },
-  {
-   "id": "cmuywskb0oe6kp",
-   "name": "_Default Test Card (copy)",
-   "manaCost": "1",
-   "cmc": "1",
-   "colors": [],
-   "superTypes": [],
-   "subTypes": [],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "",
-   "flavor": "",
-   "saga": "",
-   "revision": "",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuywskb0e2gqpzx2cm83",
-   "orbs": [
-    {
-     "type": "attack and arcane",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-10-08",
-   "testing": 1,
+   "lastUpdated": "2026-11-30",
    "range": ""
   },
   {
@@ -1270,9 +1187,9 @@
    "ruleText": "Airborne\nArrive — Draw 1, sacrifice a Character.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuywskxvaspdosu42jo5",
@@ -1294,7 +1211,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": ""
   },
@@ -1320,9 +1237,9 @@
    "ruleText": "Only use mana created by Characters to play this card.\nForetell 1, Draw 1.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuywwe6wppzsv2bgyjav",
@@ -1344,7 +1261,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -1369,9 +1286,9 @@
    "ruleText": "Only use mana created by Characters to play this card.\nWish a Core Arch Essence to the Field.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuywyk3umh87frkpsy6q",
@@ -1393,7 +1310,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -1418,9 +1335,9 @@
    "ruleText": "Only use mana created by Characters to play this card.\nEach player Draws 1.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyx3mrmhljvgtq5hyvt",
@@ -1442,7 +1359,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -1467,9 +1384,9 @@
    "ruleText": "Arrive — Each Character gains +1 this turn.\nSacrifice: Each player gains 3 Life. Recover target card that entered your Grave this turn.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyx8azqzn8lorqrx1ak",
@@ -1495,7 +1412,7 @@
     "Beginnings"
    ],
    "sagaId": "Beginnings",
-   "lastUpdated": "2026-10-17",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": ""
   },
@@ -1521,9 +1438,9 @@
    "ruleText": "Bloodlust",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyxfu476lxza06loay5",
@@ -1545,7 +1462,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": "",
    "kwReminders": [
@@ -1574,9 +1491,9 @@
    "ruleText": "Battlecry — If this card is attacking with another Character, this card gains Taunt this turn.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyxn27ld116t1cylnb1",
@@ -1598,7 +1515,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": ""
   },
@@ -1624,9 +1541,9 @@
    "ruleText": "Swift, Intimidate, Bloodlust\nArrive — Target Character with Attack less than this card's Attack can't block this turn.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyxukwugphldhgaq6yj",
@@ -1648,7 +1565,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-11-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": ""
   },
@@ -1675,9 +1592,9 @@
    "ruleText": "This card can't block.\n{IV}, Banish a Character card from your Grave: Revive this card with an Oblivion counter.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyy10ws4cf9w98su2fw",
@@ -1699,7 +1616,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": ""
   },
@@ -1725,9 +1642,9 @@
    "ruleText": "Depleted\nAdditional Cost — Pay X Life.\nTarget Character gains -X this turn.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyy8ipxhpn7z4gcr5sk",
@@ -1749,7 +1666,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -1772,9 +1689,9 @@
    "ruleText": "Put a -1 counter on target Character.\n\nBanish target Crystallized card.\n\nIf an opponent doesn't control any Crystallized cards, Draw 2.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuyyc92upbji0r1sa1ba",
@@ -1796,7 +1713,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "rulesSplit": 3,
    "sections": [
@@ -1846,9 +1763,9 @@
    "ruleText": "Airborne\nDemise — Target player puts a card from their Hand on top of their Deck.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuze9cgs60afpn60101p",
@@ -1870,7 +1787,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": ""
   },
@@ -1895,9 +1812,9 @@
    "ruleText": "Airborne\nAs long as this card has a -1 counter on it, it gains Sustain.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzen7oc98x3nw2zy0mw",
@@ -1919,7 +1836,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-11-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": ""
   },
@@ -1945,9 +1862,9 @@
    "ruleText": "Airborne, Sustain\nArrive — Lose 3 Life.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzerks025acv6xi83m1",
@@ -1969,7 +1886,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "range": "",
    "kwReminders": [
@@ -1998,9 +1915,9 @@
    "ruleText": "Whenever a Character enters your Grave from anywhere, Foretell. (<i>Multiple Characters entering your Grave at the same time only makes you Foretell 1 that many times.</i>)",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzey29ikpv08jo2c3bl",
@@ -2022,7 +1939,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -2047,9 +1964,9 @@
    "ruleText": "Airborne\nArrive — Recover target Spell unless an opponent Discards.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzf5xe4kd50kmf17x9d",
@@ -2071,7 +1988,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1,
    "kwReminders": [
     "Recover"
@@ -2100,9 +2017,9 @@
    "ruleText": "Whenever a Character Arrives under your control, Recover target Spell with Mana Cost less than the Character's Arcane. If you do, that Character Arrives with a -1 counter.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzfaernifb916yw9h7s",
@@ -2124,7 +2041,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -2149,9 +2066,9 @@
    "ruleText": "Sacrifice an Ongoing Spell: Recover target Non-Ongoing Spell with Mana Cost less the sacrificed card's.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzfec5o4w7x41507ptv",
@@ -2173,7 +2090,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -2197,9 +2114,9 @@
    "ruleText": "Additional Cost — Sacrifice an Ongoing Spell.\nRecover target Non-Ongoing Spell with Mana Cost less the sacrificed card's.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzfhonrb8ey1iao1c7c",
@@ -2221,7 +2138,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -2247,9 +2164,9 @@
    "ruleText": "Additional Cost — Sacrifice a Character with Airborne.\nDestroy target Character or Ongoing Field Card with Mana Cost less than the sacrificed card's Arcane.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzfk1x5um5yuuspwl3x",
@@ -2271,7 +2188,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -2297,9 +2214,9 @@
    "ruleText": "Additional Cost — Sacrifice a Character with Illusion.\nDestroy target Ongoing Field Card with Mana Cost less than the sacrificed card's Arcane.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzfo488ipcs249x5sez",
@@ -2321,7 +2238,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -2347,9 +2264,9 @@
    "ruleText": "Additional Cost — Sacrifice a Character with Shade.\nDestroy target Character or Ongoing Field Card with Mana Cost less than the sacrificed card's Arcane.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzfpm21k7htc36c0725",
@@ -2371,7 +2288,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -2395,9 +2312,9 @@
    "ruleText": "Additional Cost — Sacrifice a Character with Thaumaturge.\nDestroy target Ongoing Field Card, and Recover target Spell, both with Mana Cost less than the sacrificed card's Arcane.",
    "flavor": "",
    "saga": "",
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmuzft4qfvant1u9x0dox",
@@ -2419,7 +2336,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-10-08",
+   "lastUpdated": "2026-11-30",
    "testing": 1
   },
   {
@@ -2448,9 +2365,9 @@
    "sagaIds": [
     "my-cards-fd0flxp"
    ],
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmw1fd0fnkp4031t61i93",
@@ -2473,7 +2390,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-11-04",
+   "lastUpdated": "2026-11-30",
    "range": ""
   },
   {
@@ -2519,10 +2436,10 @@
    "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/image87.webp",
    "art": "",
    "saga": "Infinite",
-   "revision": "Rev 1.0",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "ConjureUCG LLC 2026",
-   "lastUpdated": "2026-11-12",
+   "designer": "Conjure UCG LLC 2027",
+   "lastUpdated": "2026-11-30",
    "variants": [
     {
      "id": "v1",
@@ -2594,10 +2511,10 @@
    "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/image87.webp",
    "art": "",
    "saga": "Infinite",
-   "revision": "Rev 1.0",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "ConjureUCG LLC 2026",
-   "lastUpdated": "2026-11-13",
+   "designer": "Conjure UCG LLC 2027",
+   "lastUpdated": "2026-11-30",
    "variants": [
     {
      "id": "v1",
@@ -2653,9 +2570,9 @@
    "sagaIds": [
     "my-cards-fd0flxp"
    ],
-   "revision": "",
+   "revision": "1.0",
    "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2026",
+   "designer": "Conjure UCG LLC 2027",
    "imageUrl": "",
    "art": "",
    "cid": "cmwmrsxk57f3iboncd0d4",
@@ -2677,10 +2594,551 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-11-18",
+   "lastUpdated": "2026-11-30",
    "range": "",
    "testing": 1,
    "flavorRows": ""
+  },
+  {
+   "id": "cmx2lojmzibgs0",
+   "name": "_Totem of Peace",
+   "manaCost": "YB",
+   "cmc": "2",
+   "colors": [
+    "yellow",
+    "blue",
+    "grey"
+   ],
+   "superTypes": [
+    "Quick",
+    "Object"
+   ],
+   "subTypes": [
+    "Armament",
+    "Cleric",
+    "Relic"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "2",
+   "ruleText": "Armed Character gains \"Whenever this Character deals damage to a Character, or blocks a Character, put a Seal counter on that card.\".\nArm: {1}",
+   "flavor": "",
+   "saga": "My Cards",
+   "sagaId": "my-cards-fd0flxp",
+   "sagaIds": [
+    "my-cards-fd0flxp"
+   ],
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2lojmztzdzemtku6go",
+   "orbs": [
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "range": "",
+   "testing": 1,
+   "flavorRows": "",
+   "frame": "vr",
+   "borderLook": {
+    "frameColor": null
+   }
+  },
+  {
+   "id": "cmx2lukr2sj0bx",
+   "name": "_Totem of Strife",
+   "manaCost": "IV",
+   "cmc": "2",
+   "colors": [
+    "indigo",
+    "violet",
+    "grey"
+   ],
+   "superTypes": [
+    "Quick",
+    "Object"
+   ],
+   "subTypes": [
+    "Armament",
+    "Shaman",
+    "Relic"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "2",
+   "ruleText": "Armed Character gains \"Whenever this Character deals damage to a Character, or blocks a Character, put 2 -1 counters on that card.\".\nArm: {1}",
+   "flavor": "",
+   "saga": "My Cards",
+   "sagaId": "my-cards-fd0flxp",
+   "sagaIds": [
+    "my-cards-fd0flxp"
+   ],
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2lukr26zpbb3nrqpy5",
+   "orbs": [
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "range": "",
+   "testing": 1,
+   "flavorRows": "",
+   "frame": "vr",
+   "borderLook": {
+    "frameColor": null
+   }
+  },
+  {
+   "id": "cmx2lvwssru0rw",
+   "name": "_Engine of Woe",
+   "manaCost": "IVR",
+   "cmc": "3",
+   "colors": [
+    "red",
+    "indigo",
+    "violet",
+    "grey"
+   ],
+   "superTypes": [
+    "Quick",
+    "Object"
+   ],
+   "subTypes": [
+    "Attachment",
+    "Demonic"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "3",
+   "ruleText": "Attached Object gains \"Whenever this card becomes Locked, each player gains a Wound counter.\".\nAttach: {1}",
+   "flavor": "",
+   "saga": "My Cards",
+   "sagaId": "my-cards-fd0flxp",
+   "sagaIds": [
+    "my-cards-fd0flxp"
+   ],
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2lvwssl3zotgi5osr6",
+   "orbs": [
+    {
+     "type": "arcane",
+     "value": "3"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "range": "",
+   "testing": 1,
+   "flavorRows": "",
+   "frame": "vr",
+   "borderLook": {
+    "frameColor": null
+   }
+  },
+  {
+   "id": "cmx2lyf37f1f9o",
+   "name": "_Phell Celebrant",
+   "manaCost": "BB2",
+   "cmc": "4",
+   "colors": [
+    "blue"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Cryo",
+    "Zephyr",
+    "Druid"
+   ],
+   "attack": "3",
+   "health": "4",
+   "arcane": "7",
+   "ruleText": "Whenever an Impede counter would be put on a Character you control, you may instead put an Airborne, Thaumaturge, or Meditate, counter on that Character.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2lyf37tggphnriud52",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "3"
+    },
+    {
+     "type": "health",
+     "value": "4"
+    },
+    {
+     "type": "arcane",
+     "value": "7"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "sagaIds": [
+    "Beginnings"
+   ],
+   "sagaId": "Beginnings",
+   "range": "",
+   "lastUpdated": "2026-11-30",
+   "testing": 1
+  },
+  {
+   "id": "cmx2m4cs00y3d8",
+   "name": "__Default Character",
+   "manaCost": "1",
+   "cmc": "1",
+   "colors": [],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [],
+   "attack": "1",
+   "health": "1",
+   "arcane": "1",
+   "ruleText": "",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2m4cs0ww6vujy07u74",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "1"
+    },
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "arcane",
+     "value": "1"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx2m4z6gfdwsl",
+   "name": "_Insatiable Swarm Master",
+   "manaCost": "BV3",
+   "cmc": "5",
+   "colors": [
+    "blue",
+    "violet"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Winged",
+    "Vampire"
+   ],
+   "attack": "3",
+   "health": "4",
+   "arcane": "6",
+   "ruleText": "Undead Characters you control gain Airborne.\nWinged Beast Characters you control gain Lethal.\nSacrifice a Character: Foretell equal to its Mana Cost.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2m4z6hxrm9l5i5n0la",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "3"
+    },
+    {
+     "type": "health",
+     "value": "4"
+    },
+    {
+     "type": "arcane",
+     "value": "6"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx2madug89oz3",
+   "name": "_Pinion of Stead",
+   "manaCost": "OYG1",
+   "cmc": "4",
+   "colors": [
+    "orange",
+    "yellow",
+    "green"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Divine",
+    "Winged",
+    "Spirit"
+   ],
+   "attack": "2",
+   "health": "2",
+   "arcane": "2",
+   "ruleText": "Unique\nEach Onset — The active player may play a Field Card among Crystallized cards they control without paying its Mana Cost.",
+   "flavor": "\"Stability leads to consistency, consistency leads to unity.\"",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2madugliju13j8opjx",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "2"
+    },
+    {
+     "type": "health",
+     "value": "2"
+    },
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "testing": 1,
+   "range": "",
+   "flavorRows": 1
+  },
+  {
+   "id": "cmx2mkov4kuonk",
+   "name": "_Flock Ram",
+   "manaCost": "OG",
+   "cmc": "2",
+   "colors": [
+    "orange",
+    "green"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Horned",
+    "Beast",
+    "Familiar"
+   ],
+   "attack": "2",
+   "health": "2",
+   "arcane": "2",
+   "ruleText": "Arrive — If you control a Character with a +1 counter, Draw 1.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2mkov442h6lxjuiwch",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "2"
+    },
+    {
+     "type": "health",
+     "value": "2"
+    },
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx2mlvq8xezkw",
+   "name": "_Flock Raven",
+   "manaCost": "IV",
+   "cmc": "2",
+   "colors": [
+    "indigo",
+    "violet"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Winged",
+    "Beast",
+    "Familiar"
+   ],
+   "attack": "3",
+   "health": "1",
+   "arcane": "2",
+   "ruleText": "Airborne\nArrive — If you control a Character with a -1 counter, Draw 1.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2mlvq8zbst25i8hbh0",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "3"
+    },
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx2moxlv046cw",
+   "name": "_",
+   "manaCost": "OGIV",
+   "cmc": "4",
+   "colors": [
+    "orange",
+    "green",
+    "indigo",
+    "violet"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Esper",
+    "Spirit"
+   ],
+   "attack": "4",
+   "health": "4",
+   "arcane": "4",
+   "ruleText": "Battlecry —Recover or Dissipate a card with Mana Cost greater than this card's Attack, Health, or Arcane.\nWhenever you Draw any number of cards, put that many -1 or +1 counters on this card.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx2moxlvm2zdy5l90cyr",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "4"
+    },
+    {
+     "type": "health",
+     "value": "4"
+    },
+    {
+     "type": "arcane",
+     "value": "4"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-11-30",
+   "testing": 1,
+   "range": ""
   }
  ]
 }
