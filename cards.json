@@ -79749,7 +79749,7 @@
    "attack": "",
    "health": "",
    "arcane": "",
-   "ruleText": "Destroy target Object.\n\nDestroy target Ongoing Field Card.",
+   "ruleText": "Amplify: {GG1} — Copy this card.\nDestroy target Object or Ongoing Field Card.",
    "flavor": "",
    "imageUrl": "",
    "art": "",
@@ -79757,7 +79757,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-02",
    "variants": [
     {
      "id": "v1",
@@ -79777,7 +79777,6 @@
    "sagaId": "Beginnings",
    "id": "cms66fm9h3xjwl",
    "_src": "mse",
-   "rulesSplit": 2,
    "sections": [
     {
      "text": "Destroy target Object.",
@@ -79795,7 +79794,7 @@
     }
    ],
    "splitChoice": true,
-   "choiceText": "Amplify: {GG1} — Copy this card.\nChoose 1",
+   "choiceText": "\nChoose 1",
    "choiceRows": 2.5,
    "cid": "c1r5csfx16z3g3t"
   },

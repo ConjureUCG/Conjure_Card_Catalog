@@ -3,7 +3,7 @@
   "name": "Conjure UCG",
   "format": 2,
   "testing": true,
-  "cardCount": 62
+  "cardCount": 72
  },
  "cards": [
   {
@@ -876,7 +876,7 @@
     }
    ],
    "testing": 1,
-   "lastUpdated": "2026-11-30"
+   "lastUpdated": "2026-12-02"
   },
   {
    "id": "cmuytiaxrwf0ym",
@@ -2884,147 +2884,6 @@
    "range": ""
   },
   {
-   "id": "cmx5k1qpda45u1",
-   "name": "__Default Action Spell",
-   "manaCost": "1",
-   "cmc": "1",
-   "colors": [],
-   "superTypes": [
-    "Action",
-    "Spell"
-   ],
-   "subTypes": [],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmx5k1qpdev9ca37zy2yw",
-   "orbs": [
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-12-02",
-   "testing": 1,
-   "range": ""
-  },
-  {
-   "id": "cmx5jwwsoi06tj",
-   "name": "_Dusk Keeper",
-   "manaCost": "I",
-   "cmc": "1",
-   "colors": [
-    "indigo"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Shade"
-   ],
-   "attack": "1",
-   "health": "1",
-   "arcane": "2",
-   "ruleText": "Arrive — Banish target Crystallized card, its controller Grinds equal to its Mana Cost.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmx5jwwsovsq27satodic",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "1"
-    },
-    {
-     "type": "health",
-     "value": "1"
-    },
-    {
-     "type": "arcane",
-     "value": "2"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-12-02",
-   "testing": 1,
-   "range": ""
-  },
-  {
-   "id": "cmx5jush1mak9b",
-   "name": "_Crypt Keeper's Echo",
-   "manaCost": "Y",
-   "cmc": "1",
-   "colors": [
-    "yellow"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Geist"
-   ],
-   "attack": "1",
-   "health": "1",
-   "arcane": "2",
-   "ruleText": "Demise — Banish target player's Grave.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmx5jush1jten2nnjovhf",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "1"
-    },
-    {
-     "type": "health",
-     "value": "1"
-    },
-    {
-     "type": "arcane",
-     "value": "2"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-12-02",
-   "testing": 1,
-   "range": ""
-  },
-  {
    "id": "cmx2m4z6gfdwsl",
    "name": "_Insatiable Swarm Master",
    "manaCost": "BV3",
@@ -3278,6 +3137,648 @@
     }
    ],
    "lastUpdated": "2026-11-30",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5jush1mak9b",
+   "name": "_Crypt Keeper's Echo",
+   "manaCost": "Y",
+   "cmc": "1",
+   "colors": [
+    "yellow"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Geist"
+   ],
+   "attack": "1",
+   "health": "1",
+   "arcane": "2",
+   "ruleText": "Demise — Banish target player's Grave.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5jush1jten2nnjovhf",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "1"
+    },
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5jwwsoi06tj",
+   "name": "_Dusk Keeper",
+   "manaCost": "I",
+   "cmc": "1",
+   "colors": [
+    "indigo"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Shade"
+   ],
+   "attack": "1",
+   "health": "1",
+   "arcane": "2",
+   "ruleText": "Arrive — Banish target Crystallized card, its controller Grinds equal to its Mana Cost.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5jwwsovsq27satodic",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "1"
+    },
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5k1qpda45u1",
+   "name": "__Default Action Spell",
+   "manaCost": "1",
+   "cmc": "1",
+   "colors": [],
+   "superTypes": [
+    "Action",
+    "Spell"
+   ],
+   "subTypes": [],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5k1qpdev9ca37zy2yw",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5o1vezq3qr7",
+   "name": "_Rootbound Spine",
+   "manaCost": "G2",
+   "cmc": "3",
+   "colors": [
+    "green"
+   ],
+   "superTypes": [
+    "Quick",
+    "Character"
+   ],
+   "subTypes": [
+    "Plant"
+   ],
+   "attack": "",
+   "health": "1",
+   "arcane": "1",
+   "ruleText": "Guardian\nArrive — Destroy target Object or Ongoing Field Card.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5o1vf0tsky29zy56gz",
+   "orbs": [
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "arcane",
+     "value": "1"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5o59vytze6a",
+   "name": "_Haage Spirit Bells",
+   "manaCost": "Y",
+   "cmc": "1",
+   "colors": [
+    "yellow",
+    "grey"
+   ],
+   "superTypes": [
+    "Object"
+   ],
+   "subTypes": [
+    "Armament",
+    "Geist",
+    "Relic"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "{L}: Banish target card from a Grave.\nWhenever Armed Character deals damage to an opponent, you may sacrifice this card. If you so, Draw 1.\nArm: {1}",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5o59vy1qgy40dqtp0y",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": "",
+   "frame": "vr"
+  },
+  {
+   "id": "cmx5o8z7if400z",
+   "name": "_Snap",
+   "manaCost": "BX",
+   "cmc": "1",
+   "colors": [
+    "blue"
+   ],
+   "superTypes": [
+    "Quick",
+    "Spell"
+   ],
+   "subTypes": [
+    "Esper",
+    "Wizard"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "Look at the top X cards of your Deck, put 1 of them into your Hand then the rest on the bottom of your Deck in any order.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5o8z7ivqyhwxbp0l35",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5od6t62f3w7",
+   "name": "_Trepanation",
+   "manaCost": "IX",
+   "cmc": "1",
+   "colors": [
+    "indigo"
+   ],
+   "superTypes": [
+    "Spell"
+   ],
+   "subTypes": [
+    "Esper",
+    "Rogue"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "Name a card, each player reveals their Hand and Discards any cards with Mana Cost X or less with that name.\nDiscard 1, {X}: Recall",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5od6t6nk3k8p90jojh",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5oj75f3t3du",
+   "name": "_Midnight Clearing",
+   "manaCost": "V1",
+   "cmc": "2",
+   "colors": [
+    "violet"
+   ],
+   "superTypes": [
+    "Quick",
+    "Action"
+   ],
+   "subTypes": [
+    "Vampire",
+    "Rogue"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "Destroy target Character with Mana Cost less than the greatest Attack among Characters you control.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5oj75fa246sjd1qzza",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5olviwo8o41",
+   "name": "_Dark Presage",
+   "manaCost": "IV1",
+   "cmc": "3",
+   "colors": [
+    "indigo",
+    "violet"
+   ],
+   "superTypes": [
+    "Spell"
+   ],
+   "subTypes": [
+    "Demonic",
+    "Shaman"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "Look at the top 3 cards of target player's Deck. Put them back in any order. Reveal the top card of that Deck, any player may pay Life equal to that card's Mana Cost, if they do, Grind the revealed card. Repeat this process until no players choose to pay Life.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5olviw40jnu7q534x0",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5osuikno4e5",
+   "name": "_Herald of the Sunrise",
+   "manaCost": "RY4",
+   "cmc": "6",
+   "colors": [
+    "red",
+    "yellow"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Winged",
+    "Divine",
+    "Warrior"
+   ],
+   "attack": "4",
+   "health": "5",
+   "arcane": "3",
+   "ruleText": "Airborne, Sustain\nWhenever this card attacks alone, it gains +1 for each other Character you control.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5osuika0gwilapab0d",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "4"
+    },
+    {
+     "type": "health",
+     "value": "5"
+    },
+    {
+     "type": "arcane",
+     "value": "3"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5oyjdje3h95",
+   "name": "_Archon Dispersal",
+   "manaCost": "Y2",
+   "cmc": "3",
+   "colors": [
+    "yellow"
+   ],
+   "superTypes": [
+    "Quick",
+    "Spell"
+   ],
+   "subTypes": [
+    "Divine"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "Only play this card if you have Sovereign.\nCancel target Non-Character card.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5oyjdjareqdvpq96vw",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": "",
+   "kwReminders": [
+    "Sovereign"
+   ]
+  },
+  {
+   "id": "cmx5p3iptv4qwg",
+   "name": "_Scion Diffusion",
+   "manaCost": "B2",
+   "cmc": "3",
+   "colors": [
+    "blue"
+   ],
+   "superTypes": [
+    "Quick",
+    "Spell"
+   ],
+   "subTypes": [
+    "Wizard"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "Only play this card if you have 7 or more cards in your Hand.\nCancel target Non-Character card.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5p3iptp5wathb7c8mq",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5p7y0for540",
+   "name": "_Barren Stigma",
+   "manaCost": "I1",
+   "cmc": "2",
+   "colors": [
+    "indigo"
+   ],
+   "superTypes": [
+    "Quick",
+    "Spell"
+   ],
+   "subTypes": [
+    "Void"
+   ],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "Only play this card if you don't control any Crystallized cards.\nCancel target Non-Character card.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5p7y0f07lnmtzrn7tj",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
    "testing": 1,
    "range": ""
   }
