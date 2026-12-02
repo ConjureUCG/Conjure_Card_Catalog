@@ -5210,7 +5210,7 @@
    "attack": "3",
    "health": "2",
    "arcane": "",
-   "ruleText": "Battlecry — Revive target Character Locked and attacking. Banish that card at the next Offset.",
+   "ruleText": "Battlecry — Revive target Character Locked with an Oblivion counter and attacking. Banish that card at the next Offset.",
    "flavor": "\"It tramples through the night, searching for its rider.\"",
    "imageUrl": "",
    "art": "",
@@ -5218,13 +5218,21 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-02",
    "variants": [
     {
      "id": "v1",
      "label": "Default",
      "art": "",
-     "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art/art_1361.webp"
+     "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art/art_1361.webp",
+     "fit": "contain",
+     "artXf": {
+      "z": 1.15,
+      "x": -1.5,
+      "y": 4.5,
+      "r": 0,
+      "f": 1
+     }
     }
    ],
    "variant": "v1",
@@ -40744,7 +40752,7 @@
    "attack": "",
    "health": "",
    "arcane": "",
-   "ruleText": "Absolute\nAll other Non-Character Field Cards lose all abilities.\nIf a Non-Character Field Card would leave the Field, instead it's owner Banishes it.",
+   "ruleText": "Absolute\nAll other Non-Character Field Cards lose all abilities.\nIf a Non-Character Field Card would leave the Field, instead Banish it.",
    "flavor": "",
    "imageUrl": "",
    "art": "",
@@ -40752,7 +40760,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-02",
    "variants": [
     {
      "id": "v1",
@@ -54908,7 +54916,7 @@
    "attack": "",
    "health": "",
    "arcane": "",
-   "ruleText": "Whenever a Character enters a Grave from anywhere this turn, Banish it.",
+   "ruleText": "Banish each Character from each Grave.\nWhenever a Character enters a Grave from anywhere this turn, Banish it.",
    "flavor": "\"It’s okay, you can rest now.\" — Josephine",
    "imageUrl": "",
    "art": "",
@@ -54916,13 +54924,14 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-02",
    "variants": [
     {
      "id": "v1",
      "label": "Default",
      "art": "",
-     "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art/image680.webp"
+     "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art/image680.webp",
+     "fit": "fill"
     }
    ],
    "variant": "v1",
@@ -83416,7 +83425,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-02",
    "variants": [
     {
      "id": "v1",
@@ -83430,7 +83439,10 @@
    "sagaId": "Infinite",
    "id": "cms66fm9kr4sne",
    "_src": "mse",
-   "cid": "c0e8ti0w0md3he2"
+   "cid": "c0e8ti0w0md3he2",
+   "kwReminders": [
+    "Taunt"
+   ]
   },
   {
    "name": "Polymath",

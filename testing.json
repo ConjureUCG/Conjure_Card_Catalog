@@ -3,7 +3,7 @@
   "name": "Conjure UCG",
   "format": 2,
   "testing": true,
-  "cardCount": 59
+  "cardCount": 62
  },
  "cards": [
   {
@@ -2880,6 +2880,147 @@
     }
    ],
    "lastUpdated": "2026-11-30",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5k1qpda45u1",
+   "name": "__Default Action Spell",
+   "manaCost": "1",
+   "cmc": "1",
+   "colors": [],
+   "superTypes": [
+    "Action",
+    "Spell"
+   ],
+   "subTypes": [],
+   "attack": "",
+   "health": "",
+   "arcane": "",
+   "ruleText": "",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5k1qpdev9ca37zy2yw",
+   "orbs": [
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5jwwsoi06tj",
+   "name": "_Dusk Keeper",
+   "manaCost": "I",
+   "cmc": "1",
+   "colors": [
+    "indigo"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Shade"
+   ],
+   "attack": "1",
+   "health": "1",
+   "arcane": "2",
+   "ruleText": "Arrive — Banish target Crystallized card, its controller Grinds equal to its Mana Cost.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5jwwsovsq27satodic",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "1"
+    },
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmx5jush1mak9b",
+   "name": "_Crypt Keeper's Echo",
+   "manaCost": "Y",
+   "cmc": "1",
+   "colors": [
+    "yellow"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Geist"
+   ],
+   "attack": "1",
+   "health": "1",
+   "arcane": "2",
+   "ruleText": "Demise — Banish target player's Grave.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmx5jush1jten2nnjovhf",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "1"
+    },
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-02",
    "testing": 1,
    "range": ""
   },
