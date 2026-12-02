@@ -800,6 +800,13 @@ FR_DESIGNS.scroll={orb:'wax',
 function frHaloStops(cols){ var P=frPalAt(cols); return [[0,P(FR_DARK,0)],[.2,P(FR_MID,.2)],[.4,P(FR_PASTEL,.4)],[.5,frMix(P(FR_PASTEL,.5),'#fff',.6)],[.6,P(FR_PASTEL,.6)],[.8,P(FR_MID,.8)],[1,P(FR_DARK,1)]]; }
 function frHaloCss(cols){ return 'linear-gradient('+FR_A+','+frHaloStops(cols).map(function(s){ return s[1]+' '+Math.round(s[0]*100)+'%'; }).join(',')+')'; }
 function frHairlines(ds,idp,w){ return ds.map(function(d){ return '<path d="'+d+'" fill="none" stroke="url(#'+idp+'gold)" stroke-width="'+(w==null?.7:w)+'"/>'; }).join(''); }
+/* the border's leather dyed in the card's colours, along the sheet as its other frames run (the author, session 100); the field inside
+   stays plain leather, and a colourless card keeps its leather undyed */
+function frDyeCss(cols){
+  if(!cols||!cols.length) return '';
+  var P=frPalAt(cols);
+  return 'linear-gradient('+FR_A+','+[0,.5,1].map(function(t){ return frRgba(P(FR_MID,t),.72)+' '+(t*100)+'%'; }).join(',')+'),';
+}
 function frSeme(idp,t){
   var G=t.G, a=G.art, yFull, yZero;
   if(t.hasRules()&&G.orient==='h'&&!G.essence){ var r=G.rules; yFull=r[1]+r[3]/2; yZero=a[1]+a[3]; }
@@ -818,7 +825,7 @@ function frSeme(idp,t){
 FR_DESIGNS.sevenfold={orb:'coin',
   skin:function(col,cols){
     var L=frTexCss('leather');
-    return {'--frame':L,'--frame-dark':'linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),'+L,'--pin':frHaloCss(cols),'--m-panel':'rgba(22,13,6,.90)',
+    return {'--frame':frDyeCss(cols)+L,'--frame-dark':'linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),'+L,'--pin':frHaloCss(cols),'--m-panel':'rgba(22,13,6,.90)',
       '--ink-dark':'#1a1208','--m-ink':'#f0e6d2','--m-meta-ink':'#e8d9b0','--m-bevel':'rgba(255,255,255,.12)','--m-rule':'rgba(240,230,210,.22)'};
   },
   secPin:function(sc){ return frHaloCss([sc]); },
@@ -990,6 +997,8 @@ function frExtrasHTML(fcols,art,holo){
 /* a stat on the face: an uploaded icon as ever; else the stat in the icon set in use */
 function faceOrbHTML(type,value){
   if(!type||type==='blank'||type==='hidden') return '';
+  /* a Type stat is the same square in every icon set: its Damage Type's pill colours (dmgOrbSVG) */
+  if(type==='damage type') return orbShapeByType(type,value);
   if(tplGet('orb:'+type)) return orbShapeByType(type,value);
   return frOrbSvg(type,value,frUid(),frOrbMode());
 }
@@ -1131,10 +1140,20 @@ function frPlacePinHolo(card,G){
     if(!r||!r[2]){ o.style.display='none'; return; }
     o.style.display=''; o.style.left=r[0]+'px'; o.style.top=r[1]+'px'; o.style.width=r[2]+'px'; o.style.height=r[3]+'px';
     var cp='';
-    if(k==='type'){ try{ cp=getComputedStyle(card.querySelector('.m-typeline'),'::before').clipPath; }catch(_){} }
+    if(k==='type'){ try{ cp=frTypeBand(card.querySelector('.m-typeline')); }catch(_){} }
     else if(k==='rules'){ var rim=card.querySelector('.m-rules-rim'); if(rim) cp=rim.style.clipPath; }
     o.style.clipPath=(cp&&cp!=='none')?cp:'';
   });
+}
+/* The type line's band: its frame's polygon (::before) less the dark one inside it (::after), so the Pinlines set rings the type
+   line as it rings the name and rules boxes and never fills it (the author, session 100). The inner ring is walked and closed, then
+   back along the same edge, so with evenodd only the hole is cut. */
+function frTypeBand(tl){
+  var pts=function(cp){ var m=/^polygon\((.*)\)$/.exec(String(cp||'').trim()); return m?m[1].replace(/^\s*(nonzero|evenodd)\s*,\s*/,'').split(/\s*,\s*/):null; };
+  var a=pts(getComputedStyle(tl,'::before').clipPath), b=pts(getComputedStyle(tl,'::after').clipPath);
+  if(!a)return '';
+  if(!b||!b.length)return 'polygon('+a.join(', ')+')';
+  return 'polygon(evenodd, '+a.concat(b,[b[0],a[a.length-1]]).join(', ')+')';
 }
 /* the placeholder's symbols: centred in the art box; with Full art the picture is the whole face, so they are centred on the face
    (the stylesheet keeps them the size they have in the box) */
@@ -1182,6 +1201,7 @@ window.edOrbMode=function(){ return frOrbMode(); };
 window.edOrbSetKind=function(type){ return tplGet('orb:'+type)?'img':frOrbMode(); };
 window.edOrbSetHTML=function(type,value,col){
   var v=value==null?'':String(value);
+  if(type==='damage type') return orbShapeByType(type,v);
   if(tplGet('orb:'+type)) return orbShapeByType(type,v);
   var mode=frOrbMode();
   if(mode==='stone'||mode==='glass'){ try{ frNoiseDefs(); }catch(_){} }

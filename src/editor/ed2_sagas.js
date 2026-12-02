@@ -224,8 +224,21 @@ function setSagaList(c,list){
 }
 function addSagaMembership(c,id){
   if(!c||!id||inSaga(c,id))return false;
+  if(rbEssenceShut(c,id))return false;
   return setSagaList(c,sagaIdsOf(c).concat([id]));
 }
+/* Rebirth's Core Essence saga holds its Core Essences and nothing else (the author, session 100): a card joins it only when its types say
+   Core Essence, by any path that adds a saga, and a new card never starts there (edNewCardSaga). The main game has no such saga. */
+function rbEssenceSaga(id){
+  if(!window.REBIRTH||!id)return false;
+  var sg=sagaById(id), want=(typeof REBIRTH_SEED_SAGA!=='undefined')?REBIRTH_SEED_SAGA:'Core Essence';
+  return normName((sg&&sg.name)||id)===normName(want);
+}
+function rbEssenceCard(c){
+  var w=[].concat((c&&c.superTypes)||[],(c&&c.subTypes)||[]).join(' ').toLowerCase().split(/\s+/);
+  return w.indexOf('core')>=0&&w.indexOf('essence')>=0;
+}
+function rbEssenceShut(c,id){ return rbEssenceSaga(id)&&!rbEssenceCard(c); }
 function removeSagaMembership(c,id){
   if(!c||!id||!inSaga(c,id))return false;
   var left=sagaIdsOf(c).filter(function(x){return x!==id;});
@@ -254,6 +267,10 @@ window.edAddCardSaga=function(nameOrId){
   var id=hit?hit.id:want;
   if(inSaga(c,id)){
     toast('"'+c.name+'" is already in '+((hit&&hit.name)||id));
+    return Promise.resolve(false);
+  }
+  if(rbEssenceShut(c,id)){
+    toast('Only the Core Essences are in '+((hit&&hit.name)||id)+', so "'+c.name+'" was not added');
     return Promise.resolve(false);
   }
   if(!addSagaMembership(c,id))return Promise.resolve(false);
@@ -1397,6 +1414,11 @@ function importCardRows(cards,sagaName,o){
         if(k==='__id'||k==='id'||k==='sagaIds'||k==='cid')return;
         if(nc[k]!==''&&!(Array.isArray(nc[k])&&!nc[k].length))ex[k]=nc[k]; });
       markDirty(ex); updated++; return; }
+    /* a new row naming Rebirth's Core Essence saga that is no Core Essence goes where a new card would (rbEssenceShut) */
+    if(rbEssenceShut(nc,sagaIdOf(nc))){
+      var to=edNewCardSaga(true), tsg=sagaById(to);
+      nc.sagaIds=[to]; nc.sagaId=to; nc.saga=(tsg&&tsg.name)||to;
+    }
     var twin=bySig[shareSig(nc)];
     if(twin && edLockedSafe(twin)){ skipped++; return; }
     if(twin && shareIntoExisting(twin,nc,sagaIdOf(nc))){ shared++; return; }
@@ -1480,6 +1502,12 @@ function srcContentDiffers(ex,nc,o){
 function srcMergeInto(ex,nc,o){
   nc=srcNormCard(nc)||{};
   if(!srcContentDiffers(ex,nc,o)&&!ex.orphan&&!(nc.testing&&!ex.testing))return false;
+  /* A look this update leaves with no picture keeps the one it had in _artPrev, local only: the art panel offers it back (edArtPutBack). */
+  var picWas={};
+  artBearers(ex).forEach(function(b){
+    var u=volatileUrl(b.imageUrl)?'':String(b.imageUrl||'');
+    if(u||b.art)picWas[artLookKey(ex,b)]={imageUrl:u,art:String(b.art||'')};
+  });
   var inc=srcSagasOf(nc,o);
   var mine=sagaIdsOf(ex);
   var other=mine.filter(function(id){ return !o.sagaSet[id]; });
@@ -1521,6 +1549,10 @@ function srcMergeInto(ex,nc,o){
   Object.keys(keepSF).forEach(function(sid){
     if(sid!==list[0]&&list.indexOf(sid)>=0)sf[sid]=keepSF[sid]; });
   if(Object.keys(sf).length)ex.sagaFields=sf; else delete ex.sagaFields;
+  artBearers(ex).forEach(function(b){
+    var k=artLookKey(ex,b);
+    if(picWas[k]&&!artPicOf(b))(ex._artPrev=ex._artPrev||{})[k]=picWas[k];
+  });
   return true;
 }
 /* An official card a creator put in a saga of theirs (Add to my saga) goes out marked `linked`, with what each of those sagas sets itself (ghPublishedForm).
@@ -1762,6 +1794,40 @@ window.edSagaExportSheet=function(id){
 
 /* Every look, not variantOf's active one: publishing, packages, the art comparison and the merges need them all. */
 function artBearers(c){ return [c].concat(c.variants||[]); }
+/* Sub-types go in the order the catalogue's own cards use (the author, session 100: alphabetical unless there is an established order, and
+   there is one: "Wild Fanged Beast", the describing word before the kind). Learned from every card holding two of them, so a pair written one way more often keeps that way; then
+   by where each word usually stands; a word no card has yet goes alphabetically. Only 364 of 1129 published cards with two or more are
+   alphabetical, and this order gives back 1050 of them. */
+var _subStats=null, _subStatsGen=-1;
+function subTypeStats(){
+  var gen=window.CARD_GEN||0;
+  if(_subStats&&_subStatsGen===gen)return _subStats;
+  var SEP=String.fromCharCode(1), pair={}, sum={}, n={};
+  (window.CARDS||[]).forEach(function(c){
+    var st=edList(c&&c.subTypes), L=st.length;
+    if(L<2||(c&&c.__deleted))return;
+    st.forEach(function(w,i){
+      sum[w]=(sum[w]||0)+i/(L-1); n[w]=(n[w]||0)+1;
+      for(var k=i+1;k<L;k++){ var p=w+SEP+st[k]; pair[p]=(pair[p]||0)+1; }
+    });
+  });
+  _subStats={pair:pair,sum:sum,n:n,SEP:SEP}; _subStatsGen=gen;
+  return _subStats;
+}
+function subTypeCmp(a,b){
+  var s=subTypeStats(), ab=s.pair[a+s.SEP+b]||0, ba=s.pair[b+s.SEP+a]||0;
+  if(ab!==ba)return ab>ba?-1:1;
+  var pa=s.n[a]?s.sum[a]/s.n[a]:null, pb=s.n[b]?s.sum[b]/s.n[b]:null;
+  if(pa!=null&&pb!=null&&pa!==pb)return pa<pb?-1:1;
+  return String(a).localeCompare(String(b));
+}
+window.edSubTypeCmp=function(a,b){ return subTypeCmp(a,b); };
+/* One look's name in the local-only marks _artCleared and _artPrev: '@' the card itself, else the variant's id (its place when it has none). */
+function artLookKey(c,b){
+  if(!b||b===c)return '@';
+  return (b.id!=null)?'v:'+b.id:'i:'+(c.variants||[]).indexOf(b);
+}
+function artPicOf(b){ return String((b&&(b.imageUrl||b.art))||''); }
 
 /* Same saga and name: a duplicate, folded here. Different sagas: one shared record when identical (edMergeShared), else two cards left alone.
    The saga test is on membership, not the primary, so two copies already sharing a saga count as duplicates. */

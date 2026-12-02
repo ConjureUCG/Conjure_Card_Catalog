@@ -468,6 +468,10 @@ body.light .cbtn-hp label{background:linear-gradient(90deg,rgba(201,168,76,.14) 
 .rt{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:0;color:var(--tx);font-family:'Crimson Pro',serif;font-size:.85rem;padding:5px 7px;outline:none;margin-top:5px}
 .rt:focus{border-color:var(--gd)}
 .rt::placeholder{color:var(--tm)}
+/* Rebirth's Rarity filter: a chosen rarity wears its own box, as the face draws it (.i-rarity); Any keeps the Rule Text box. */
+.rt.rar-sel{cursor:pointer}
+.rt.rar-sel.rar-on{border:2px solid transparent;background:linear-gradient(var(--rar-fill),var(--rar-fill)) padding-box,var(--rar-edge) border-box;color:var(--rar-ink);font-weight:700;letter-spacing:.06em}
+.rt.rar-sel option{background:var(--s2);color:var(--tx);font-weight:400;letter-spacing:0}
 .mico{vertical-align:middle;filter:drop-shadow(0 0 1.5px color-mix(in srgb,var(--white) 85%,transparent))}
 body.light .mico{filter:drop-shadow(0 0 1.5px color-mix(in srgb,var(--black) 80%,transparent))}
 .mana-s{display:inline-flex;align-items:center;flex-wrap:wrap;gap:1px}

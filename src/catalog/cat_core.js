@@ -1418,6 +1418,9 @@ function catFilterPred(f){
   var arop=f.arop||'', arval=(f.arval==null?'':f.arval);
   var rop=f.rop||'',   rval=(f.rval==null?'':f.rval);
   var atkArc=!!f.atkArc, hpArc=!!f.hpArc, dateF=f.dateF||'', sc=scc;
+  /* Rebirth's Rarity (session 100): a place in the editor's list, so "=<" and "=>" follow its order; a card with no rarity matches none. */
+  var rarOp=f.rarOp||'eq';
+  var rarRank=(f.rar&&typeof window.edRarityRank==='function')?window.edRarityRank(f.rar):-1;
   /* "Contains X" ('x') and "Contains *" ('star') are dropdown ops that turn the comparison off, as numOk reads an op it does not know as "Greater".
      An old link's x, atkA, hpA, arcA and rngA become these ops in _filterLegacy (cat_tail.js). */
   var xCost=(cop==='x'), atkStar=(aop==='star'), hpStar=(hop==='star'),
@@ -1495,6 +1498,10 @@ function catFilterPred(f){
     if(!numOk(hop,c.health,hval)) return false;
     if(!numOk(arop,c.arcane,arval)) return false;
     if(!numOk(rop,c.range,rval)) return false;
+    if(rarRank>=0){
+      var cr=window.edRarityRank(c.rarity);
+      if(cr<0||(rarOp==='le'?cr>rarRank:rarOp==='ge'?cr<rarRank:cr!==rarRank)) return false;
+    }
     if(dateF && c.lastUpdated && c.lastUpdated < dateF) return false;
     return true;
   };
@@ -1518,6 +1525,9 @@ function run(){
   var rop=_rop?_rop.value:'', rval=_rval?_rval.value:'';
   /* Read once, not in the filter callback, where each would be a getElementById per card. */
   var rtMode=(document.getElementById('rtMode')||{}).value||'all';
+  /* Rebirth's Rarity: an empty box in the main game, where nothing fills it (catRarityFill). */
+  var rar=(document.getElementById('rarSel')||{}).value||'';
+  var rarOp=(document.getElementById('rarOp')||{}).value||'eq';
   var dateF=(document.getElementById('dateFilter')||{}).value||'';
   var scc=chk('color').map(function(x){return x.toLowerCase();});
   /* Guarded: one renamed or mode-gated checkbox read bare would blank the whole grid. */
@@ -1542,7 +1552,7 @@ function run(){
     cm:cm, scc:scc, sm:sm, ss:ss, sbm:sbm, sbt:sbt,
     cop:cop, cval:cval, aop:aop, aval:aval, hop:hop, hval:hval,
     arop:arop, arval:arval, rop:rop, rval:rval,
-    atkArc:atkArc, hpArc:hpArc, dateF:dateF
+    atkArc:atkArc, hpArc:hpArc, dateF:dateF, rar:rar, rarOp:rarOp
   }));
   var sorted = applySorts(out);
   _allFiltered = sorted;
@@ -1550,7 +1560,7 @@ function run(){
   /* A signature of the inputs, not the result: a saved card rebuilds the list as a new array, which must not reset the page. */
   var sig = JSON.stringify([nq, rq, cm, sm, ss, sbm, sbt, cop, cval, aop, aval,
     hop, hval, arop, arval, rop, rval,
-    atkArc, hpArc, dateF, rtMode, scc, _enabledTotal,
+    atkArc, hpArc, dateF, rtMode, rar, rarOp, scc, _enabledTotal,
     (typeof _sortPrimary !== 'undefined' ? _sortPrimary : null),
     (typeof sortCols !== 'undefined' ? sortCols : null)]);
   if(sig !== _pageSig){ _curPage = 0; _pageSig = sig; }
@@ -2089,7 +2099,7 @@ function openMod(card){
     try{
       (window.edCardOrbs(card) || []).forEach(function(o){
         statsArr.push('<div class="mst-orb">'+window.edOrbSvg(o.type,o.value,52)
-          +'<span class="mst-lbl">'+e(window.edOrbLabel?window.edOrbLabel(o.type):o.type)+'</span></div>');
+          +'<span class="mst-lbl">'+e(window.edOrbLabel?window.edOrbLabel(o.type,o.value):o.type)+'</span></div>');
       });
     }catch(_){ statsArr = []; }
   }
@@ -2188,10 +2198,13 @@ function openMod(card){
   if(reminders.length){
     var rh = '<div class="mkw-title">Keyword Reminders</div>';
     reminders.forEach(function(k){
-      var _nm = e(k.name), _txt = fmtRuleNoLinks(k.reminder);
+      /* the value the card gives it, put in as the face does (edKwReminderFill) */
+      var _rem = (typeof window.edKwReminderFill === 'function')
+        ? window.edKwReminderFill(k, _kwReminderVal(k, ruleTextPlain)) : k.reminder;
+      var _nm = e(k.name), _txt = fmtRuleNoLinks(_rem);
       if(typeof window.edKwPillFor === 'function'){
         _nm = window.edKwPillFor(k.name);
-        var _s = window.edKwReminderSplit && window.edKwReminderSplit(k.name, k.reminder);
+        var _s = window.edKwReminderSplit && window.edKwReminderSplit(k.name, _rem);
         if(_s) _txt = fmtRuleNoLinks(_s.rest);
       }
       rh += '<div class="kw-reminder-box">'
@@ -2232,6 +2245,12 @@ function _kwReminderRe(k){
   return rx;
 }
 window._kwReminderRe = _kwReminderRe;
+/* The number or X written after the keyword on the card ("Gouge 2"), or null. */
+function _kwReminderVal(k, txt){
+  var pat = String(k.match).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  var m = new RegExp('(?<![\\w-])' + pat + '(?:s|es|ed|ing)?\\s+(\\d+|X)(?![\\w-])', 'i').exec(String(txt || ''));
+  return m ? m[1] : null;
+}
 
 var _catBaseTitle = null;
 function _catTitleFor(card){

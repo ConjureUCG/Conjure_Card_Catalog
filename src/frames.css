@@ -88,10 +88,13 @@ body .mcard.fr.fr-fa .m-art-holo{display:none}
 body .mcard.fr.fr-fa.holo-image .art-full::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--holo-image-img,none);opacity:var(--holo-image-a,0);mix-blend-mode:var(--holo-image-blend,screen)}
 body .mcard.fr.fr-fa.holo-fx-image-glitch .art-full::after{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
 body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-glitch .m-bg-holo{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-glitch .m-pin-holo{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
 body .mcard.fr.fr-fa.holo-fx-image-transcendent .art-full::after{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
 body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-transcendent .m-bg-holo{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-transcendent .m-pin-holo{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
 body .mcard.fr.fr-fa.holo-fx-image-mythic .art-full::after{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
 body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-mythic .m-bg-holo{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-mythic .m-pin-holo{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
 /* a stat icon: its layers stacked in one slot, on a face and on the Templates page */
 body .mcard.fr.fr .m-orb-slot,body .tpp-icons .m-orb-slot{position:relative;--orbS:3px}
 body .mcard.fr.fr .m-orb-slot svg,body .tpp-icons .m-orb-slot svg{position:absolute;left:0;top:0;width:100%;height:100%}

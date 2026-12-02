@@ -107,6 +107,12 @@ body.light .ed2-nf-rng input{background:rgba(92,158,110,.07)}
   color:var(--td);cursor:pointer;user-select:none;justify-content:center}
 .ed2-orb-star input{margin:0;cursor:pointer}
 .ed2-nf-blank{border:2px solid var(--b2)}
+/* The Type stat (session 100) in the default pill's steel. */
+.ed2-nf-dmg{border:2px solid #8a93a6;border-image:linear-gradient(180deg,#20242e 0%,#4a5266 15%,#c8cedb 40%,#8a93a6 50%,#6b7891 60%,#4a5266 85%,#20242e 100%) 1}
+.ed2-nf-dmg input,.ed2-orb-dmg{background:rgba(107,120,145,.12);border:1px solid rgba(107,120,145,.3)}
+.ed2-orb-dmg{width:100%;min-width:0;box-sizing:border-box;color:var(--tx);font-family:'Crimson Pro',serif;font-size:.78rem;
+  padding:2px 2px;border-radius:0;outline:none;cursor:pointer}
+.ed2-orb-dmg:focus-visible{outline:2px solid var(--go);outline-offset:1px}
 .ed2-nf-blank .ed2-orb-val{background:var(--s2);border:1px solid var(--b1)}
 .ed2-nf-atkarc{border:2px solid transparent;border-image:linear-gradient(90deg,#c45c5c 0%,#803030 30%,#1a2440 55%,#2980b9 80%,#7b9cda 100%) 1}
 .ed2-nf-hparc{border:2px solid transparent;border-image:linear-gradient(90deg,#c9a84c 0%,#7a6030 30%,#1a2440 55%,#2980b9 80%,#7b9cda 100%) 1}

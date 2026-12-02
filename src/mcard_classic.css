@@ -115,18 +115,18 @@ body:not(.mse-template) .mcard .m-info.has-rarity .i-num{max-width:118px}
   89%     {transform:translate(-2px,-1px)}
   91%     {transform:translate(0,0)}
 }
-body:not(.mse-template) .mcard .i-rarity.rar-primordial{
+body:not(.mse-template) .mcard .i-rarity.rar-primal{
   background-size:auto, 320% 100%;
   animation:mRarityGlitch 1.7s steps(1,end) infinite}
-body:not(.mse-template) .mcard .i-rarity.rar-primordial span{
+body:not(.mse-template) .mcard .i-rarity.rar-primal span{
   display:inline-block;animation:mRarityTear 2.3s steps(1,end) infinite}
 
 /* Separate animations over disjoint properties: two that write the same property do not combine, the later wins outright.
    Aura's creep and Nudge's tick share background-position, so those two are one keyframe list. */
-body:not(.mse-template) .mcard .i-rarity.rar-transcendent{
+body:not(.mse-template) .mcard .i-rarity.rar-transcend{
   background-size:auto, 280% 100%;
   animation:mRarTrans 5.9s ease-in-out infinite}
-body:not(.mse-template) .mcard .i-rarity.rar-transcendent span{
+body:not(.mse-template) .mcard .i-rarity.rar-transcend span{
   display:inline-block;
   animation:mRarTransFade 3.7s ease-in-out infinite,
             mRarTransSplit 4.2s ease-in-out infinite,
@@ -170,11 +170,11 @@ body:not(.mse-template) .mcard .i-rarity.rar-transcendent span{
 }
 
 /* The ramp runs at 8.2s and the word at 4.1s, exactly double, so the two halves of Nudge's tick land together. */
-body:not(.mse-template) .mcard .i-rarity.rar-mythic{
+body:not(.mse-template) .mcard .i-rarity.rar-fable{
   background-size:auto, 300% 100%;
   animation:mRarMythRamp 8.2s linear infinite,
             mRarMythBlip 9s steps(1,end) infinite}
-body:not(.mse-template) .mcard .i-rarity.rar-mythic span{
+body:not(.mse-template) .mcard .i-rarity.rar-fable span{
   display:inline-block;
   animation:mRarMythDrop 4.7s steps(1,end) infinite,
             mRarMythNudge 4.1s steps(1,end) infinite}
@@ -215,12 +215,12 @@ body:not(.mse-template) .mcard .i-rarity.rar-mythic span{
   92%,100%{transform:translate(0,0)}
 }
 @media (prefers-reduced-motion:reduce){
-  body:not(.mse-template) .mcard .i-rarity.rar-primordial,
-  body:not(.mse-template) .mcard .i-rarity.rar-primordial span,
-  body:not(.mse-template) .mcard .i-rarity.rar-transcendent,
-  body:not(.mse-template) .mcard .i-rarity.rar-transcendent span,
-  body:not(.mse-template) .mcard .i-rarity.rar-mythic,
-  body:not(.mse-template) .mcard .i-rarity.rar-mythic span{animation:none}
+  body:not(.mse-template) .mcard .i-rarity.rar-primal,
+  body:not(.mse-template) .mcard .i-rarity.rar-primal span,
+  body:not(.mse-template) .mcard .i-rarity.rar-transcend,
+  body:not(.mse-template) .mcard .i-rarity.rar-transcend span,
+  body:not(.mse-template) .mcard .i-rarity.rar-fable,
+  body:not(.mse-template) .mcard .i-rarity.rar-fable span{animation:none}
 }
 /* buildFaceHTML still emits the removed MSE layout's boxes; this face draws its own, so they stay hidden. */
 body:not(.mse-template) .mcard .m-namebox,
@@ -504,8 +504,16 @@ body:not(.mse-template) .mcard.holo-fx-border-mythic::before{
 @media (prefers-reduced-motion:reduce){
   body:not(.mse-template) .mcard[class*='holo-fx-'] .m-art-holo,
   body:not(.mse-template) .mcard[class*='holo-fx-'] .mcard-inner::after,
-  body:not(.mse-template) .mcard[class*='holo-fx-']::before{animation:none}
+  body:not(.mse-template) .mcard[class*='holo-fx-']::before,
+  body:not(.mse-template) .mcard[class*='holo-fx-'] .m-pin-holo,
+  body:not(.mse-template) .mcard[class*='holo-fx-'] .m-bg-holo,
+  body:not(.mse-template) .mcard[class*='holo-fx-'] .art-full::after,
+  .kw-pill[class*='kw-fx-']::before{animation:none}
 }
+/* A keyword pill's fill in an animated set moves as the highlight slots do; the outline and the word stay still (session 100). */
+.kw-pill.kw-fx-glitch::before{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
+.kw-pill.kw-fx-transcendent::before{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite}
+.kw-pill.kw-fx-mythic::before{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
 
 body:not(.mse-template) .mcard .m-mark{position:absolute;inset:0;z-index:0;pointer-events:none;
   background-repeat:no-repeat;background-position:center;background-size:contain;

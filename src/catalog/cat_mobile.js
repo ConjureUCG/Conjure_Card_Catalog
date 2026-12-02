@@ -178,6 +178,7 @@ function mobFilterChips(){
   });
   if((_mobEl('atkarc') || {}).checked) out.push({k: 'atkarc', t: 'Attack + Arcane'});
   if((_mobEl('hparc') || {}).checked) out.push({k: 'hparc', t: 'Health + Arcane'});
+  if(_mobVal('rarSel')) out.push({k: 'rar', t: 'Rarity ' + (_mobOpt('rarOp') || '=') + ' ' + _mobOpt('rarSel')});
   if(_mobVal('rs')) out.push({k: 'rs', t: 'Rule Text' + (_mobVal('rtMode') && _mobVal('rtMode') !== 'all' ? ' (' + _mobOpt('rtMode') + ')' : '') + ': “' + _mobVal('rs') + '”'});
   var d = _mobVal('dateFilter');
   if(d) out.push({k: 'date', t: 'Updated Since ' + d});
@@ -203,6 +204,7 @@ function mobClearChip(k){
   }
   else if(k === 'atkarc' || k === 'hparc'){ var c = _mobEl(k); if(c) c.checked = false; }
   else if(k === 'rs'){ set('rs', ''); set('rtMode', 'all'); }
+  else if(k === 'rar'){ set('rarSel', ''); set('rarOp', 'eq'); if(typeof catRarityLook === 'function') catRarityLook(); }
   else if(k === 'date') set('dateFilter', '');
   else MOB_NUM_ROWS.forEach(function(r){ if(r[0] === k){ set(r[0], ''); set(r[1], ''); } });
   if(typeof syncOpInputs === 'function') syncOpInputs();
@@ -472,9 +474,12 @@ function _mobKwTap(ev){
   ev.stopPropagation();
   var tip = _mobEl('mobKwTip');
   if(tip && tip.getAttribute('data-entry') === entry){ tip.parentNode.removeChild(tip); return; }
-  var html = fmtRuleNoLinks(k.reminder);
+  /* the value the tapped pill carries ("Gouge 2"), put in as the face does */
+  var vm = /\s(\d+|X)\s*$/i.exec(String(t.textContent || ''));
+  var rem = (typeof window.edKwReminderFill === 'function') ? window.edKwReminderFill(k, vm ? vm[1] : null) : k.reminder;
+  var html = fmtRuleNoLinks(rem);
   if(typeof window.edKwReminderSplit === 'function'){
-    var s = window.edKwReminderSplit(k.name, k.reminder);
+    var s = window.edKwReminderSplit(k.name, rem);
     if(s) html = '<b>' + e(k.name) + '</b>' + fmtRuleNoLinks(s.rest);
   }
   if(!tip){

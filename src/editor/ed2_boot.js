@@ -362,6 +362,7 @@ function boot(){ if(_inited)return; _inited=true;
         edRefreshDeckSide();
       }
       ensureIds();
+      try{ rbRarityMigrate(); }catch(_){}
       try{ edCaptureBaked(); }catch(_){}
       ensureSagaRecords();
       watchCatalog();

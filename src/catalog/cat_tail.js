@@ -234,11 +234,47 @@ function reset(){
   ['cop','aop','hop','arop','rop'].forEach(function(id){var el=document.getElementById(id); if(el)el.value='';});
   ['cval','aval','hval','arval','rval'].forEach(function(id){var el=document.getElementById(id); if(el)el.value='';});
   var rtm=document.getElementById('rtMode'); if(rtm)rtm.value='all';
+  var rro=document.getElementById('rarOp'); if(rro)rro.value='eq';
+  var rrs=document.getElementById('rarSel'); if(rrs){ rrs.value=''; catRarityLook(); }
   if(typeof syncOpInputs==='function') syncOpInputs();
   var sf=document.getElementById('stf'); sf.innerHTML=''; sf.appendChild(makeSTRow(true));
   var suf=document.getElementById('suf'); if(suf){ suf.innerHTML=''; suf.appendChild(makeSURow(true)); }
   run();
 }
+
+/* Rebirth's Rarity filter lists the editor's rarities in their order. The editor loads after this file, so it calls this once
+   its list is ready (ed2_core.js); a value from a link waits on the box until then (_filterWrite, the row's late flag). */
+function catRarityFill(){
+  var sel=document.getElementById('rarSel');
+  if(!sel||!window.REBIRTH||typeof window.edRarities!=='function'||sel.options.length>1) return;
+  window.edRarities().forEach(function(r){
+    var o=document.createElement('option');
+    o.value=r.id; o.textContent=r.label;
+    o.style.background=r.fill; o.style.color=r.ink;
+    sel.appendChild(o);
+  });
+  if(!sel._rarBound){ sel._rarBound=true; sel.addEventListener('change',catRarityLook); }
+  var want=sel.dataset.want; delete sel.dataset.want;
+  if(want){
+    sel.value=want;
+    if(sel.value) setTimeout(function(){ try{ run(); }catch(_){} },0);
+    else sel.value='';
+  }
+  catRarityLook();
+}
+window.catRarityFill=catRarityFill;
+/* The box wears the chosen rarity's fill, ink and edge, as .i-rarity does on the face; Any wears the Rule Text box. */
+function catRarityLook(){
+  var sel=document.getElementById('rarSel'); if(!sel) return;
+  var r=null;
+  if(sel.value&&typeof window.edRarities==='function')
+    window.edRarities().forEach(function(x){ if(x.id===sel.value) r=x; });
+  sel.classList.toggle('rar-on',!!r);
+  ['fill','ink','edge'].forEach(function(k){
+    if(r) sel.style.setProperty('--rar-'+k,r[k]); else sel.style.removeProperty('--rar-'+k);
+  });
+}
+window.catRarityLook=catRarityLook;
 
 function fitCardText(){
   var items = document.querySelectorAll(_gridSel(' .ci-inf'));
@@ -1473,6 +1509,9 @@ var FILTER_FIELDS = [
   {k:'name',  id:'ns',         kind:'value'},
   {k:'rule',  id:'rs',         kind:'value'},
   {k:'rtm',   id:'rtMode',     kind:'value', def:'all'},
+  /* Rebirth's Rarity: its box is filled after a link is first read (catRarityFill), so the link's value waits on it (late). */
+  {k:'rar',   id:'rarSel',     kind:'value', late:1},
+  {k:'rarop', id:'rarOp',      kind:'value', def:'eq'},
   /* The match modes keep the keys and values they had as radio rows, so an older link loads the same. */
   {k:'cm',    id:'cmSel',      kind:'value', def:'any'},
   {k:'stm',   id:'stmSel',     kind:'value', def:'any'},
@@ -1539,7 +1578,11 @@ function _cssVal(v){
 }
 function _filterList(v){ return Array.isArray(v) ? v : [v]; }
 function _filterWrite(fd, v){
-  if(fd.kind === 'value'){ var el = document.getElementById(fd.id); if(el) el.value = String(v); return; }
+  if(fd.kind === 'value'){
+    var el = document.getElementById(fd.id);
+    if(el){ el.value = String(v); if(fd.late && el.value !== String(v)) el.dataset.want = String(v); }
+    return;
+  }
   if(fd.kind === 'checked'){ var c = document.getElementById(fd.id); if(c) c.checked = !!v; return; }
   if(fd.kind === 'radio'){
     var rv = _cssVal(v); if(rv === null) return;

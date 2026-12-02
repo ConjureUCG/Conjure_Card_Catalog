@@ -773,7 +773,7 @@ function rulesEditorHTML(c){
   if(!n){
     return "<div class='ed2-field' style='flex:1;display:flex;flex-direction:column'>"
       +head
-      +"<textarea class='ed2-textarea ed2-rules' id='f-rules' aria-label='Rule Text' oninput='edLive()'>"
+      +"<textarea class='ed2-textarea ed2-rules' id='f-rules' aria-label='Rule Text' oninput='edLive()' onblur='edSortRulesMana(this)'>"
       +e(c.ruleText)+"</textarea></div>";
   }
   var rows=(cardSections(c)||[]).map(function(s,i){
@@ -799,7 +799,7 @@ function rulesEditorHTML(c){
     return "<div class='ed2-sec'>"
       +"<div class='ed2-sec-h'>Section "+(i+1)+sw+"</div>"+idf
       +"<textarea class='ed2-textarea ed2-sec-ta' aria-label='Section "+(i+1)+" text' "
-      +"oninput=\"edSetSection("+i+",'text',this.value)\">"+e(s.text)+"</textarea>"
+      +"oninput=\"edSetSection("+i+",'text',this.value)\" onblur='edSortRulesMana(this)'>"+e(s.text)+"</textarea>"
       +"</div>";
   }).join('');
   var choiceRow=splitChoiceOf(c)
@@ -1013,6 +1013,7 @@ window.edRenderArtPanel=function(){
       +"<input type='file' id='f-artfile' accept='image/*' style='display:none' onchange='edArtUpload(this.files[0])'>"
       /* Remove stays last, away from the three pressed often. */
       +"<button class='ed2-btn tiny primary' onclick=\"document.getElementById('f-artfile').click()\">Upload</button>"
+      +(art?'':artPutBackHTML(c))
       +"<button class='ed2-btn tiny' onclick='edResetArtXf()'>Reset</button>"
       +"<button class='ed2-btn tiny"+(artXfLive(c).f===-1?' on':'')+"' title='Mirror the art left-to-right'"
         +" onclick='edFlipArt()'>Flip</button>"
@@ -1020,6 +1021,12 @@ window.edRenderArtPanel=function(){
     +"</div>";
   edArtStageBind();
 };
+/* Only on a look an update left with no picture, while the one it had is remembered (_artPrev). */
+function artPutBackHTML(c){
+  var p=c&&c._artPrev&&c._artPrev[artLookKey(c,visualTarget(c))];
+  return p?"<button class='ed2-btn tiny' id='edArtPutBack' title='An update left this look with no picture. Put back the one it had.'"
+    +" onclick='edArtPutBack()'>Put back picture</button>":'';
+}
 /* Exported so the checks measure the editor's own markup. */
 window.edHoloSectionHTML=function(c){ return holoSectionHTML(c); };
 function holoSectionHTML(c){
@@ -1493,10 +1500,11 @@ function ensureIds(){ (window.CARDS||[]).forEach(function(c){
 }); }
 
 /* No `range and arcane`: a fused orb fades the arcane circle in across a diamond's seam (HANDOFF §8), and a triangle's is not one. */
+/* "Type" (session 100) is a Damage Type's abbreviation in a square in its pill colours (dmgOrbSVG); no stat reads it. */
 var ORB_TYPES=(window.REBIRTH
-  ? ['attack','health','arcane','range','attack and arcane','health and arcane','blank','hidden']
-  : ['attack','health','arcane','attack and arcane','health and arcane','blank','hidden']);
-var ORB_TYPE_LABEL={'attack':'Attack','health':'Health','arcane':'Arcane','range':'Range','attack and arcane':'Attack + Arcane','health and arcane':'Health + Arcane','blank':'Blank','hidden':'Hidden'};
+  ? ['attack','health','arcane','range','attack and arcane','health and arcane','damage type','blank','hidden']
+  : ['attack','health','arcane','attack and arcane','health and arcane','damage type','blank','hidden']);
+var ORB_TYPE_LABEL={'attack':'Attack','health':'Health','arcane':'Arcane','range':'Range','attack and arcane':'Attack + Arcane','health and arcane':'Health + Arcane','damage type':'Type','blank':'Blank','hidden':'Hidden'};
 function ensureOrbs(c){
   if(Array.isArray(c.orbs)){ while(c.orbs.length<4)c.orbs.push({type:'hidden',value:''}); return c.orbs; }
   var o=[];
@@ -1513,6 +1521,7 @@ function orbBoxClass(type){
   if(type==='health')return 'ed2-nf-hp';
   if(type==='arcane')return 'ed2-nf-arc';
   if(type==='range')return 'ed2-nf-rng';
+  if(type==='damage type')return 'ed2-nf-dmg';
   return 'ed2-nf-blank';
 }
 /* The icon as the card face draws it in the template's icon set (edOrbSetHTML): its layers stacked as a board token's (.td-gorb),
@@ -1520,6 +1529,7 @@ function orbBoxClass(type){
 function orbPreviewHTML(o){
   var t=o.type,v=o.value==null?'':o.value;
   if(t==='blank'||t==='hidden')return "<span class='ed2-orb-pv ed2-orb-pv-none'></span>";
+  if(t==='damage type')return "<span class='ed2-orb-pv'><svg viewBox='0 0 38 38' width='38' height='38'>"+orbShapeByType(t,v)+"</svg></span>";
   var set='';
   try{ set=window.edOrbSetHTML(t,v)||''; }catch(_){}
   if(set)return "<span class='ed2-orb-pv ed2-orb-pv-set'><span class='td-gorb td-sicon'>"+set+"</span></span>";
@@ -1532,8 +1542,8 @@ function orbEditorRows(c){
   for(var i=0;i<4;i++){
     var o=orbs[i]||{type:'hidden',value:''};
     var opts=ORB_TYPES.map(function(t){return "<option value='"+t+"'"+(t===o.type?' selected':'')+">"+ORB_TYPE_LABEL[t]+"</option>";}).join('');
-    var isBlank=(o.type==='blank'||o.type==='hidden');
-    var isStar=(String(o.value).trim()==='*');
+    var isBlank=(o.type==='blank'||o.type==='hidden'), isDmg=(o.type==='damage type');
+    var isStar=!isDmg&&(String(o.value).trim()==='*');
     /* The type across the slot's top, then the icon beside the * over the value (the author, 8 November). */
     html+="<div class='ed2-nf ed2-orb "+orbBoxClass(o.type)+"' id='f-orb-box-"+i+"'>"
       +"<select class='ed2-orb-type' id='f-orb-type-"+i+"' aria-label='Orb "+(i+1)+" type'"
@@ -1541,7 +1551,8 @@ function orbEditorRows(c){
       +"<div class='ed2-orb-body'>"
       +orbPreviewHTML(o)
       +"<div class='ed2-orb-fields'>"
-        +"<label class='ed2-orb-star' title='Set stat to * (centered)'><input type='checkbox' id='f-orb-star-"+i+"' aria-label='Orb "+(i+1)+": star (*) instead of a number'"+(isStar?' checked':'')+(isBlank?' disabled':'')+" onchange='edOrbStar("+i+",this.checked)'>*</label>"
+        +(isDmg?orbDmgPickHTML(i,o.value)
+        :"<label class='ed2-orb-star' title='Set stat to * (centered)'><input type='checkbox' id='f-orb-star-"+i+"' aria-label='Orb "+(i+1)+": star (*) instead of a number'"+(isStar?' checked':'')+(isBlank?' disabled':'')+" onchange='edOrbStar("+i+",this.checked)'>*</label>")
         +"<input class='ed2-orb-val' id='f-orb-val-"+i+"' aria-label='Orb "+(i+1)+" value' value='"+e(o.value)+"' placeholder='\u2013'"+(isBlank||isStar?' disabled':'')+" oninput='edOrbVal("+i+",this.value)'>"
       +"</div>"
       +"</div>"
@@ -1555,9 +1566,30 @@ window.edOrbStar=function(i,on){ var c=curCard(); if(!c)return; ensureOrbs(c);
   var host=document.getElementById('f-orbs'); if(host)host.innerHTML=orbEditorRows(c);
   renderPreview(c);
 };
+/* The Type stat's picker (session 100): a Damage Type chosen writes its abbreviation into the box under it, which stays editable. */
+function orbDmgPickHTML(i,v){
+  var cur=orbDmgEntry(v), list=orbDmgList();
+  var opt=function(d){ return "<option value='"+e(d.abbr)+"' title='"+e(d.name+' ('+d.abbr+')')+"'"+(cur&&cur.name===d.name?' selected':'')+">"+e(d.name)+"</option>"; };
+  var types=list.filter(function(d){ return d.kind!=='class'; }), classes=list.filter(function(d){ return d.kind==='class'; });
+  return "<select class='ed2-orb-dmg' id='f-orb-dmg-"+i+"' aria-label='Orb "+(i+1)+": damage type' onchange='edOrbDmg("+i+",this.value)'>"
+    +"<option value=''"+(cur?'':' selected')+">Pick</option>"
+    +(types.length?"<optgroup label='Damage Types'>"+types.map(opt).join('')+"</optgroup>":'')
+    +(classes.length?"<optgroup label='Damage Classes'>"+classes.map(opt).join('')+"</optgroup>":'')
+    +"</select>";
+}
+window.edOrbDmg=function(i,abbr){ var c=curCard(); if(!c)return; ensureOrbs(c);
+  if(!c.orbs[i]||c.orbs[i].type!=='damage type')return;
+  c.orbs[i].value=String(abbr==null?'':abbr).trim();
+  syncLegacyStats(c); markDirty(c);
+  var host=document.getElementById('f-orbs'); if(host)host.innerHTML=orbEditorRows(c);
+  renderPreview(c);
+};
 window.edOrbType=function(i,val){ var c=curCard(); if(!c)return; ensureOrbs(c);
+  var was=c.orbs[i].type;
   c.orbs[i].type=val;
   if(val==='blank'||val==='hidden')c.orbs[i].value='';
+  /* a stat's number names no Damage Type, nor is an abbreviation a stat */
+  else if((val==='damage type')!==(was==='damage type'))c.orbs[i].value='';
   syncLegacyStats(c); recompute(c); markDirty(c);
   var host=document.getElementById('f-orbs'); if(host)host.innerHTML=orbEditorRows(c);
   renderPreview(c);
@@ -1902,7 +1934,7 @@ addEventListener('resize', function(){ _edBtnFitW = -1;
   try{ edFitBtnRows(); }catch(_){} });
 
 function rarityFieldHTML(c){
-  var cur=(c && c.rarity) || '';
+  var cur=(rarityDef(c && c.rarity)||{}).id || '';
   var opts="<option value=''"+(cur?'':' selected')+">None</option>"
     +RARITIES.map(function(r){
       return "<option value='"+e(r.id)+"'"+(cur===r.id?' selected':'')+">"
@@ -2045,7 +2077,11 @@ window.edCommitTypeOrder=function(which,row){
 };
 window.edAddType=function(which,val){ var c=curCard(); if(!c||!val)return;
   var arr=which==='super'?c.superTypes:c.subTypes; if(!arr)arr=[];
-  if(arr.indexOf(val)<0)arr.push(val);
+  /* a sub-type goes in where the catalogue puts it (subTypeCmp); the ones already there keep the order they have */
+  if(arr.indexOf(val)<0){
+    if(which==='super')arr.push(val);
+    else{ var at=0; while(at<arr.length&&subTypeCmp(arr[at],val)<=0)at++; arr.splice(at,0,val); }
+  }
   if(which==='super')c.superTypes=arr; else c.subTypes=arr;
   recompute(c); renderTypeToks(); renderPreview(c); markDirty(c); };
 window.edRemType=function(which,i){ var c=curCard(); if(!c)return;

@@ -217,6 +217,8 @@ function manaBestStart(idxs){
   return best===null?0:best;
 }
 function sortManaCost(str){
+  /* In braces each set is sorted on its own, "{ORY}" to "{ROY}", and no symbol moves from one set to another (the author, session 100). */
+  if(/[{}]/.test(String(str||'')))return String(str).replace(/\{([^{}\n]*)\}/g,function(m,tok){ return '{'+sortManaCost(tok)+'}'; });
   var src=String(str||''), bare=src.replace(/\s+/g,'');
   var toks=manaTokens(bare); if(!toks.length)return src;
   /* anything the tokeniser cannot account for leaves the cost alone, or a half-typed hybrid's "/" would vanish as it is typed */
@@ -246,6 +248,14 @@ window.edSortMana=function(el){
     try{ el.setSelectionRange(after.length,after.length); }catch(_){}
   }
   edLive();
+};
+/* A cost in the rules written in one set of braces is sorted as the Mana Cost field is, on leaving the box; its own input handler saves it. */
+window.edSortRulesMana=function(el){
+  if(!el)return;
+  var before=el.value, after=before.replace(/\{([^{}\n]*)\}/g,function(m,tok){ return '{'+sortManaCost(tok)+'}'; });
+  if(after===before)return;
+  el.value=after;
+  try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(_){ try{ edLive(); }catch(__){} }
 };
 /* A hybrid costs one, as the pips and the face show it. L is not a typo: it is Lock (MLTR), a real mana letter outside the seven colours. */
 function computeCmc(mc){if(!mc)return'';var s=mc.replace(/\s/g,''),t=0,i=0;
@@ -586,6 +596,7 @@ function _orbShapePath(kind){
   return '';
 }
 function orbShapeByType(type,value,opts){
+  if(type==='damage type') return dmgOrbSVG(value);
   // an uploaded icon replaces the SVG, and the value is still drawn on top, so numbers stay live
   var custom=tplGet('orb:'+type);
   if(custom && type!=='blank' && type!=='hidden'){
@@ -681,7 +692,46 @@ window.edOrbSvg=function(type,value,size,opts){
   return "<svg viewBox='0 0 38 38' width='"+sz+"' height='"+sz+"' style='display:block;overflow:visible'>"
     +orbShapeByType(type,value==null?'':value,opts)+"</svg>";
 };
-window.edOrbLabel=function(type){ return ORB_TYPE_LABEL[type]||type; };
+window.edOrbLabel=function(type,value){
+  if(type==='damage type'){ var d=orbDmgEntry(value); if(d) return d.name; }
+  return ORB_TYPE_LABEL[type]||type;
+};
+/* A "Type" stat icon (the author, session 100): a square in a Damage Type's own pill colours with its abbreviation on it, from the
+   list the Keywords page keeps. The main game keeps no Damage Types, so it offers the sheet's (RB_DAMAGE) in the sheet's colours. */
+function orbDmgList(){
+  var own=dmgEntries();
+  if(own.length) return own.map(function(k){
+    return {name:k.name, abbr:kwAliasList(k)[0]||k.name, kind:(k.dmgKind==='class')?'class':'type'}; });
+  return RB_DAMAGE.map(function(d){ return {name:d[1], abbr:d[2], kind:d[0]}; });
+}
+/* The entry a stat's text names, by abbreviation or name: as written first, then in any case. */
+function orbDmgEntry(v){
+  var t=String(v==null?'':v).trim(); if(!t) return null;
+  var list=orbDmgList(), lt=t.toLowerCase(), hit=null;
+  list.forEach(function(d){ if(!hit&&(d.abbr===t||d.name===t)) hit=d; });
+  if(!hit) list.forEach(function(d){ if(!hit&&(d.abbr.toLowerCase()===lt||d.name.toLowerCase()===lt)) hit=d; });
+  return hit;
+}
+/* Drawn as kwPill draws a pill: the Outline's gradient under the Fill's, inset by the outline's width, and the letters ringed in the
+   Outline colour. Text that names no Damage Type wears the default pill. */
+function dmgOrbSVG(value){
+  var d=orbDmgEntry(value), n=d?d.name:'';
+  var s=kwStyleClean(Object.assign({},KW_DEFAULT,RB_DAMAGE_STYLE[n]||{},KWSTYLE[n]||{}));
+  var uid='od'+Math.random().toString(36).slice(2,8), txt=String(value==null?'':value);
+  var grad=function(id,a,b){
+    return '<linearGradient id="'+uid+id+'" data-rot="1" gradientTransform="'+ORB_ANG+'">'
+      +kwGradStops(a,b,s.hl).map(function(p){ return '<stop offset="'+p[1]+'%" stop-color="'+p[0]+'"/>'; }).join('')
+      +'</linearGradient>';
+  };
+  var L=txt.length, fs=L>3?10:L>2?12.5:15, w=+Math.max(1.5,Math.min(5,(+s.w||1.5)*1.6)).toFixed(2);
+  return '<svg width="38" height="38" viewBox="0 0 38 38" style="filter:drop-shadow(calc(var(--ico-sx,.91px)*1.2) calc(var(--ico-sy,1.82px)*1.2) calc(var(--ico-blur,3.03px)*1.5) rgba(0,0,0,.75))">'
+    +'<defs>'+grad('o',s.o,s.oh)+grad('f',s.f,s.fh)+'</defs>'
+    +'<rect x="3" y="3" width="32" height="32" rx="2" fill="url(#'+uid+'o)"/>'
+    +'<rect x="'+(+(3+w).toFixed(2))+'" y="'+(+(3+w).toFixed(2))+'" width="'+(+(32-2*w).toFixed(2))+'" height="'+(+(32-2*w).toFixed(2))+'" rx="1" fill="url(#'+uid+'f)"/>'
+    +'<text x="19" y="19" text-anchor="middle" dominant-baseline="central" font-family="\'Book Antiqua\',Georgia,serif" font-weight="700" font-size="'+fs+'"'
+    +(L*fs*0.62>27?' textLength="27" lengthAdjust="spacingAndGlyphs"':'')
+    +' fill="'+s.t+'" style="paint-order:stroke;stroke:'+s.o+';stroke-width:'+(+(fs*0.15).toFixed(2))+'px;stroke-linejoin:round">'+e(txt)+'</text></svg>';
+}
 /* Rebuilt through orbShapeByType, not patched in the DOM; only the stats cardOrbs gives are shifted, and a value such as * is left alone. */
 window.edOrbsHTMLShifted=function(c,delta){
   var list=cardOrbs(c)||[];
@@ -937,6 +987,8 @@ var KW_HLSETS={
   pearl:     ['#fffaf0','#ffe3ef','#fffdf8','#f0dcff','#efe6ff'],
   ember:     ['#241a15','#5a2408','#c24a12','#ff9a3c','#3a1c0e'],
   fiery:     ['#ffe36b','#ffc02e','#ff8a1f','#f4471d','#c2160c'],
+  /* Fiery with its two yellows turned aqua blue (the author, session 100) */
+  caster:    ['#8ef4ff','#21c8ee','#ff8a1f','#f4471d','#c2160c'],
   solar:     ['#e8a33c','#ffd27a','#ffe9b0','#ff7a3c','#c8391f'],
   frost:     ['#9fb3c4','#d8e6f2','#ffffff','#eaf4ff','#b9c9d8'],
   frozen:    ['#eaf6ff','#bfe6ff','#7fc9f0','#bfe6ff','#eaf6ff'],
@@ -976,16 +1028,35 @@ var RARITIES=[
   {id:'superior',     label:'Superior',     ink:'#990000', fill:'#ea9999', hl:'blood'},
   {id:'rare',         label:'Rare',         ink:'#351c75', fill:'#b4a7d6', hl:'lunar'},
   {id:'epic',         label:'Epic',         ink:'#7f6000', fill:'#ffe599', hl:'holy'},
-  {id:'legendary',    label:'Legendary',    ink:'#cc0000', fill:'#f4a049', hl:'fiery'},
-  {id:'mythic',       label:'Mythic',       ink:'#6ebace', fill:'#d2f4eb', hl:'platinum'},
-  {id:'transcendent', label:'Transcendent', ink:'#ffffff', fill:'#8eedf6', hl:'prism'},
-  {id:'primordial',   label:'Primordial',   ink:'#fff799', fill:'#00160b', hl:'glitch'}
+  {id:'legend',       label:'Legend',       ink:'#cc0000', fill:'#f4a049', hl:'fiery'},
+  {id:'fable',        label:'Fable',        ink:'#6ebace', fill:'#d2f4eb', hl:'platinum'},
+  {id:'transcend',    label:'Transcend',    ink:'#ffffff', fill:'#8eedf6', hl:'prism'},
+  {id:'primal',       label:'Primal',       ink:'#fff799', fill:'#00160b', hl:'glitch'}
 ];
+/* Four were renamed (the author, session 100): what a card stored under the old id or name is read as the new one, and a stored card
+   is given the new id as it opens (rbRarityMigrate) or arrives from a source (srcNormCard). */
+var RARITY_ALIAS={legendary:'legend',mythic:'fable',transcendent:'transcend',transcendant:'transcend',primordial:'primal'};
 function rarityDef(id){
   if(!id)return null;
-  var k=String(id).toLowerCase();
-  for(var i=0;i<RARITIES.length;i++) if(RARITIES[i].id===k) return RARITIES[i];
+  var k=String(id).toLowerCase().trim();
+  if(RARITY_ALIAS[k])k=RARITY_ALIAS[k];
+  for(var i=0;i<RARITIES.length;i++) if(RARITIES[i].id===k||RARITIES[i].label.toLowerCase()===k) return RARITIES[i];
   return null;
+}
+/* The id a stored rarity is kept under now: an old one renamed, anything else as it is. */
+function rarityId(v){
+  var k=String(v==null?'':v).toLowerCase().trim();
+  return RARITY_ALIAS[k]||v;
+}
+function rbRarityMigrate(){
+  if(!window.REBIRTH)return 0;
+  var n=0;
+  (window.CARDS||[]).forEach(function(c){
+    if(!c||!c.rarity||rarityId(c.rarity)===c.rarity)return;
+    c.rarity=rarityId(c.rarity); n++;
+    try{ persistCard(c); }catch(_){}
+  });
+  return n;
 }
 function rarityOf(c){
   if(!window.REBIRTH) return null;
@@ -1014,8 +1085,10 @@ function rarityGrad(setName){
   return 'linear-gradient('+A+','+stops.join(',')+')';
 }
 var KW_HLLABEL={none:'None', voidhl:'Void', glitch:'Primordial'};
+/* Rebirth names the three animated sets after its renamed rarities (session 100); the main game keeps its names. */
+var KW_HLLABEL_RB={glitch:'Primal',transcendent:'Transcend',mythic:'Fable'};
 function kwHlLabel(k){
-  return KW_HLLABEL[k] || (String(k).charAt(0).toUpperCase()+String(k).slice(1));
+  return (window.REBIRTH&&KW_HLLABEL_RB[k]) || KW_HLLABEL[k] || (String(k).charAt(0).toUpperCase()+String(k).slice(1));
 }
 function rarityHTML(c){
   var r=rarityOf(c); if(!r)return '';
@@ -1023,6 +1096,12 @@ function rarityHTML(c){
     +";--rar-fill:"+r.fill+";--rar-edge:"+rarityGrad(r.hl)+"'>"
     +"<span>"+e(r.label)+"</span></div>";
 }
+/* The catalogue's Rebirth Rarity filter (cat_tail.js) lists these in this order and compares a card's place in it, old names included. */
+window.edRarities=function(){
+  return RARITIES.map(function(r){ return {id:r.id,label:r.label,ink:r.ink,fill:r.fill,edge:rarityGrad(r.hl)}; });
+};
+window.edRarityRank=function(v){ var r=rarityDef(v); return r?RARITIES.indexOf(r):-1; };
+try{ if(typeof window.catRarityFill==='function') window.catRarityFill(); }catch(_){}
 function hex2rgb(h){h=String(h).replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
   return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
 function mixHex(a,b,t){var A=hex2rgb(a),B=hex2rgb(b);
@@ -1072,19 +1151,24 @@ function kwStylesClean(all){
 /* A preset tints a pill's sheen, never replaces its palette: each stop is mixed halfway toward the pill's highlight colour. */
 var KW_HL_MIX=0.5;
 function kwGrad(a,b,hl){
-  var A='var(--holo-ang,120deg)', set=KW_HLSETS[hl||'none'];
-  if(!set) return 'linear-gradient('+A+','+a+' 0%,'+b+' 46%,'+a+' 100%)';
+  return 'linear-gradient(var(--holo-ang,120deg),'+kwGradStops(a,b,hl).map(function(p){ return p[0]+' '+p[1]+'%'; }).join(',')+')';
+}
+/* The stops as [colour, percent], for the CSS gradient above and the Type stat icon's SVG one (dmgOrbSVG), so the two cannot drift. */
+function kwGradStops(a,b,hl){
+  var set=KW_HLSETS[hl||'none'];
+  if(!set) return [[a,0],[b,46],[a,100]];
   /* prism, glitch and transcendent (prism's copy) need repeated stops for hard edges; everything else blends */
   var N=set.length, lo=38, hi=54,
       hard=(hl==='prism'||hl==='glitch'||hl==='transcendent');
   var offs=set.map(function(_,i){ return +(lo+(hi-lo)*(N===1?0.5:i/(N-1))).toFixed(2); });
-  var stops=[];
+  var stops=[[a,0]];
   set.forEach(function(c,i){
     var m=mixHex(c,b,KW_HL_MIX);
-    if(hard&&i>0)stops.push(m+' '+offs[i-1]+'%');
-    stops.push(m+' '+offs[i]+'%');
+    if(hard&&i>0)stops.push([m,offs[i-1]]);
+    stops.push([m,offs[i]]);
   });
-  return 'linear-gradient('+A+','+a+' 0%,'+stops.join(',')+','+a+' 100%)';
+  stops.push([a,100]);
+  return stops;
 }
 /* for the board's counter dropdowns, which wear a pill's outline and fill: a second copy in cat_testdeck.js would drift */
 window.edKwGrad=function(a,b,hl){ return kwGrad(a,b,hl); };
@@ -1094,6 +1178,22 @@ window.edKwGradFlat=function(hl,a,b){
 var KW_SHAPECLASS={pill:'',box:' kw-box',point:' kw-point',lpoint:' kw-lpoint',
                    dpoint:' kw-dpoint',slant:' kw-slant'};
 /* A keyword can carry several reminder variants (Barrier has four): pick by whether a value was written, then substitute it. */
+/* The one way a value goes into reminder text, in a built-in entry or one of the author's (session 100): (X) where the number goes, (Cost)
+   where it is drawn as a mana symbol, as the built-in list has always been written; an entry whose Parameter is "cost" draws its (X) as one too.
+   Never braces: {3} is a symbol wherever rules are drawn, so the {value} entries used to be written with drew one wherever it was shown unfilled.
+   {value} is still read. The built-in (Parameter) (Area) (Effect) take the value as before. With no value a placeholder stays, but {value}
+   goes, or an entry's "with no value" text is used. */
+var KW_HOLDER_RE=/\((Cost|X|Parameter|Paremeter|Area|Effect)\)|\{value\}/gi;
+function kwFillReminder(k,val){
+  var r=String((k&&k.reminder)||'');
+  if(val==null||val==='')return (k&&k.__custom&&k.reminderBare)||r.replace(/\s*\{value\}/gi,'');
+  var cost=!!(k&&k.__custom&&k.param==='cost');
+  return r.replace(KW_HOLDER_RE,function(m,g){ return (cost||/^cost$/i.test(g||''))?('{'+val+'}'):String(val); });
+}
+/* For a reminder shown as written, with no card to fill it from (the Keywords page): {value} reads as (X) rather than as a symbol. */
+function kwReminderShown(r){ return String(r||'').replace(/\{value\}/gi,'(X)'); }
+window.edKwReminderFill=function(k,val){ return kwFillReminder(k,val); };
+window.edKwReminderShown=function(r){ return kwReminderShown(r); };
 function kwReminderFor(name,matched,mode){
   /* by name, preferring the mode the caller detected: a word can be both a keyword and a keyterm (Grind) */
   var byName=(window.KW_MATCHES||[]).filter(function(k){return k.name===name;});
@@ -1103,30 +1203,26 @@ function kwReminderFor(name,matched,mode){
   var cust=all.filter(function(k){return k.__custom;})[0];
   if(cust){
     var m2=/[\s]+(\d+|X)$/i.exec(String(matched||''));
-    var v=m2?m2[1]:null;
-    if(!v)return cust.reminderBare||String(cust.reminder||'').replace(/\s*\{value\}/gi,'');
-    var ins=(cust.param==='cost')?('{'+v+'}'):v;
-    return String(cust.reminder||'').replace(/\{value\}/gi,ins);
+    return kwFillReminder(cust,m2?m2[1]:null);
   }
   var mv=/[\s]+(\d+|X)$/i.exec(String(matched||''));
   var val=mv?mv[1]:null;
-  var holder=/\((Cost|X|Parameter|Paremeter|Area|Effect)\)/i;
+  var holder=/\((Cost|X|Parameter|Paremeter|Area|Effect)\)|\{value\}/i;
   var withHolder=all.filter(function(k){return holder.test(k.reminder||'');});
   var without=all.filter(function(k){return !holder.test(k.reminder||'');});
-  if(!val)return (without[0]||all[0]).reminder||'';
+  if(!val)return kwFillReminder(without[0]||all[0],null);
   var pick=withHolder.filter(function(k){return /\((Cost)\)/i.test(k.reminder);})[0];
   if(/^X$/i.test(val)||!pick)pick=withHolder.filter(function(k){return /\(X\)/i.test(k.reminder);})[0]||withHolder[0];
   if(!pick)return (all[0].reminder||'');
-  // global: a reminder can repeat its placeholder (Gouge), so every one is substituted
-  var allHolders=/\((Cost|X|Parameter|Paremeter|Area|Effect)\)/gi;
-  return String(pick.reminder||'').replace(allHolders,function(m,g){
-    return /cost/i.test(g)?('{'+val+'}'):val;
-  });
+  /* every placeholder is filled: a reminder can repeat one (Gouge) */
+  return kwFillReminder(pick,val);
 }
 window.edKwReminder=function(n,m){return kwReminderFor(n,m);};
 function kwPill(name,text,reminder,mode){
+  if((mode||kwModeOf(name))==='counter')text=kwCounterLabel(text);
   var s=kwStyleFor(name);
-  var cls='kw-pill'+(KW_SHAPECLASS[s.shape]||'');
+  /* an animated set moves on a pill too, as on the face's highlight slots (session 100) */
+  var cls='kw-pill'+(KW_SHAPECLASS[s.shape]||'')+(KW_HLFX[s.hl]?' kw-fx-'+s.hl:'');
   /* --kw-o, the ring round every letter, is the Outline colour, for a Damage Type as for a keyword */
   var st='--kw-out:'+kwGrad(s.o,s.oh,s.hl)+';--kw-fill:'+kwGrad(s.f,s.fh,s.hl)
         +';--kw-w:'+(+s.w||1.5)+'px;--kw-o:'+s.o+';color:'+s.t;
@@ -1221,6 +1317,15 @@ function markLead(m){
 var _noPills=false;
 /* A defined counter gets its own pill and "<Keyword> counter" one pill in that keyword's style, both matched before the bare keyword. */
 var CNT_LEAD='(?:(?:\\d+|X)\\s+)?';
+/* A counter's pill says which counter, not that it is one (the author, session 100): "2 Impede counters" wears "2 Impede", the Counters list "Impede". */
+function kwCounterLabel(text){
+  var s=String(text==null?'':text).replace(/\s*\bcounters?\b/gi,'').replace(/^\s+|\s+$/g,'');
+  return s||String(text==null?'':text);
+}
+function kwModeOf(name){
+  var hit=(window.KW_MATCHES||[]).filter(function(k){return k.name===name;})[0];
+  return hit?(hit.mode||'keyword'):'';
+}
 function rxEsc(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
 var _planCache=null,_planFor=null;
 function matchPlan(){
@@ -1250,9 +1355,10 @@ function matchPlan(){
     }
     var k=ent.k;
     var lit=String(k.match||k.name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    /* a Damage Type needs its number, signed or not ("SL -1", "SL+2"), so the everyday words stay prose; no i, as written */
+    /* a Damage Type is a pill with or without a number (the author, session 100: session 63 had asked for the number); a number
+       after it, signed or not ("SL -1", "SL+2"), goes inside. No i, as written, so "fire" and "slash" stay prose. */
     if(k.mode==='damage'){
-      ent.re=new RegExp('(?<![\\w-])('+lit+'(?:\\s+[+\\-\u2212]?|[+\\-\u2212])\\d+)(?![\\w-])','g');
+      ent.re=new RegExp('(?<![\\w-])('+lit+'(?:(?:\\s+[+\\-\u2212]?|[+\\-\u2212])\\d+)?)(?![\\w-])','g');
       return;
     }
     /* a trailing number or X goes into the pill, unless the entry declares param 'none' */
@@ -1272,7 +1378,7 @@ function pillifyRules(html){
       var k=ent.k;
       if(ent.pat){
         seg=seg.replace(ent.re,function(m){
-          return (PILLS_ON&&!_noPills)?ph(kwPill(ent.style,m,k.reminder))
+          return (PILLS_ON&&!_noPills)?ph(kwPill(ent.style,kwCounterLabel(m),k.reminder))
             :ph("<span class='kw-link'"+kwLinkAttrs(k.mode||'keyword',k.name)+">"+m+"</span>");
         });
         return;
@@ -1646,6 +1752,8 @@ window.edDeleteVariant=function(){
   var c=curCard(); var vs=cardVariants(c); if(!vs||vs.length<2)return;
   var cur=window.edActiveVariant(c);
   if(!confirm('Delete variant "'+(cur.label||cur.id)+'"? The card itself is not affected.'))return;
+  /* a look deleted here is a removal Publish sends (ghGuardArt) */
+  (c._artCleared=c._artCleared||{})[artLookKey(c,cur)]=1;
   c.variants=vs.filter(function(v){return v.id!==cur.id;});
   var first=c.variants[0].id;
   if(c.variant===cur.id||!c.variant)c.variant=first;

@@ -7,27 +7,37 @@ function edOwnSagaId(id){
   var sg=id?sagaById(id):null;
   return !!sg&&ownsGroupKey(groupKeyOf(sg));
 }
+/* Rebirth's new cards go to Venture, never to Core Essence (the author, session 100), unless the saga filter names another of yours. */
+var RB_NEW_SAGA='Venture';
 function edNewCardSaga(make){
   var sel=''; try{ sel=_fsagaValue(); }catch(_){}
-  if(edOwnSagaId(sel))return sel;
-  if(edOwnSagaId(LAST_NEW_SAGA))return LAST_NEW_SAGA;
+  var ok=function(id){ return edOwnSagaId(id)&&!rbEssenceSaga(id); };
+  if(ok(sel))return sel;
+  if(window.REBIRTH){
+    var ven=(SAGAS||[]).filter(function(s){ return s&&normName(s.name||'')===normName(RB_NEW_SAGA)&&ok(s.id); })[0];
+    if(ven)return ven.id;
+  }
+  if(ok(LAST_NEW_SAGA))return LAST_NEW_SAGA;
   if(SETINFO.saga){
     var hit=SAGAS.filter(function(s){ return s.id===SETINFO.saga||normName(s.name||'')===normName(SETINFO.saga); })[0];
-    if(hit&&edOwnSagaId(hit.id))return hit.id;
+    if(hit&&ok(hit.id))return hit.id;
   }
-  var mine=(SAGAS||[]).filter(function(s){ return s&&ownsGroupKey(groupKeyOf(s)); })
+  /* Rebirth makes its Venture rather than taking whichever saga sorts first, which was Core Essence */
+  var mine=window.REBIRTH?[]:(SAGAS||[]).filter(function(s){ return s&&ok(s.id); })
     .sort(function(a,b){ return String(a.name||a.id).localeCompare(String(b.name||b.id)); });
   if(mine.length)return mine[0].id;
   /* asked, not making a card: nothing is written */
-  return make ? edMyCardsSaga() : 'My Cards';
+  var name=window.REBIRTH?RB_NEW_SAGA:'My Cards';
+  return make ? edMyCardsSaga(name) : name;
 }
-/* Named My Cards with an id of its own: every copy makes one, and with one shared id two players' would be one saga to Sync Cards with Host. */
-function edMyCardsSaga(){
+/* Named My Cards (Venture in Rebirth) with an id of its own: every copy makes one, and with one shared id two players' would be one saga to Sync Cards with Host. */
+function edMyCardsSaga(name){
+  name=name||'My Cards';
   var have=(SAGAS||[]).filter(function(s){
-    return s&&s.name==='My Cards'&&groupKeyOf(s)===GROUP_LOCAL; })[0];
+    return s&&s.name===name&&groupKeyOf(s)===GROUP_LOCAL; })[0];
   if(have)return have.id;
-  var id='my-cards-'+Date.now().toString(36).slice(-5)+Math.floor(Math.random()*1296).toString(36);
-  var rec={id:id,name:'My Cards',author:'',version:'1.0',description:'',builtin:false,enabled:true,
+  var id=(name==='My Cards'?'my-cards-':'venture-')+Date.now().toString(36).slice(-5)+Math.floor(Math.random()*1296).toString(36);
+  var rec={id:id,name:name,author:'',version:'1.0',description:'',builtin:false,enabled:true,
            mode:(window.REBIRTH?'rebirth':'main'),look:null,source:{url:'',lastSync:null},
            created:new Date().toISOString(),updated:new Date().toISOString()};
   SAGAS.push(rec);
@@ -95,7 +105,7 @@ function edMySagaFor(card){
   if(!card||cardForeignKey(card)!==GROUP_OFFICIAL)return '';
   var sid=edNewCardSaga(false);
   if(edOwnSagaId(sid)&&!inSaga(card,sid))return sid;
-  var mine=(SAGAS||[]).filter(function(s){ return s&&ownsGroupKey(groupKeyOf(s))&&!inSaga(card,s.id); })
+  var mine=(SAGAS||[]).filter(function(s){ return s&&ownsGroupKey(groupKeyOf(s))&&!inSaga(card,s.id)&&!rbEssenceShut(card,s.id); })
     .sort(function(a,b){ return String(a.name||a.id).localeCompare(String(b.name||b.id)); });
   return mine.length?mine[0].id:'';
 }
@@ -504,7 +514,7 @@ function kwPageEditHTML(k,cu){
         +"<input class='ed2-in' data-kwe='matchAlt' value='"+e(c.matchAlt||'')+"' placeholder='Grinds, Grinding'></label>"
     +"</div>"
     +"<div class='kwe-row'>"
-      +fld('reminder','Reminder','use {value} for the parameter')
+      +fld('reminder','Reminder','use (X) for the value, (Cost) for a cost drawn as a symbol')
       +fld('reminderBare','Reminder with no value','optional')
     +"</div>"
   +"</div><div class='tpl-opts'>"
@@ -514,11 +524,12 @@ function kwPageEditHTML(k,cu){
 function kwPageRowHTML(k){
   var key=kwPageKey(k), cu=kwPageCustom(k), pill=pillableMode(k.name);
   var head=pill?kwPill(k.name,e(k.name),undefined,k.mode):("<span class='kwp-plain'>"+e(k.name)+"</span>");
+  var shown=kwReminderShown(k.reminder);
   var split=(typeof window.edKwReminderSplit==='function')
-    ? window.edKwReminderSplit(k.name,k.reminder) : null;
+    ? window.edKwReminderSplit(k.name,shown) : null;
   var rem=(k.mode==='damage') ? e(dmgSummary(k))
     : (typeof fmtRuleNoLinks==='function')
-    ? fmtRuleNoLinks(split?split.rest:(k.reminder||'')) : e(k.reminder||'');
+    ? fmtRuleNoLinks(split?split.rest:shown) : e(shown);
 
   var open=(_kwPageOpen===key);
   var acts="<div class='kwp-acts'>"
@@ -1904,7 +1915,7 @@ window.edArtUpload=function(file){ var c=curCard(); if(!c||!file)return Promise.
   return new Promise(function(done){
   var rd=new FileReader(); rd.onload=function(ev){ var d=ev.target.result; var key='userart_'+(c.__id)+'_'+Date.now().toString(36);
     var vt=visualTarget(c), was={art:vt.art,imageUrl:vt.imageUrl};
-    vt.art=key; vt.imageUrl=d; ART[key]=d; markDirty(c);
+    vt.art=key; vt.imageUrl=d; ART[key]=d; artUnmark(c,vt); markDirty(c);
     var _b=dataUrlToBlob(d), w;
     try{ w=_b?artPut(key,_b):put('art',{key:key,dataUrl:d}); }catch(err){ w=Promise.reject(err); }
     renderPreview(c); try{ window.edRenderArtPanel(); }catch(_){}
@@ -1924,8 +1935,28 @@ window.edArtUpload=function(file){ var c=curCard(); if(!c||!file)return Promise.
   rd.onerror=function(){ alert('That picture could not be read.'); done(false); };
   rd.readAsDataURL(file); }); };
 window.edArtClear=function(){ var c=curCard(); if(!c)return;
-  var vt=visualTarget(c); vt.imageUrl=''; vt.art=''; markDirty(c);
+  var vt=visualTarget(c);
+  /* a removal made here is the one blank Publish sends over a published picture (ghGuardArt) */
+  (c._artCleared=c._artCleared||{})[artLookKey(c,vt)]=1;
+  vt.imageUrl=''; vt.art=''; markDirty(c);
   renderPreview(c); try{ window.edRenderArtPanel(); }catch(_){} };
+/* A picture uploaded or put back answers that look's marks. */
+function artUnmark(c,vt){
+  var k=artLookKey(c,vt);
+  ['_artCleared','_artPrev'].forEach(function(f){
+    if(!c[f])return;
+    delete c[f][k];
+    if(!Object.keys(c[f]).length)delete c[f];
+  });
+}
+/* The picture a look had before an update left it with none (srcMergeInto keeps it in _artPrev). */
+window.edArtPutBack=function(){ var c=curCard(); if(!c)return;
+  if(edCardLocked(c)){ edLockedToast(c); return; }
+  var vt=visualTarget(c), p=c._artPrev&&c._artPrev[artLookKey(c,vt)];
+  if(!p||artPicOf(vt))return;
+  vt.imageUrl=p.imageUrl||''; vt.art=p.art||''; artUnmark(c,vt); markDirty(c);
+  renderPreview(c); try{ window.edRenderArtPanel(); }catch(_){}
+  toast('Picture put back'); };
 
 /* data: and blob: URLs never go into a stored or shipped card (ART holds the bytes, and a blob: URL dies with the page); a relative art/ path must stay (HANDOFF §12.1). */
 function volatileUrl(u){ u=String(u||''); return u.indexOf('data:')===0||u.indexOf('blob:')===0; }

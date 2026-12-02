@@ -158,6 +158,15 @@
         <span class='cbtn cbtn-atk'><input type='checkbox' id='atkarc'><label for='atkarc'><span class='cbtn-ck' aria-hidden='true'></span><span class='cbtn-t'>Attack + Arcane</span><svg class='cbtn-ico' width='15' height='15' viewBox='0 0 18 18' fill='none' aria-hidden='true'><polyline points='1,9 9,1 17,9' stroke='#c45c5c' stroke-width='3' fill='none' stroke-linejoin='round'/><path d='M 2,9 A 7,7 0 0 0 16,9' stroke='#2980b9' stroke-width='3' fill='none'/></svg></label></span>
         <span class='cbtn cbtn-hp'><input type='checkbox' id='hparc'><label for='hparc'><span class='cbtn-ck' aria-hidden='true'></span><span class='cbtn-t'>Health + Arcane</span><svg class='cbtn-ico' width='15' height='15' viewBox='0 0 18 18' fill='none' aria-hidden='true'><polyline points='1,9 1,5 9,1 17,5 17,9' stroke='#c9a84c' stroke-width='3' fill='none' stroke-linejoin='round'/><path d='M 2,9 A 7,7 0 0 0 16,9' stroke='#2980b9' stroke-width='3' fill='none'/></svg></label></span>
       </div></div>
+    <div class='fs fs-box rb-only'>
+      <div class='fl-row fl-row-tight'><span class='fl fl-inline'>Rarity</span>
+      <select id='rarOp' aria-label='How the rarity compares' style='background:var(--s2);border:1px solid var(--b1);border-radius:0;color:var(--tx);font-family:Crimson Pro,serif;font-size:.75rem;padding:3px 0 3px 4px;cursor:pointer'>
+        <option value='eq' selected title='That rarity'>=</option>
+        <option value='le' title='That rarity or lower'>=&lt;</option>
+        <option value='ge' title='That rarity or higher'>=&gt;</option>
+      </select></div>
+      <!-- Rebirth's rarities, in the editor's order: catRarityFill (cat_tail.js) fills it once the editor has loaded. -->
+      <select class='rt rar-sel' id='rarSel' aria-label='Rarity'><option value='' selected>Any</option></select></div>
     <div class='fs fs-box'>
       <div class='fl-row fl-row-tight'><span class='fl fl-inline'>Rule Text</span>
       <select id='rtMode' aria-label='How the rule text matches' style='background:var(--s2);border:1px solid var(--b1);border-radius:0;color:var(--tx);font-family:Crimson Pro,serif;font-size:.75rem;padding:3px 0 3px 4px;cursor:pointer'>

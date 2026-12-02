@@ -604,6 +604,8 @@ function srcCardShapeOk(c){
 }
 function srcNormCard(c){
   if(!c||typeof c!=='object'||Array.isArray(c))return null;
+  /* a renamed rarity arrives under its new id, so a set published before the rename does not read as changed (rarityId) */
+  if(window.REBIRTH&&c.rarity&&rarityId(c.rarity)!==c.rarity){ c=Object.assign({},c); c.rarity=rarityId(c.rarity); }
   if(srcCardShapeOk(c))return c;
   var o=JSON.parse(JSON.stringify(c));
   SRC_LIST_FIELDS.forEach(function(k){
@@ -647,11 +649,20 @@ function ghKeepLocalArt(cards){
         if(!loc&&v.id==null)loc=exV[i-1];
       }
       if(!loc)return;
+      /* Only the same picture in this disk's form: one added or changed elsewhere comes in, and a look with none here never blanks it (HANDOFF §100). */
+      var theirs=ghPicName(b);
+      if(theirs&&theirs!==ghPicName(loc))return;
       b.imageUrl=loc.imageUrl||'';
       b.art=loc.art||'';
     });
     return o;
   });
+}
+/* A picture by its published file name (ghOutName): art/x.png here and the CDN's x.webp, or a store key and its upload, are one picture. */
+function ghPicName(b){
+  var u=String((b&&b.imageUrl)||'');
+  if(!u||ghVolatile(u))u=String((b&&b.art)||'');
+  return u?ghOutName(u):'';
 }
 
 /* Only the copy that owns the source reads testing.json; everywhere else this is false. */
@@ -755,7 +766,8 @@ window.edGhGoneCards=function(){
 function ghSettlePublished(incoming,src,o){
   var owned;
   try{ owned=srcOwned(src||srcOfficial()); }catch(_){ return 0; }
-  var mine=(window.CARDS||[]), ix=cardIndex(mine), n=0;
+  var mine=(window.CARDS||[]), ix=cardIndex(mine), n=0, cids={};
+  mine.forEach(function(c){ if(c&&c.cid)cids[c.cid]=1; });
   (incoming||[]).forEach(function(nc){
     if(!nc||!nc.name)return;
     if(o&&o.sagaSet&&!srcSagasOf(nc,o).length)return;
@@ -774,6 +786,9 @@ function ghSettlePublished(incoming,src,o){
       return;
     }
     if(o&&o.key&&srcBelongsElsewhere(c,o.key))return;
+    /* The published id, as an Update takes it (srcImportRows): a copy that owns the set takes no updates, so each browser kept the id it had
+       minted itself and published that one, and the set's ids changed with the browser it was published from (HANDOFF §100). */
+    if(nc.cid&&c.cid!==nc.cid&&!cids[nc.cid]){ delete cids[c.cid]; c.cid=nc.cid; cids[nc.cid]=1; ch=true; }
     if(!cardDiffers(c,nc,o)){
       if(c._editedHere){ delete c._editedHere; ch=true; }
       if(c.local&&!owned&&c.id&&nc.id===c.id){ delete c.local; ch=true; }
@@ -1278,6 +1293,71 @@ function ghBuildTesting(){
   return (window.CARDS||[]).filter(function(c){ return c&&c.testing&&ghInScope(c,keep); })
     .map(function(c){ return ghPublishedForm(c,keep); });
 }
+/* Never a look with no picture over a published one, unless it was removed on this copy (Remove, Delete variant: _artCleared).
+   A copy that missed a picture added in another browser published the card without it, and the picture went from every copy (HANDOFF §100). */
+function ghGuardArt(out,remote){
+  var kept=[];
+  if(!remote||!remote.length||!out||!out.length)return kept;
+  var rix=cardIndex(remote), mine=(window.CARDS||[]), mix=cardIndex(mine);
+  out.forEach(function(o){
+    var at=rix.at(o); if(at==null)return;
+    var r=remote[at], li=mix.at(o), gone=((li==null)?null:(mine[li]||{})._artCleared)||{}, hit=false;
+    artBearers(r).forEach(function(rb,i){
+      if(!rb||!artPicOf(rb)||gone[artLookKey(r,rb)])return;
+      var ob=ghLookIn(o,r,i);
+      if(!ob){
+        if(!i)return;
+        (o.variants=o.variants||[]).push(JSON.parse(JSON.stringify(rb)));
+        if(!o.variant&&r.variant)o.variant=r.variant;
+        hit=true; return;
+      }
+      if(artPicOf(ob))return;
+      ob.imageUrl=rb.imageUrl||''; ob.art=rb.art||''; hit=true;
+    });
+    if(hit)kept.push(o.name||mergeKey(o));
+  });
+  return kept;
+}
+/* The outgoing look a published one is: the card, a variant by its id, an id-less one by its place; null when this copy has none. */
+function ghLookIn(o,r,i){
+  if(!i)return o;
+  var rv=(r.variants||[])[i-1], vs=o.variants||[];
+  if(rv&&rv.id!=null){
+    for(var k=0;k<vs.length;k++)if(vs[k]&&vs[k].id===rv.id)return vs[k];
+    return null;
+  }
+  return vs[i-1]||null;
+}
+/* Cards naming an uploaded picture this browser does not hold (a Cards-only backup moved here): Publish cannot send it from here. */
+function ghArtMissingHere(){
+  var keep=ghPublishSagaSet(), out=[];
+  (window.CARDS||[]).forEach(function(c){
+    if(!c||c.__deleted||!ghInScope(c,keep)||ghLinkedOut(c,keep))return;
+    if(artBearers(c).some(function(b){
+      var k=String((b&&b.art)||''), u=String((b&&b.imageUrl)||'');
+      return /^userart_/.test(k)&&!(typeof ART!=='undefined'&&ART[k])&&(!u||ghVolatile(u));
+    }))out.push(c.name||mergeKey(c));
+  });
+  return out;
+}
+function ghArtNote(kept,missing){
+  function list(a){ return a.slice(0,6).join(', ')+(a.length>6?' and '+(a.length-6)+' more':''); }
+  var s='';
+  if(kept&&kept.length)s+=' Kept the published picture on '+kept.length+' card(s) that have none in this copy ('+list(kept)
+    +'). Update brings it back here; Remove takes a picture off on purpose.';
+  if(missing&&missing.length)s+=' '+missing.length+' card(s) name a picture this browser does not hold ('+list(missing)
+    +'), so it cannot be sent from here: publish from the browser it was uploaded in.';
+  return s;
+}
+/* Once published, a removal is what the set holds, and its mark has done its work. */
+function ghForgetArtClears(){
+  var keep=ghPublishSagaSet();
+  (window.CARDS||[]).forEach(function(c){
+    if(!c||!c._artCleared||!ghInScope(c,keep))return;
+    delete c._artCleared;
+    try{ persistCard(c); }catch(_){}
+  });
+}
 /* A picture only in this browser is published as the copy Publish uploads beside the catalogue: never a data: URL, and never dropped.
    art-uploads/, not art/: the CLI deletes from art/ anything not in the folder on disk (github_sync.py, OWNED_DIRS). */
 var GH_UPLOAD_DIR='art-uploads', GH_ART_WIDTH=1600, GH_ART_QUALITY=.82;
@@ -1318,7 +1398,7 @@ function ghPublishedForm(c,keep){
   delete o.__id;
   if(keep&&typeof keep==='object')ghScopeSagas(o,keep);
   /* a published card is the set's wherever it lands, never `local` (ghNotLocal) nor changed there */
-  delete o.local; delete o._editedHere; delete o._editedSagas;
+  delete o.local; delete o._editedHere; delete o._editedSagas; delete o._artCleared; delete o._artPrev;
   artBearers(o).forEach(function(b){
     var local=linked?'':ghLocalArtKey(b);
     if(local&&ghOnDisk(c,local))local='';
@@ -1506,8 +1586,11 @@ function ghBuildMarks(){
 
 /* cards.json is github_sync.py's format, byte for byte where it can be, with no timestamp: publishing twice changes nothing.
    artFiles is carried forward from the manifest already there, since only the CLI uploads art/ and knows the count. */
-function ghPayload(prev){
+/* `remote`: the published cards, read just before (ghPublishDiff), whose pictures ghGuardArt keeps. */
+var _ghPubRemote=null, _ghArtKept=[];
+function ghPayload(prev,remote){
   var cards=ghBuildCards();
+  _ghArtKept=remote?ghGuardArt(cards,remote):[];
   var kw=(window.KW_DATA||[]);
   var sagas=ghSagaIndex(cards);
   var look=ghBuildLook(), marks=ghBuildMarks();
@@ -1526,6 +1609,7 @@ function ghPayload(prev){
   if(ttsTargetSet())manifest.tts={owner:GH_TTS.owner,repo:GH_TTS.repo,branch:GH_TTS.branch||'main'};
   /* testing.json is written even empty, or a last Test card switched off would stay in the repository and come back elsewhere. */
   var testing=ghBuildTesting();
+  if(remote)_ghArtKept=_ghArtKept.concat(ghGuardArt(testing,remote));
   var out={'cards.json':JSON.stringify({manifest:manifest,cards:cards,look:null,marks:null},null,1),
           'keywords.json':JSON.stringify(kw,null,1),
           'sagas.json':JSON.stringify(sagas,null,1),
@@ -2016,7 +2100,7 @@ window.edGhPublish=function(){
   if(bad){ ghPushStatus(bad); return; }
   var blocked=syncBlockedReason(GH_API);
   if(blocked){ ghPushStatus(blocked); return; }
-  _ghBusy=true; _ghStarted=false; ghPushStatus('Preparing…');
+  _ghBusy=true; _ghStarted=false; _ghPubRemote=null; ghPushStatus('Preparing…');
   var files=null, names=null, enc=new TextEncoder();
   var local={};
   /* stage is 'ref' once a part's commit exists and the branch is moving to it, so a failure there is reported as possibly landed; landed counts the parts the branch holds */
@@ -2055,7 +2139,7 @@ window.edGhPublish=function(){
       return;
     }
   return ghFetchManifest().then(function(prev){
-    files=ghPayload(prev); names=Object.keys(files);
+    files=ghPayload(prev,_ghPubRemote); names=Object.keys(files);
     return Promise.all(names.map(function(n){
     var bytes=enc.encode(files[n]);
     return ghBlobSha(bytes).then(function(s){ local[n]={sha:s,bytes:bytes}; });
@@ -2087,7 +2171,9 @@ window.edGhPublish=function(){
       _ghDiff=null;
       ghPushStatus('Published. Commit '+run.head.slice(0,10)+'.'
         +(run.parts>1?' The pictures went up in '+run.parts+' parts.':'')
-        +(rt.newBranch?' Branch "'+rt.newBranch+'" was created from "'+rt.from+'".':''));
+        +(rt.newBranch?' Branch "'+rt.newBranch+'" was created from "'+rt.from+'".':'')
+        +ghArtNote(_ghArtKept,ghArtMissingHere()));
+      try{ ghForgetArtClears(); }catch(_){}
       toast('Published to '+GH_REPO.owner+'/'+GH_REPO.repo);
       /* the TTS row's "publish the cards first" is answered now */
       if(/^Publish the cards first/.test(_ttsPushMsg))ttsPushStatus('');
@@ -2942,6 +3028,9 @@ function ghDiffLines(d){
   push(d.changed,'Changed',true);
   push(d.removed,'Gone');
   push(d.toTesting||[],'Removed (Testing)');
+  (d.artKept||[]).slice(0,GH_DIFF_SHOW).forEach(function(n){
+    out.push('Picture kept '+n+' — this copy has none, so the published picture stays');
+  });
   if(d.testing){
     push(d.testing.added,'Test New');
     push(d.testing.changed,'Test Changed',true);
@@ -2951,9 +3040,14 @@ function ghDiffLines(d){
 }
 function ghPublishDiff(){
   return Promise.all([ghRemoteCards('cards.json'),ghRemoteCards('testing.json')]).then(function(r){
-    var held=ghBuildTesting();
-    var d=ghCardsDiff(ghBuildCards(),r[0],held);
+    var held=ghBuildTesting(), mine=ghBuildCards();
+    /* compared as it would go up: with the published pictures ghGuardArt keeps */
+    var pub=(r[0]||[]).concat(r[1]||[]);
+    _ghPubRemote=pub;
+    var kept=ghGuardArt(mine,pub).concat(ghGuardArt(held,pub));
+    var d=ghCardsDiff(mine,r[0],held);
     d.testing=ghTestingDiff(held,r[1]);
+    d.artKept=kept; d.artMissing=ghArtMissingHere();
     return d;
   });
 }
@@ -2980,7 +3074,7 @@ window.edGhWhatChanged=function(){
       ? 'Nothing is published yet — all '+d.added.length+' cards would be new.'
       : ((d.total||(d.testing&&d.testing.total))
           ? ghDiffSummary(d)+'.'
-          : 'No card differs from what is published.')));
+          : 'No card differs from what is published.'))+ghArtNote(d.artKept,d.artMissing));
     return d;
   }).catch(function(err){
     _ghBusy=false;
