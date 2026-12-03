@@ -125,9 +125,6 @@ h1{
 .mbtn:focus-visible{outline:2px solid var(--ink); outline-offset:3px}
 .mbtn svg{flex:0 0 auto; width:1.15em; height:1.15em}
 @keyframes turn{ to{ --ang:360deg } }
-@media (prefers-reduced-motion:reduce){
-  .mbtn:hover,.mbtn:focus-visible{animation:none}
-}
 
 /* Three rows, the outer two 1fr, so the name stays in the middle of the button. */
 .big{
@@ -222,7 +219,6 @@ footer a:hover,footer a:focus-visible{border-bottom-color:currentColor}
 body.hot-main .glow-main, body.hot-rb .glow-rb{opacity:1}
 .sparks{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0}
 main{position:relative; z-index:1}
-@media (prefers-reduced-motion:reduce){ .sparks{display:none} }
 </style>
 </head>
 <body>
@@ -272,7 +268,6 @@ main{position:relative; z-index:1}
 (function(){
   var cv = document.querySelector('.sparks');
   if(!cv || !cv.getContext) return;
-  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var cx = cv.getContext('2d');
   var W = 0, H = 0;
   function size(){
