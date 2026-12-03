@@ -2702,9 +2702,11 @@ body:not(.mse-template) .mcard .mcard-inner{
 
 body:not(.mse-template) .mcard .m-art-holo{position:absolute;inset:0;pointer-events:none;
   background:var(--holo-image-img,none);opacity:var(--holo-image-a,0);
+  background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);
   mix-blend-mode:var(--holo-image-blend,screen)}
 body:not(.mse-template) .mcard.holo-bg .mcard-inner::after{content:'';position:absolute;inset:0;
   pointer-events:none;z-index:3;background:var(--holo-bg-img,none);opacity:var(--holo-bg-a,0);
+  background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);
   mix-blend-mode:var(--holo-bg-blend,screen)}
 body:not(.mse-template) .mcard.holo-border::before{content:'';position:absolute;inset:0;
   pointer-events:none;border-radius:16px;background:var(--holo-border-img,none);
@@ -2717,92 +2719,100 @@ body:not(.mse-template) .mcard.holo-pin .m-rules{
   background-blend-mode:normal,var(--holo-pin-blend,screen),normal}
 body:not(.mse-template) .mcard.holo-pin .m-typeline::before{
   background-image:var(--holo-pin-img,none),var(--pin,var(--frame));
-  background-size:auto,var(--gsize,auto);
-  background-position:0 0,var(--gpos,0 0);
+  background-size:var(--gsize,auto),var(--gsize,auto);
+  background-position:var(--gpos,0 0),var(--gpos,0 0);
   background-blend-mode:var(--holo-pin-blend,screen),normal}
 body:not(.mse-template) .mcard.holo-pin .m-tl-panel{
   background:linear-gradient(var(--m-panel),var(--m-panel)),
              var(--holo-pin-img,none),
              var(--pin,var(--frame));
-  background-size:auto,auto,var(--gsize,auto);
-  background-position:0 0,0 0,var(--gpos,0 0);
+  background-size:auto,var(--gsize,auto),var(--gsize,auto);
+  background-position:0 0,var(--gpos,0 0),var(--gpos,0 0);
   background-blend-mode:normal,var(--holo-pin-blend,screen),normal}
 
 body:not(.mse-template) .mcard.holo-fx-image-glitch .m-art-holo,
 body:not(.mse-template) .mcard.holo-fx-bg-glitch .mcard-inner::after,
 body:not(.mse-template) .mcard.holo-fx-border-glitch::before{
-  background-size:320% 100%;
-  animation:mHoloGlitch 1.7s steps(1,end) infinite}
+  background-size:calc(var(--hl-w,100%) * 3.2) var(--hl-h,100%);
+  --fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
 body:not(.mse-template) .mcard.holo-fx-image-transcendent .m-art-holo,
 body:not(.mse-template) .mcard.holo-fx-bg-transcendent .mcard-inner::after,
 body:not(.mse-template) .mcard.holo-fx-border-transcendent::before{
-  background-size:280% 100%;
-  animation:mHoloTransRamp 5.9s ease-in-out infinite,
+  background-size:calc(var(--hl-w,100%) * 2.8) var(--hl-h,100%);
+  --fx-anim:mHoloTransRamp 5.9s ease-in-out infinite,
             mHoloTransFade 3.7s ease-in-out infinite}
 body:not(.mse-template) .mcard.holo-fx-image-mythic .m-art-holo,
 body:not(.mse-template) .mcard.holo-fx-bg-mythic .mcard-inner::after,
 body:not(.mse-template) .mcard.holo-fx-border-mythic::before{
-  background-size:300% 100%;
-  animation:mHoloMythRamp 8.2s linear infinite,
+  background-size:calc(var(--hl-w,100%) * 3) var(--hl-h,100%);
+  --fx-anim:mHoloMythRamp 8.2s linear infinite,
             mHoloMythBlip 9s steps(1,end) infinite}
 @keyframes mHoloGlitch{
-  0%   {background-position:0% 50%;  filter:none}
-  11%  {background-position:62% 50%; filter:hue-rotate(85deg) saturate(1.6)}
-  17%  {background-position:12% 50%; filter:none}
-  29%  {background-position:91% 50%; filter:hue-rotate(-120deg) contrast(1.5)}
-  33%  {background-position:34% 50%; filter:invert(1) hue-rotate(40deg)}
-  38%  {background-position:34% 50%; filter:none}
-  56%  {background-position:78% 50%; filter:hue-rotate(200deg) saturate(2.2)}
-  61%  {background-position:5% 50%;  filter:none}
-  73%  {background-position:47% 50%; filter:hue-rotate(-60deg)}
-  77%  {background-position:99% 50%; filter:invert(1)}
-  81%  {background-position:22% 50%; filter:none}
-  94%  {background-position:68% 50%; filter:hue-rotate(140deg) contrast(1.7)}
-  100% {background-position:0% 50%;  filter:none}
+  0%   {background-position:calc(var(--hl-x,0%) - var(--hl-w,0px) * 0) var(--hl-y,50%);  filter:none}
+  11%  {background-position:calc(var(--hl-x,62%) - var(--hl-w,0px) * 1.364) var(--hl-y,50%); filter:hue-rotate(85deg) saturate(1.6)}
+  17%  {background-position:calc(var(--hl-x,12%) - var(--hl-w,0px) * 0.264) var(--hl-y,50%); filter:none}
+  29%  {background-position:calc(var(--hl-x,91%) - var(--hl-w,0px) * 2.002) var(--hl-y,50%); filter:hue-rotate(-120deg) contrast(1.5)}
+  33%  {background-position:calc(var(--hl-x,34%) - var(--hl-w,0px) * 0.748) var(--hl-y,50%); filter:invert(1) hue-rotate(40deg)}
+  38%  {background-position:calc(var(--hl-x,34%) - var(--hl-w,0px) * 0.748) var(--hl-y,50%); filter:none}
+  56%  {background-position:calc(var(--hl-x,78%) - var(--hl-w,0px) * 1.716) var(--hl-y,50%); filter:hue-rotate(200deg) saturate(2.2)}
+  61%  {background-position:calc(var(--hl-x,5%) - var(--hl-w,0px) * 0.11) var(--hl-y,50%);  filter:none}
+  73%  {background-position:calc(var(--hl-x,47%) - var(--hl-w,0px) * 1.034) var(--hl-y,50%); filter:hue-rotate(-60deg)}
+  77%  {background-position:calc(var(--hl-x,99%) - var(--hl-w,0px) * 2.178) var(--hl-y,50%); filter:invert(1)}
+  81%  {background-position:calc(var(--hl-x,22%) - var(--hl-w,0px) * 0.484) var(--hl-y,50%); filter:none}
+  94%  {background-position:calc(var(--hl-x,68%) - var(--hl-w,0px) * 1.496) var(--hl-y,50%); filter:hue-rotate(140deg) contrast(1.7)}
+  100% {background-position:calc(var(--hl-x,0%) - var(--hl-w,0px) * 0) var(--hl-y,50%);  filter:none}
 }
 @keyframes mHoloTransRamp{
-  0%   {background-position:0% 50%}
-  40%  {background-position:55% 50%}
-  47%  {background-position:55% 50%; animation-timing-function:steps(1,end)}
-  49%  {background-position:69% 50%; animation-timing-function:steps(1,end)}
-  51%  {background-position:62% 50%}
-  70%  {background-position:80% 50%}
-  88%  {background-position:92% 50%; animation-timing-function:steps(1,end)}
-  90%  {background-position:74% 50%; animation-timing-function:steps(1,end)}
-  92%  {background-position:92% 50%}
-  100% {background-position:0% 50%}
+  0%   {background-position:calc(var(--hl-x,0%) - var(--hl-w,0px) * 0) var(--hl-y,50%)}
+  40%  {background-position:calc(var(--hl-x,55%) - var(--hl-w,0px) * 0.99) var(--hl-y,50%)}
+  47%  {background-position:calc(var(--hl-x,55%) - var(--hl-w,0px) * 0.99) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  49%  {background-position:calc(var(--hl-x,69%) - var(--hl-w,0px) * 1.242) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  51%  {background-position:calc(var(--hl-x,62%) - var(--hl-w,0px) * 1.116) var(--hl-y,50%)}
+  70%  {background-position:calc(var(--hl-x,80%) - var(--hl-w,0px) * 1.44) var(--hl-y,50%)}
+  88%  {background-position:calc(var(--hl-x,92%) - var(--hl-w,0px) * 1.656) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  90%  {background-position:calc(var(--hl-x,74%) - var(--hl-w,0px) * 1.332) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  92%  {background-position:calc(var(--hl-x,92%) - var(--hl-w,0px) * 1.656) var(--hl-y,50%)}
+  100% {background-position:calc(var(--hl-x,0%) - var(--hl-w,0px) * 0) var(--hl-y,50%)}
 }
 @keyframes mHoloTransFade{0%,100%{filter:opacity(1)}45%{filter:opacity(.55)}}
 @keyframes mHoloMythRamp{
-  0%    {background-position:0% 50%}
-  20.5% {background-position:21% 50%; animation-timing-function:steps(1,end)}
-  21.5% {background-position:34% 50%; animation-timing-function:steps(1,end)}
-  22%   {background-position:22% 50%}
-  44.5% {background-position:45% 50%; animation-timing-function:steps(1,end)}
-  45.5% {background-position:33% 50%; animation-timing-function:steps(1,end)}
-  46%   {background-position:46% 50%}
-  50%   {background-position:50% 50%}
-  70.5% {background-position:29% 50%; animation-timing-function:steps(1,end)}
-  71.5% {background-position:41% 50%; animation-timing-function:steps(1,end)}
-  72%   {background-position:28% 50%}
-  94.5% {background-position:5% 50%;  animation-timing-function:steps(1,end)}
-  95.5% {background-position:17% 50%; animation-timing-function:steps(1,end)}
-  96%   {background-position:4% 50%}
-  100%  {background-position:0% 50%}
+  0%    {background-position:calc(var(--hl-x,0%) - var(--hl-w,0px) * 0) var(--hl-y,50%)}
+  20.5% {background-position:calc(var(--hl-x,21%) - var(--hl-w,0px) * 0.42) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  21.5% {background-position:calc(var(--hl-x,34%) - var(--hl-w,0px) * 0.68) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  22%   {background-position:calc(var(--hl-x,22%) - var(--hl-w,0px) * 0.44) var(--hl-y,50%)}
+  44.5% {background-position:calc(var(--hl-x,45%) - var(--hl-w,0px) * 0.9) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  45.5% {background-position:calc(var(--hl-x,33%) - var(--hl-w,0px) * 0.66) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  46%   {background-position:calc(var(--hl-x,46%) - var(--hl-w,0px) * 0.92) var(--hl-y,50%)}
+  50%   {background-position:calc(var(--hl-x,50%) - var(--hl-w,0px) * 1) var(--hl-y,50%)}
+  70.5% {background-position:calc(var(--hl-x,29%) - var(--hl-w,0px) * 0.58) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  71.5% {background-position:calc(var(--hl-x,41%) - var(--hl-w,0px) * 0.82) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  72%   {background-position:calc(var(--hl-x,28%) - var(--hl-w,0px) * 0.56) var(--hl-y,50%)}
+  94.5% {background-position:calc(var(--hl-x,5%) - var(--hl-w,0px) * 0.1) var(--hl-y,50%);  animation-timing-function:steps(1,end)}
+  95.5% {background-position:calc(var(--hl-x,17%) - var(--hl-w,0px) * 0.34) var(--hl-y,50%); animation-timing-function:steps(1,end)}
+  96%   {background-position:calc(var(--hl-x,4%) - var(--hl-w,0px) * 0.08) var(--hl-y,50%)}
+  100%  {background-position:calc(var(--hl-x,0%) - var(--hl-w,0px) * 0) var(--hl-y,50%)}
 }
 @keyframes mHoloMythBlip{
   0%,49.6%{filter:none}
   49.8%{filter:contrast(1.6) saturate(.35)}
   50.2%,100%{filter:none}
 }
-.kw-pill.kw-fx-glitch::before{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
-.kw-pill.kw-fx-transcendent::before{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite}
-.kw-pill.kw-fx-mythic::before{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
+.kw-pill{--hl-w:initial;--hl-h:initial;--hl-x:initial;--hl-y:initial}
+.kw-pill.kw-fx-glitch::before{background-size:320% 100%;--fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
+.kw-pill.kw-fx-transcendent::before{background-size:280% 100%;--fx-anim:mHoloTransRamp 5.9s ease-in-out infinite}
+.kw-pill.kw-fx-mythic::before{background-size:300% 100%;--fx-anim:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
 
 @property --gx-p{syntax:"<percentage>";inherits:false;initial-value:0%}
 @property --gx-l{syntax:"<number>";inherits:false;initial-value:0}
 @property --gx-a{syntax:"<angle>";inherits:false;initial-value:0deg}
-@keyframes gxFlow{0%,100%{background-size:100% 100%,100% 100%}50%{background-size:100% 100%,var(--gx-fs,140%) 100%}}
+@property --gx-c{syntax:"<color>";inherits:false;initial-value:transparent}
+@property --gx-m{syntax:"<number>";inherits:false;initial-value:0}
+@property --gx-w{syntax:"<number>";inherits:false;initial-value:0}
+@property --gx-d{syntax:"<percentage>";inherits:false;initial-value:0%}
+@property --gx-k{syntax:"<color>";inherits:false;initial-value:transparent}
+@property --gx-r{syntax:"<color>";inherits:false;initial-value:transparent}
+@property --gx-u{syntax:"<color>";inherits:false;initial-value:transparent}
+@keyframes gxFlow{0%,100%{background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%)}50%{background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),calc(var(--hl-w,100%) * var(--gx-fs,1.4)) var(--hl-h,100%)}}
 @keyframes gxBand{0%{--gx-p:24%;--gx-l:0}8%,52%{--gx-l:1}60%,100%{--gx-p:68%;--gx-l:0}}
 @keyframes gxSpin{from{--gx-a:0deg}to{--gx-a:360deg}}
 @keyframes gxIn{from{--gx-l:0}to{--gx-l:1}}
@@ -2811,238 +2821,291 @@ body:not(.mse-template) .mcard.holo-fx-border-mythic::before{
 @keyframes gxSurge{0%,5%,9%,49%,53%,100%{filter:brightness(1)}3%{filter:brightness(1.45)}7%{filter:brightness(1.3)}51%{filter:brightness(1.35)}}
 @keyframes gxHue{0%,100%{filter:hue-rotate(0deg)}25%{filter:hue-rotate(calc(var(--gx-hd,14deg) * -1))}75%{filter:hue-rotate(var(--gx-hd,14deg))}}
 @keyframes gxFade{0%,100%{filter:opacity(1)}50%{filter:opacity(.55)}}
+@keyframes gxSurge2{0%,5%,9%,24%,28%,49%,53%,57%,74%,78%,100%{filter:brightness(1)}3%{filter:brightness(1.45)}7%{filter:brightness(1.3)}26%{filter:brightness(1.4)}51%{filter:brightness(1.35)}55%{filter:brightness(1.25)}76%{filter:brightness(1.45)}}
+@keyframes gxTint{0%,30%,36%,64%,70%,100%{--gx-c:transparent}14%{--gx-c:var(--gx-c1)}50%{--gx-c:var(--gx-c2)}84%{--gx-c:var(--gx-c3)}}
+@keyframes gxDuel{0%,44%,100%{--gx-m:0}50%,94%{--gx-m:1}}
+@keyframes gxWIn{from{--gx-w:0}to{--gx-w:1}}
+@keyframes gxClash{0%,5%,9%,49%,53%,57%,100%{--gx-k:var(--gx-k0);--gx-r:var(--gx-r0);--gx-u:var(--gx-u0)}3%{--gx-k:var(--gx-f1);--gx-r:var(--gx-f1);--gx-u:var(--gx-u0)}7%{--gx-k:color-mix(in srgb,var(--gx-f1) 55%,var(--gx-k0));--gx-r:var(--gx-r0);--gx-u:var(--gx-u0)}51%{--gx-k:var(--gx-f2);--gx-r:var(--gx-r0);--gx-u:var(--gx-f2)}55%{--gx-k:color-mix(in srgb,var(--gx-f2) 55%,var(--gx-k0));--gx-r:var(--gx-r0);--gx-u:var(--gx-u0)}}
+@keyframes gxFight{0%,23%,55%,79%,100%{--gx-d:0%}13%{--gx-d:6%}16%{--gx-d:-6%}19%{--gx-d:4%}44%{--gx-d:-5%}47%{--gx-d:5%}50%{--gx-d:-3%}76%{--gx-d:5%}}
 @media screen{
-body:not(.mse-template):not(.fx-still) .mcard[class*='holo-gx-image-'] .m-art-holo{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--holo-image-img,none);background-size:auto,auto;background-position:0 0,0 0;background-repeat:no-repeat,repeat;}
-body:not(.fx-still) .mcard.fr.fr-fa[class*='holo-gx-image-'] .art-full::after{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--holo-image-img,none);background-size:auto,auto;background-position:0 0,0 0;background-repeat:no-repeat,repeat;}
-body:not(.mse-template):not(.fx-still) .mcard[class*='holo-gx-bg-'] .mcard-inner::after{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--holo-bg-img,none);background-size:auto,auto;background-position:0 0,0 0;background-repeat:no-repeat,repeat;}
-body:not(.fx-still) .mcard.fr.fr:not(.fr-upl)[class*='holo-gx-bg-'] .m-bg-holo{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--holo-bg-img,none);background-size:auto,auto;background-position:0 0,0 0;background-repeat:no-repeat,repeat;}
-body:not(.mse-template):not(.fx-still) .mcard[class*='holo-gx-border-']::before{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--holo-border-img,none);background-size:auto,auto;background-position:0 0,0 0;background-repeat:no-repeat,repeat;}
-body:not(.fx-still) .mcard.fr.fr.holo-pin[class*='holo-gx-pin-'] .m-pin-holo{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--holo-pin-img,none);background-size:auto,auto;background-position:0 0,0 0;background-repeat:no-repeat,repeat;background-origin:border-box,border-box;background-clip:border-box,border-box;}
-body:not(.fx-still) .kw-pill[class*='kw-gx-']::before{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--kw-fill);background-size:auto,auto;background-position:0 0,0 0;background-repeat:no-repeat,repeat;}
+body:not(.mse-template):not(.fx-still) .mcard[class*='holo-gx-image-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .m-art-holo{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--gx-y,linear-gradient(transparent,transparent)),var(--holo-image-img,none);background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%);background-position:var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px);background-repeat:no-repeat,no-repeat,repeat;animation:var(--gx-anim,none)}
+body:not(.fx-still) .mcard.fr.fr-fa[class*='holo-gx-image-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .art-full::after{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--gx-y,linear-gradient(transparent,transparent)),var(--holo-image-img,none);background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%);background-position:var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px);background-repeat:no-repeat,no-repeat,repeat;animation:var(--gx-anim,none)}
+body:not(.mse-template):not(.fx-still) .mcard[class*='holo-gx-bg-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .mcard-inner::after{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--gx-y,linear-gradient(transparent,transparent)),var(--holo-bg-img,none);background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%);background-position:var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px);background-repeat:no-repeat,no-repeat,repeat;animation:var(--gx-anim,none)}
+body:not(.fx-still) .mcard.fr.fr:not(.fr-upl)[class*='holo-gx-bg-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .m-bg-holo{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--gx-y,linear-gradient(transparent,transparent)),var(--holo-bg-img,none);background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%);background-position:var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px);background-repeat:no-repeat,no-repeat,repeat;animation:var(--gx-anim,none)}
+body:not(.mse-template):not(.fx-still) .mcard[class*='holo-gx-border-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *)::before{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--gx-y,linear-gradient(transparent,transparent)),var(--holo-border-img,none);background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%);background-position:var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px);background-repeat:no-repeat,no-repeat,repeat;animation:var(--gx-anim,none)}
+body:not(.fx-still) .mcard.fr.fr.holo-pin[class*='holo-gx-pin-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .m-pin-holo{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--gx-y,linear-gradient(transparent,transparent)),var(--holo-pin-img,none);background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%);background-position:var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px);background-repeat:no-repeat,no-repeat,repeat;background-origin:border-box,border-box;background-clip:border-box,border-box;animation:var(--gx-anim,none)}
+body:not(.fx-still) .kw-pill[class*='kw-gx-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.mcard:hover *,.ci:hover *,:hover > .td-face *,.td-lord:hover *)::before{background-image:var(--gx-x,linear-gradient(transparent,transparent)),var(--gx-y,linear-gradient(transparent,transparent)),var(--kw-fill);background-size:var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%),var(--hl-w,100%) var(--hl-h,100%);background-position:var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px),var(--hl-x,0px) var(--hl-y,0px);background-repeat:no-repeat,no-repeat,repeat;animation:var(--gx-anim,none)}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-fiery .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-fiery .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-fiery .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-fiery .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-fiery::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-fiery .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-fiery::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:145%;animation:gxFlow 7s ease-in-out infinite,gxFlick 2.8s linear infinite}
+body:not(.fx-still) .kw-pill.kw-gx-fiery::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.45;--gx-anim:gxFlow 7s ease-in-out infinite,gxFlick 2.8s linear infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-caster .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-caster .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-caster .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-caster .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-caster::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-caster .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-caster::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(142 244 255 / calc(0.75 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));animation:gxBand 5.5s ease-in-out infinite,gxFlick 3.2s linear infinite}
+body:not(.fx-still) .kw-pill.kw-gx-caster::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),color-mix(in srgb,color-mix(in srgb,rgb(142 244 255),rgb(244 71 29) calc(var(--gx-m,0) * 100%)) calc(0.75 * var(--gx-l,0) * 100%),transparent) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-anim:gxBand 5.5s ease-in-out infinite,gxFlick 3.2s linear infinite,gxDuel 11s linear infinite,gxWIn 1.2s ease-out forwards}
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-caster .m-art-holo,
+body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-caster .art-full::after,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-caster .mcard-inner::after,
+body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-caster .m-bg-holo,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-caster::before,
+body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-caster .m-pin-holo{--gx-y:linear-gradient(var(--holo-ang,120deg),transparent 0%,color-mix(in srgb,color-mix(in srgb,#ff8a1f,#8ef4ff calc(var(--gx-m,0) * 100%)) calc(var(--gx-w,0) * 100%),transparent) 30%,color-mix(in srgb,color-mix(in srgb,#f4471d,#21c8ee calc(var(--gx-m,0) * 100%)) calc(var(--gx-w,0) * 100%),transparent) 38%,color-mix(in srgb,color-mix(in srgb,#c2160c,#0e7fc4 calc(var(--gx-m,0) * 100%)) calc(var(--gx-w,0) * 100%),transparent) 46%,color-mix(in srgb,color-mix(in srgb,#f4471d,#21c8ee calc(var(--gx-m,0) * 100%)) calc(var(--gx-w,0) * 100%),transparent) 54%,color-mix(in srgb,color-mix(in srgb,#ff8a1f,#8ef4ff calc(var(--gx-m,0) * 100%)) calc(var(--gx-w,0) * 100%),transparent) 62%,transparent 100%)}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-ember .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-ember .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-ember .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-ember .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-ember::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-ember .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-ember::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(0 0 0 / calc(0.55 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-pl:0.14;--gx-ph:0.18;animation:gxBand 9s ease-in-out infinite,gxPulse 6s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-ember::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(0 0 0 / calc(0.55 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-pl:0.12;--gx-ph:0.22;--gx-anim:gxBand 8s ease-in-out infinite,gxPulse 5s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-solar .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-solar .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-solar .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-solar .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-solar::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-solar .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-solar::before{--gx-x:conic-gradient(from var(--gx-a,0deg),transparent 0 72%,rgb(255 233 176 / calc(.95 * var(--gx-l,0))) 88%,rgb(255 255 255 / var(--gx-l,0)) 90%,transparent 92%);--gx-pl:0.04;--gx-ph:0.12;animation:gxSpin 9s linear infinite,gxIn 1.2s ease-out forwards,gxPulse 6s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-solar::before{--gx-x:conic-gradient(from var(--gx-a,0deg),transparent 0 72%,rgb(255 233 176 / calc(.95 * var(--gx-l,0))) 88%,rgb(255 255 255 / var(--gx-l,0)) 90%,transparent 92%);--gx-pl:0.04;--gx-ph:0.12;--gx-anim:gxSpin 9s linear infinite,gxIn 1.2s ease-out forwards,gxPulse 6s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-frost .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-frost .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-frost .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-frost .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-frost::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-frost .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-frost::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.6 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-pl:0.04;--gx-ph:0.06;animation:gxBand 7s ease-in-out infinite,gxPulse 8s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-frost::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.6 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-pl:0.04;--gx-ph:0.06;--gx-anim:gxBand 7s ease-in-out infinite,gxPulse 8s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-frozen .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-frozen .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-frozen .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-frozen .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-frozen::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-frozen .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-frozen::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.9 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-pl:0.03;--gx-ph:0.06;animation:gxBand 4.5s ease-in-out infinite,gxPulse 12s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-frozen::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.9 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-pl:0.03;--gx-ph:0.06;--gx-anim:gxBand 4.5s ease-in-out infinite,gxPulse 12s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-lunar .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-lunar .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-lunar .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-lunar .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-lunar::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-lunar .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-lunar::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:140%;--gx-pl:0.04;--gx-ph:0.1;animation:gxFlow 12s ease-in-out infinite,gxPulse 12s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-lunar::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.4;--gx-pl:0.04;--gx-ph:0.1;--gx-anim:gxFlow 12s ease-in-out infinite,gxPulse 12s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-holy .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-holy .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-holy .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-holy .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-holy::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-holy .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-holy::before{--gx-x:linear-gradient(transparent,transparent);--gx-pl:0.05;--gx-ph:0.2;animation:gxPulse 5s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-holy::before{--gx-x:linear-gradient(transparent,transparent);--gx-pl:0.05;--gx-ph:0.2;--gx-anim:gxPulse 5s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-demonic .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-demonic .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-demonic .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-demonic .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-demonic::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-demonic .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-demonic::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(0 0 0 / calc(0.6 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));animation:gxBand 6s ease-in-out infinite,gxFlick 3.1s linear infinite}
+body:not(.fx-still) .kw-pill.kw-gx-demonic::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(0 0 0 / calc(0.6 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-anim:gxBand 6s ease-in-out infinite,gxFlick 3.1s linear infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-arcane .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-arcane .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-arcane .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-arcane .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-arcane::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-arcane .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-arcane::before{--gx-x:conic-gradient(from var(--gx-a,0deg),transparent 0 72%,rgb(185 140 240 / calc(.95 * var(--gx-l,0))) 88%,rgb(255 255 255 / var(--gx-l,0)) 90%,transparent 92%);--gx-pl:0.06;--gx-ph:0.16;animation:gxSpin 7s linear infinite,gxIn 1.2s ease-out forwards,gxPulse 4.6s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-arcane::before{--gx-x:conic-gradient(from var(--gx-a,0deg),transparent 0 72%,rgb(185 140 240 / calc(.95 * var(--gx-l,0))) 88%,rgb(255 255 255 / var(--gx-l,0)) 90%,transparent 92%);--gx-pl:0.06;--gx-ph:0.16;--gx-anim:gxSpin 7s linear infinite,gxIn 1.2s ease-out forwards,gxPulse 4.6s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-esper .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-esper .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-esper .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-esper .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-esper::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-esper .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-esper::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:145%;--gx-hd:12deg;animation:gxFlow 10s ease-in-out infinite,gxHue 8s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-esper::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.45;--gx-hd:12deg;--gx-anim:gxFlow 10s ease-in-out infinite,gxHue 8s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-electric .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-electric .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-electric .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-electric .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-electric::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-electric .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-electric::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.85 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));animation:gxBand 3.4s ease-in-out infinite,gxSurge 3.4s linear infinite}
+body:not(.fx-still) .kw-pill.kw-gx-electric::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.85 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-anim:gxBand 3.4s ease-in-out infinite,gxSurge 3.4s linear infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-elven .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-elven .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-elven .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-elven .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-elven::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-elven .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-elven::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 251 224 / calc(0.7 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:140%;animation:gxFlow 11s ease-in-out infinite,gxBand 8s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-elven::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 251 224 / calc(0.7 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:1.4;--gx-anim:gxFlow 11s ease-in-out infinite,gxBand 8s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-verdant .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-verdant .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-verdant .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-verdant .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-verdant::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-verdant .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-verdant::before{--gx-x:linear-gradient(transparent,transparent);--gx-pl:0.08;--gx-ph:0.18;animation:gxPulse 5.5s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-verdant::before{--gx-x:linear-gradient(transparent,transparent);--gx-pl:0.08;--gx-ph:0.18;--gx-anim:gxPulse 5.5s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-earthen .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-earthen .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-earthen .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-earthen .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-earthen::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-earthen .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-earthen::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(0 0 0 / calc(0.5 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:135%;animation:gxFlow 16s ease-in-out infinite,gxBand 12s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-earthen::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(0 0 0 / calc(0.5 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:1.35;--gx-anim:gxFlow 16s ease-in-out infinite,gxBand 12s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-sandy .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-sandy .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-sandy .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-sandy .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-sandy::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-sandy .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-sandy::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:150%;animation:gxFlow 9s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-sandy::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.5;--gx-anim:gxFlow 9s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-necro .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-necro .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-necro .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-necro .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-necro::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-necro .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-necro::before{--gx-x:linear-gradient(transparent,transparent);--gx-pl:0.22;--gx-ph:0.25;animation:gxPulse 3.8s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-necro::before{--gx-x:linear-gradient(transparent,transparent);--gx-pl:0.22;--gx-ph:0.25;--gx-anim:gxPulse 3.8s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-abyssal .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-abyssal .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-abyssal .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-abyssal .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-abyssal::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-abyssal .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-abyssal::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(0 0 0 / calc(0.6 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:145%;animation:gxFlow 10s ease-in-out infinite,gxBand 8s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-abyssal::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(0 0 0 / calc(0.6 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:1.45;--gx-anim:gxFlow 10s ease-in-out infinite,gxBand 8s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-voidhl .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-voidhl .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-voidhl .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-voidhl .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-voidhl::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-voidhl .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-voidhl::before{--gx-x:conic-gradient(from var(--gx-a,0deg),transparent 0 72%,rgb(255 49 200 / calc(.95 * var(--gx-l,0))) 88%,rgb(255 255 255 / var(--gx-l,0)) 90%,transparent 92%);animation:gxSpin 20s linear infinite,gxIn 1.2s ease-out forwards,gxFlick 5.3s linear infinite}
+body:not(.fx-still) .kw-pill.kw-gx-voidhl::before{--gx-x:conic-gradient(from var(--gx-a,0deg),transparent 0 58%,rgb(20 150 255 / calc(0.9 * var(--gx-l,0))) 74%,rgb(74 20 140 / calc(0.95 * var(--gx-l,0))) 83%,rgb(74 20 140 / calc(0.95 * var(--gx-l,0))) 87%,rgb(255 255 255 / var(--gx-l,0)) 90%,transparent 92%);--gx-anim:gxSpin 20s linear infinite,gxIn 1.2s ease-out forwards,gxFlick 5.3s linear infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-bone .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-bone .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-bone .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-bone .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-bone::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-bone .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-bone::before{--gx-x:linear-gradient(transparent,transparent);--gx-pl:0.06;--gx-ph:0.08;animation:gxPulse 9s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-bone::before{--gx-x:linear-gradient(transparent,transparent);--gx-pl:0.06;--gx-ph:0.08;--gx-anim:gxPulse 9s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-ghost .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-ghost .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-ghost .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-ghost .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-ghost::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-ghost .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-ghost::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:140%;animation:gxFlow 12s ease-in-out infinite,gxFade 6s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-ghost::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.4;--gx-anim:gxFlow 12s ease-in-out infinite,gxFade 6s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-pearl .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-pearl .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-pearl .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-pearl .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-pearl::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-pearl .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-pearl::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(233 215 255 / calc(0.75 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:140%;animation:gxFlow 10s ease-in-out infinite,gxBand 7s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-pearl::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(233 215 255 / calc(0.75 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:1.4;--gx-anim:gxFlow 10s ease-in-out infinite,gxBand 7s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-irid .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-irid .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-irid .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-irid .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-irid::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-irid .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-irid::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:150%;--gx-hd:45deg;animation:gxFlow 13s ease-in-out infinite,gxHue 9s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-irid::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.5;--gx-hd:45deg;--gx-anim:gxFlow 13s ease-in-out infinite,gxHue 9s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-prism .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-prism .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-prism .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-prism .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-prism::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-prism .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-prism::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.9 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));animation:gxBand 5.2s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-prism::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.9 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-anim:gxBand 5.2s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-aurora .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-aurora .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-aurora .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-aurora .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-aurora::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-aurora .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-aurora::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(200 255 230 / calc(0.7 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:145%;animation:gxFlow 11s ease-in-out infinite,gxBand 7s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-aurora::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(200 255 230 / calc(0.7 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:1.45;--gx-anim:gxFlow 11s ease-in-out infinite,gxBand 7s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-twilight .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-twilight .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-twilight .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-twilight .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-twilight::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-twilight .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-twilight::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:140%;--gx-pl:0.05;--gx-ph:0.1;animation:gxFlow 13s ease-in-out infinite,gxPulse 9s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-twilight::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.4;--gx-pl:0.05;--gx-ph:0.1;--gx-anim:gxFlow 13s ease-in-out infinite,gxPulse 9s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-nebula .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-nebula .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-nebula .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-nebula .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-nebula::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-nebula .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-nebula::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:150%;--gx-hd:20deg;animation:gxFlow 14s ease-in-out infinite,gxHue 10s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-nebula::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.5;--gx-hd:20deg;--gx-anim:gxFlow 14s ease-in-out infinite,gxHue 10s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-celestial .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-celestial .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-celestial .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-celestial .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-celestial::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-celestial .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-celestial::before{--gx-x:conic-gradient(from var(--gx-a,0deg),transparent 0 72%,rgb(244 230 176 / calc(.95 * var(--gx-l,0))) 88%,rgb(255 255 255 / var(--gx-l,0)) 90%,transparent 92%);--gx-pl:0.03;--gx-ph:0.08;animation:gxSpin 12s linear infinite,gxIn 1.2s ease-out forwards,gxPulse 8s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-celestial::before{--gx-x:conic-gradient(from var(--gx-a,0deg),transparent 0 72%,rgb(244 230 176 / calc(.95 * var(--gx-l,0))) 88%,rgb(255 255 255 / var(--gx-l,0)) 90%,transparent 92%);--gx-pl:0.03;--gx-ph:0.08;--gx-anim:gxSpin 12s linear infinite,gxIn 1.2s ease-out forwards,gxPulse 8s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-coral .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-coral .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-coral .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-coral .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-coral::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-coral .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-coral::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.6 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:145%;animation:gxFlow 10s ease-in-out infinite,gxBand 7s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-coral::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.6 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:1.45;--gx-anim:gxFlow 10s ease-in-out infinite,gxBand 7s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-sunset .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-sunset .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-sunset .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-sunset .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-sunset::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-sunset .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-sunset::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:140%;--gx-pl:0.04;--gx-ph:0.1;animation:gxFlow 12s ease-in-out infinite,gxPulse 8s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-sunset::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.4;--gx-pl:0.04;--gx-ph:0.1;--gx-anim:gxFlow 12s ease-in-out infinite,gxPulse 8s ease-in-out infinite}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-chaos .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-chaos .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-chaos .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-chaos .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-chaos::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-chaos .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-chaos::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.7 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));animation:gxBand 3.8s ease-in-out infinite,gxFlick 2.6s linear infinite}
+body:not(.fx-still) .kw-pill.kw-gx-chaos::before{--gx-x:linear-gradient(transparent,transparent);--gx-k0:#0a0a0a;--gx-r0:#ff2a2a;--gx-u0:#2a6bff;--gx-f1:#ff1a3c;--gx-f2:#1a5cff;--gx-anim:gxSurge 3.4s linear infinite,gxClash 3.4s linear infinite,gxFight 2.3s step-end infinite,gxWIn 1.2s ease-out forwards}
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-chaos .m-art-holo,
+body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-chaos .art-full::after,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-chaos .mcard-inner::after,
+body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-chaos .m-bg-holo,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-chaos::before,
+body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-chaos .m-pin-holo{--gx-y:linear-gradient(var(--holo-ang,120deg),transparent 0%,color-mix(in srgb,var(--gx-k) calc(var(--gx-w,0) * 100%),transparent) 30%,color-mix(in srgb,var(--gx-r) calc(var(--gx-w,0) * 100%),transparent) 38%,color-mix(in srgb,var(--gx-k) calc(var(--gx-w,0) * 100%),transparent) calc(var(--gx-d,0%) + 46%),color-mix(in srgb,var(--gx-u) calc(var(--gx-w,0) * 100%),transparent) 54%,color-mix(in srgb,var(--gx-k) calc(var(--gx-w,0) * 100%),transparent) 62%,transparent 100%)}
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-dreamweave .m-art-holo,
 body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-dreamweave .art-full::after,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-dreamweave .mcard-inner::after,
 body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-dreamweave .m-bg-holo,
 body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-dreamweave::before,
 body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-dreamweave .m-pin-holo,
-body:not(.fx-still) .kw-pill.kw-gx-dreamweave::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:145%;--gx-hd:30deg;animation:gxFlow 12s ease-in-out infinite,gxHue 10s ease-in-out infinite}
+body:not(.fx-still) .kw-pill.kw-gx-dreamweave::before{--gx-x:linear-gradient(transparent,transparent);--gx-fs:1.45;--gx-hd:30deg;--gx-anim:gxFlow 12s ease-in-out infinite,gxHue 10s ease-in-out infinite}
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-tidal .m-art-holo,
+body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-tidal .art-full::after,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-tidal .mcard-inner::after,
+body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-tidal .m-bg-holo,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-tidal::before,
+body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-tidal .m-pin-holo,
+body:not(.fx-still) .kw-pill.kw-gx-tidal::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 29%),rgb(255 255 255 / calc(0.325 * var(--gx-l,0))) calc(var(--gx-p,0%) - 20%),transparent calc(var(--gx-p,0%) - 11%),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.65 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-fs:1.45;--gx-anim:gxFlow 9s ease-in-out infinite,gxBand 6s ease-in-out infinite}
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-storm .m-art-holo,
+body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-storm .art-full::after,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-storm .mcard-inner::after,
+body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-storm .m-bg-holo,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-storm::before,
+body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-storm .m-pin-holo,
+body:not(.fx-still) .kw-pill.kw-gx-storm::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 35%),rgb(255 255 255 / calc(0.85 * var(--gx-l,0))) calc(var(--gx-p,0%) - 26%),transparent calc(var(--gx-p,0%) - 17%),transparent calc(var(--gx-p,0%) - 9%),rgb(255 255 255 / calc(0.85 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-anim:gxBand 4.2s ease-in-out infinite,gxSurge2 4.2s linear infinite}
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-toxic .m-art-holo,
+body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-toxic .art-full::after,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-toxic .mcard-inner::after,
+body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-toxic .m-bg-holo,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-toxic::before,
+body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-toxic .m-pin-holo,
+body:not(.fx-still) .kw-pill.kw-gx-toxic::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(212 255 58 / calc(0.7 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-anim:gxBand 3.4s ease-in-out infinite,gxSurge 3.4s linear infinite}
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-image-umbral .m-art-holo,
+body:not(.fx-still) .mcard.fr.fr-fa.holo-gx-image-umbral .art-full::after,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-bg-umbral .mcard-inner::after,
+body:not(.fx-still) .mcard.fr.fr:not(.fr-upl).holo-gx-bg-umbral .m-bg-holo,
+body:not(.mse-template):not(.fx-still) .mcard.holo-gx-border-umbral::before,
+body:not(.fx-still) .mcard.fr.fr.holo-pin.holo-gx-pin-umbral .m-pin-holo,
+body:not(.fx-still) .kw-pill.kw-gx-umbral::before{--gx-x:linear-gradient(var(--holo-ang,120deg),transparent calc(var(--gx-p,0%) - 9%),rgb(150 150 170 / calc(0.45 * var(--gx-l,0))) var(--gx-p,0%),transparent calc(var(--gx-p,0%) + 9%));--gx-y:linear-gradient(var(--holo-ang,120deg),transparent 0%,var(--gx-c) 30%,var(--gx-c) 62%,transparent 100%);--gx-c1:rgb(50 110 255 / 0.4);--gx-c2:rgb(150 60 240 / 0.4);--gx-c3:rgb(124 255 0 / 0.35);--gx-anim:gxBand 9s ease-in-out infinite,gxFade 7s ease-in-out infinite,gxTint 9s ease-in-out infinite}
+body:not(.mse-template):not(.fx-still) .mcard[class*='holo-fx-image-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .m-art-holo,
+body:not(.fx-still) .mcard.fr.fr-fa[class*='holo-fx-image-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .art-full::after,
+body:not(.mse-template):not(.fx-still) .mcard[class*='holo-fx-bg-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .mcard-inner::after,
+body:not(.fx-still) .mcard.fr.fr:not(.fr-upl)[class*='holo-fx-bg-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .m-bg-holo,
+body:not(.mse-template):not(.fx-still) .mcard[class*='holo-fx-border-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *)::before,
+body:not(.fx-still) .mcard.fr.fr.holo-pin[class*='holo-fx-pin-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.ci:hover *,:hover > .td-face *,.td-lord:hover *) .m-pin-holo,
+body:not(.fx-still) .kw-pill[class*='kw-fx-']:where(:hover,#mo *,#edPvHost *,#tdZoom *,#clPreview *,.mcard:hover *,.ci:hover *,:hover > .td-face *,.td-lord:hover *)::before{animation:var(--fx-anim,none)}
 }
 
 body:not(.mse-template) .mcard .m-mark{position:absolute;inset:0;z-index:0;pointer-events:none;
@@ -5804,7 +5867,7 @@ body .mcard.fr.fr .m-ph-em{display:flex;align-items:center;justify-content:cente
 body .mcard.fr.fr .m-ph-g{display:block;flex:0 0 auto;width:min(72cqh,calc(84cqw/var(--n,1)));aspect-ratio:1;background:var(--gc,#fff);opacity:.36;-webkit-mask:var(--g) center/contain no-repeat;mask:var(--g) center/contain no-repeat}
 body .mcard.fr.fr-fa .m-ph-g{width:min(36cqh,calc(84cqw/var(--n,1)))}
 body .mcard.fr.fr:not(.fr-upl).holo-bg .mcard-inner::after{display:none}
-body .mcard.fr.fr:not(.fr-upl) .m-bg-holo{position:absolute;left:8.1px;top:8.1px;width:323.8px;height:459.8px;border-radius:10px;z-index:-1;pointer-events:none;background:var(--holo-bg-img,none);opacity:var(--holo-bg-a,0);mix-blend-mode:var(--holo-bg-blend,screen)}
+body .mcard.fr.fr:not(.fr-upl) .m-bg-holo{position:absolute;left:8.1px;top:8.1px;width:323.8px;height:459.8px;border-radius:10px;z-index:-1;pointer-events:none;background-image:var(--holo-bg-img,none);background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);opacity:var(--holo-bg-a,0);mix-blend-mode:var(--holo-bg-blend,screen)}
 body .mcard.fr.fr-fa .m-bg-holo{left:0;top:0;width:100%;height:100%;border-radius:16px}
 body .mcard.fr.fr:not(.fr-upl).holo-border::before{z-index:8;clip-path:path(evenodd,"M 16,0 H 324 A 16,16 0 0 1 340,16 V 460 A 16,16 0 0 1 324,476 H 16 A 16,16 0 0 1 0,460 V 16 A 16,16 0 0 1 16,0 Z M 18.1,8.1 H 321.9 A 10,10 0 0 1 331.9,18.1 V 457.9 A 10,10 0 0 1 321.9,467.9 H 18.1 A 10,10 0 0 1 8.1,457.9 V 18.1 A 10,10 0 0 1 18.1,8.1 Z")}
 body .mcard.fr.fr-fa.holo-border::before{clip-path:path(evenodd,"M 16,1.5 H 324 A 14.5,14.5 0 0 1 338.5,16 V 460 A 14.5,14.5 0 0 1 324,474.5 H 16 A 14.5,14.5 0 0 1 1.5,460 V 16 A 14.5,14.5 0 0 1 16,1.5 Z M 16,5.5 H 324 A 10.5,10.5 0 0 1 334.5,16 V 460 A 10.5,10.5 0 0 1 324,470.5 H 16 A 10.5,10.5 0 0 1 5.5,460 V 16 A 10.5,10.5 0 0 1 16,5.5 Z")}
@@ -5812,20 +5875,20 @@ body.edge-none .mcard.fr.fr:not(.fr-upl).holo-border::before{display:none}
 body .mcard.fr.fr:not(.fr-upl).holo-pin .m-nameline,body .mcard.fr.fr:not(.fr-upl).holo-pin .m-rules{background:linear-gradient(var(--m-panel),var(--m-panel)) padding-box,var(--pin,var(--frame)) border-box}
 body .mcard.fr.fr:not(.fr-upl).holo-pin .m-typeline::before{background-image:var(--pin,var(--frame));background-size:var(--gsize,auto);background-position:var(--gpos,0 0);background-blend-mode:normal}
 body .mcard.fr.fr:not(.fr-upl).holo-pin .m-tl-panel{background:linear-gradient(var(--m-panel),var(--m-panel)),var(--pin,var(--frame));background-size:auto,var(--gsize,auto);background-position:0 0,var(--gpos,0 0);background-blend-mode:normal}
-body .mcard.fr.fr .m-pin-holo{position:absolute;z-index:8;pointer-events:none;display:none;box-sizing:border-box;border:4px solid transparent;border-radius:7px;background:var(--holo-pin-img,none) border-box;opacity:var(--holo-pin-a,0);mix-blend-mode:var(--holo-pin-blend,screen);-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude}
+body .mcard.fr.fr .m-pin-holo{position:absolute;z-index:8;pointer-events:none;display:none;box-sizing:border-box;border:4px solid transparent;border-radius:7px;background:var(--holo-pin-img,none) border-box;background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);opacity:var(--holo-pin-a,0);mix-blend-mode:var(--holo-pin-blend,screen);-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude}
 body .mcard.fr.fr.holo-pin .m-pin-holo{display:block}
 body .mcard.fr.fr .m-pin-holo[data-box='type']{border:0;border-radius:0;-webkit-mask:none;mask:none}
 body .mcard.fr.fr-fa .m-art-holo{display:none}
-body .mcard.fr.fr-fa.holo-image .art-full::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--holo-image-img,none);opacity:var(--holo-image-a,0);mix-blend-mode:var(--holo-image-blend,screen)}
-body .mcard.fr.fr-fa.holo-fx-image-glitch .art-full::after{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
-body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-glitch .m-bg-holo{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
-body .mcard.fr.fr.holo-pin.holo-fx-pin-glitch .m-pin-holo{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
-body .mcard.fr.fr-fa.holo-fx-image-transcendent .art-full::after{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
-body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-transcendent .m-bg-holo{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
-body .mcard.fr.fr.holo-pin.holo-fx-pin-transcendent .m-pin-holo{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
-body .mcard.fr.fr-fa.holo-fx-image-mythic .art-full::after{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
-body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-mythic .m-bg-holo{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
-body .mcard.fr.fr.holo-pin.holo-fx-pin-mythic .m-pin-holo{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
+body .mcard.fr.fr-fa.holo-image .art-full::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--holo-image-img,none);background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);opacity:var(--holo-image-a,0);mix-blend-mode:var(--holo-image-blend,screen)}
+body .mcard.fr.fr-fa.holo-fx-image-glitch .art-full::after{background-size:calc(var(--hl-w,100%) * 3.2) var(--hl-h,100%);--fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
+body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-glitch .m-bg-holo{background-size:calc(var(--hl-w,100%) * 3.2) var(--hl-h,100%);--fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-glitch .m-pin-holo{background-size:calc(var(--hl-w,100%) * 3.2) var(--hl-h,100%);--fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
+body .mcard.fr.fr-fa.holo-fx-image-transcendent .art-full::after{background-size:calc(var(--hl-w,100%) * 2.8) var(--hl-h,100%);--fx-anim:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
+body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-transcendent .m-bg-holo{background-size:calc(var(--hl-w,100%) * 2.8) var(--hl-h,100%);--fx-anim:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-transcendent .m-pin-holo{background-size:calc(var(--hl-w,100%) * 2.8) var(--hl-h,100%);--fx-anim:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
+body .mcard.fr.fr-fa.holo-fx-image-mythic .art-full::after{background-size:calc(var(--hl-w,100%) * 3) var(--hl-h,100%);--fx-anim:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
+body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-mythic .m-bg-holo{background-size:calc(var(--hl-w,100%) * 3) var(--hl-h,100%);--fx-anim:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-mythic .m-pin-holo{background-size:calc(var(--hl-w,100%) * 3) var(--hl-h,100%);--fx-anim:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
 body .mcard.fr.fr .m-orb-slot,body .tpp-icons .m-orb-slot{position:relative;--orbS:3px}
 body .mcard.fr.fr .m-orb-slot svg,body .tpp-icons .m-orb-slot svg{position:absolute;left:0;top:0;width:100%;height:100%}
 body .mcard.fr.fr .m-orb-slot .o-gal,body .tpp-icons .m-orb-slot .o-gal{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
@@ -35920,7 +35983,12 @@ function linkKeywords(t) {
     (KW_MATCHES || []).forEach(function(k){
       if(!k || typeof k.match !== 'string' || !k.match) return;
       var pat = k.match.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      var re = new RegExp('(?<![\\w-])(' + pat + ')(?![\\w-])', 'gi');
+      if (k.mode === 'damage') {
+        var ab = k.__alias ? [] : String(k.matchAlt || '').split(/[\n,]/).map(function(s){ return s.trim(); }).filter(Boolean);
+        if (ab.length) pat = ab.sort(function(a, b){ return b.length - a.length; })
+          .map(function(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|');
+      }
+      var re = new RegExp('(?<![\\w-])(' + pat + ')(?![\\w-])', k.mode === 'damage' ? 'g' : 'gi');
       s = s.replace(re, function(m){
         var entryId = 'kwentry-'+String(k.name == null ? k.match : k.name).replace(/\s+/g,'_');
         held.push('<span class="kw-link" role="link" tabindex="0" data-kw-entry="'+e(entryId)+'">'+m+'</span>');
@@ -38244,7 +38312,7 @@ var KW_HLSETS={
   gold:      ['#e6c473','#f7e3a1','#fffdf0','#ffeec2','#d8ad57'],
   platinum:  ['#ffffff','#ffffff','#ffffff','#e2fff5','#e6ecff'],
   pearl:     ['#fffaf0','#ffe3ef','#fffdf8','#f0dcff','#efe6ff'],
-  ember:     ['#241a15','#5a2408','#c24a12','#ff9a3c','#3a1c0e'],
+  ember:     ['#1a0500','#6b1200','#ff4a00','#ffb000','#6b1200'],
   fiery:     ['#ffe36b','#ffc02e','#ff8a1f','#f4471d','#c2160c'],
   caster:    ['#8ef4ff','#21c8ee','#ff8a1f','#f4471d','#c2160c'],
   solar:     ['#e8a33c','#ffd27a','#ffe9b0','#ff7a3c','#c8391f'],
@@ -38275,15 +38343,24 @@ var KW_HLSETS={
   sunset:    ['#0d1440','#3a1466','#6a2a9a','#c2185b','#ff7043','#ffca28','#fff3c4'],
   chaos:     ['#0a0a0a','#ff2a2a','#0a0a0a','#2a6bff','#0a0a0a'],
   dreamweave:['#c8b6ff','#ffc6e0','#b8f0ff','#fff2b8','#c8b6ff'],
+  tidal:     ['#04243a','#0f6e9e','#3fc6d8','#bff4f0','#0f6e9e'],
+  storm:     ['#1a1f2e','#3b4a6b','#8fa6d8','#e8f0ff','#3b4a6b'],
+  toxic:     ['#1a2600','#7cff00','#d4ff3a','#3a6600','#7cff00'],
+  umbral:    ['#000000','#1a1a22','#4a4a5a','#1a1a22','#000000'],
   glitch:    ['#00160b','#39ff14','#ff00d4','#0a0010','#00e5ff','#fff799',
               '#ff003c','#00160b','#b0ff00','#001018']
 };
 KW_HLSETS.bone=['#6b5f4e','#a89a80','#f6f1e4','#ded3bd','#8b7f6a'];
+var KW_HLPOS={ember:[0,0.2875,0.545,0.7725,1]};
+function hlAt(setName,i,N){
+  var p=KW_HLPOS[setName];
+  return (p&&p.length===N)?p[i]:(N===1?0.5:i/(N-1));
+}
 KW_HLSETS.transcendent=KW_HLSETS.prism.slice();
 KW_HLSETS.mythic=KW_HLSETS.platinum.slice();
 var KW_HLFX={glitch:1,transcendent:1,mythic:1};
 var KW_GX={fiery:1,caster:1,ember:1,solar:1,frost:1,frozen:1,lunar:1,holy:1,demonic:1,arcane:1,esper:1,electric:1,elven:1,verdant:1,earthen:1,sandy:1,necro:1,abyssal:1,voidhl:1,bone:1,ghost:1,pearl:1,irid:1,prism:1,
-          aurora:1,twilight:1,nebula:1,celestial:1,coral:1,sunset:1,chaos:1,dreamweave:1};
+          aurora:1,twilight:1,nebula:1,celestial:1,coral:1,sunset:1,chaos:1,dreamweave:1,tidal:1,storm:1,toxic:1,umbral:1};
 
 var RARITIES=[
   {id:'common',       label:'Common',       ink:'#434343', fill:'#efefef', hl:'iron'},
@@ -38411,7 +38488,7 @@ function kwGradStops(a,b,hl){
   if(!set) return [[a,0],[b,46],[a,100]];
   var N=set.length, lo=38, hi=54,
       hard=(hl==='prism'||hl==='glitch'||hl==='transcendent');
-  var offs=set.map(function(_,i){ return +(lo+(hi-lo)*(N===1?0.5:i/(N-1))).toFixed(2); });
+  var offs=set.map(function(_,i){ return +(lo+(hi-lo)*hlAt(hl,i,N)).toFixed(2); });
   var stops=[[a,0]];
   set.forEach(function(c,i){
     var m=mixHex(c,b,KW_HL_MIX);
@@ -38592,9 +38669,10 @@ var _planCache=null,_planFor=null;
 function matchPlan(){
   var all=(window.KW_MATCHES||[]);
   if(_planCache&&_planFor===all)return _planCache;
-  var counters=[],kwCounters=[],rest=[];
+  var counters=[],kwCounters=[],rest=[],dmg=[];
   all.forEach(function(k){
     var mode=k.mode||'keyword', lit=rxEsc(k.match||k.name);
+    if(mode==='damage'){ dmg.push({k:k,style:k.name,pat:null}); return; }
     if(mode==='counter'){
       counters.push({k:k,style:k.name,pat:CNT_LEAD+lit+'s?'});
       return;
@@ -38606,7 +38684,7 @@ function matchPlan(){
   });
   var byLen=function(a,b){ return b.pat.length-a.pat.length; };
   counters.sort(byLen); kwCounters.sort(byLen);
-  _planCache=counters.concat(kwCounters,rest); _planFor=all;
+  _planCache=counters.concat(kwCounters,rest,dmg); _planFor=all;
   _planCache.forEach(function(ent){
     if(ent.pat){
       ent.re=new RegExp('(?<![\\w-])('+ent.pat+')(?![\\w-])','gi');
@@ -38615,7 +38693,9 @@ function matchPlan(){
     var k=ent.k;
     var lit=String(k.match||k.name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     if(k.mode==='damage'){
-      ent.re=new RegExp('(?<![\\w-])('+lit+'(?:(?:\\s+[+\\-\u2212]?|[+\\-\u2212])\\d+)?)(?![\\w-])','g');
+      var ab=k.__alias?[]:kwAliasList(k);
+      if(ab.length)lit=ab.sort(function(a,b){ return b.length-a.length; }).map(rxEsc).join('|');
+      ent.re=new RegExp('(?<![\\w-])((?:[+\\-\u2212]?\\d+\\s+)?(?:'+lit+')(?:(?:\\s+[+\\-\u2212]?|[+\\-\u2212])\\d+)?)(?![\\w-])','g');
       return;
     }
     ent.re=new RegExp('(?<![\\w-])('+lit+kwTailPat(k)+')(?![\\w-])','gi');
@@ -39034,7 +39114,7 @@ function holoGradient(setName){
   var A='var(--holo-ang,120deg)', N=set.length, lo=30, hi=62;
   if(setName==='glitch') return 'linear-gradient('+A+','+glitchStops(set).join(',')+')';
   var stops=set.map(function(col,i){
-    return col+' '+(+(lo+(hi-lo)*(N===1?0.5:i/(N-1))).toFixed(2))+'%';
+    return col+' '+(+(lo+(hi-lo)*hlAt(setName,i,N)).toFixed(2))+'%';
   });
   return 'linear-gradient('+A+',rgba(0,0,0,0) 0%,'+stops.join(',')+',rgba(0,0,0,0) 100%)';
 }
@@ -43073,6 +43153,7 @@ function alignFrameGradients(root){
   cards.forEach(function(card){
     var cw=card.offsetWidth, ch=card.offsetHeight;
     if(!cw||!ch)return;
+    var pinLayer=card.classList.contains('holo-pin')&&(!card.classList.contains('fr')||card.classList.contains('fr-upl'));
     card.querySelectorAll('.m-nameline,.m-typeline,.m-rules,.m-namebox,.m-typebox').forEach(function(el){
       var x=0,y=0,n=el;
       while(n&&n!==card){ x+=n.offsetLeft; y+=n.offsetTop; n=n.offsetParent; }
@@ -43080,6 +43161,7 @@ function alignFrameGradients(root){
       var sz=[],ps=[];
       for(var i=0;i<layers-1;i++){ sz.push('auto'); ps.push('0 0'); }
       sz.push(cw+'px '+ch+'px'); ps.push((-x)+'px '+(-y)+'px');
+      if(pinLayer&&layers>=3&&!el.classList.contains('m-typeline')){ sz[layers-2]=cw+'px '+ch+'px'; ps[layers-2]=(-x)+'px '+(-y)+'px'; }
       el.style.backgroundSize=sz.join(', ');
       el.style.backgroundPosition=ps.join(', ');
       el.style.setProperty('--gsize',cw+'px '+ch+'px');
@@ -43096,7 +43178,16 @@ function alignFrameGradients(root){
       if(art)art.style.marginTop='';
       if(orbs)orbs.style.top='';
     }
+    card.style.setProperty('--hl-w',cw+'px'); card.style.setProperty('--hl-h',ch+'px');
+    card.style.setProperty('--hl-x','0px'); card.style.setProperty('--hl-y','0px');
+    card.querySelectorAll('.mcard-inner,.m-art-holo,.art-full').forEach(function(el){ hlPlace(el,card); });
   });
+}
+function hlPlace(el,card,bx){
+  var x=0,y=0,n=el;
+  while(n&&n!==card){ x+=n.offsetLeft; y+=n.offsetTop; n=n.offsetParent; }
+  if(!bx){ x+=el.clientLeft; y+=el.clientTop; }
+  el.style.setProperty('--hl-x',(-x)+'px'); el.style.setProperty('--hl-y',(-y)+'px');
 }
 function fitLargest(apply, fits, lo, hi){
   apply(hi); if(fits()) return hi;
@@ -45296,6 +45387,7 @@ function frDecorateCard(card){
   frChildren(card,'m-bg-holo').forEach(function(k){
     card.appendChild(k);
     ['left','top','width','height','borderRadius','clipPath'].forEach(function(p){ k.style[p]=(fill&&!fa)?fill.style[p]:''; });
+    hlPlace(k,card);
   });
   frPlaceRims(card);
   frPlacePinHolo(card,G);
@@ -45309,6 +45401,7 @@ function frPlacePinHolo(card,G){
     var k=o.getAttribute('data-box'), r=box[k];
     if(!r||!r[2]){ o.style.display='none'; return; }
     o.style.display=''; o.style.left=r[0]+'px'; o.style.top=r[1]+'px'; o.style.width=r[2]+'px'; o.style.height=r[3]+'px';
+    o.style.setProperty('--hl-x',(-r[0])+'px'); o.style.setProperty('--hl-y',(-r[1])+'px');
     var cp='';
     if(k==='type'){ try{ cp=frTypeBand(card.querySelector('.m-typeline')); }catch(_){} }
     else if(k==='rules'){ var rim=card.querySelector('.m-rules-rim'); if(rim) cp=rim.style.clipPath; }
