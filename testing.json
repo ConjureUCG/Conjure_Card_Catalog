@@ -2981,10 +2981,34 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "testing": 1,
    "range": "",
-   "flavorRows": 1
+   "flavorRows": 1,
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "border": {
+      "set": "ember",
+      "a": 1,
+      "blend": "soft-light"
+     }
+    }
+   }
   },
   {
    "id": "cmx2mkov4kuonk",

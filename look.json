@@ -1572,6 +1572,13 @@
    "orbs": "",
    "back": "cosmos"
   },
+  "gearTypes": [
+   "Armament",
+   "Consumable",
+   "Ongoing",
+   "Character",
+   "Background"
+  ],
   "format": 1
  },
  "marks": [

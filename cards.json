@@ -576,7 +576,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -589,7 +589,31 @@
    "sagaId": "Beginnings",
    "id": "cmrvgfuv4b6ve2",
    "_src": "mse",
-   "cid": "c1a5l19e0cnl826"
+   "cid": "c1a5l19e0cnl826",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "nebula",
+      "a": 1,
+      "blend": "screen"
+     },
+     "border": {
+      "set": "nebula",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Elvish Oratorio",
@@ -635,7 +659,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -670,7 +694,31 @@
    "sagaId": "Beginnings",
    "id": "cmrvgfuv4bgodj",
    "_src": "mse",
-   "cid": "c0lwxjcn0mdzcb7"
+   "cid": "c0lwxjcn0mdzcb7",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "verdant",
+      "a": 0.5,
+      "blend": "overlay"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "elven",
+      "a": 1,
+      "blend": "soft-light"
+     },
+     "border": {
+      "set": "elven",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Strife Sower",
@@ -1310,7 +1358,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -1345,7 +1393,31 @@
      "blend": "multiply"
     }
    },
-   "cid": "c0wa0knm0nd0s64"
+   "cid": "c0wa0knm0nd0s64",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "tidal",
+      "a": 1,
+      "blend": "soft-light"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "tidal",
+      "a": 0.35,
+      "blend": "overlay"
+     },
+     "border": {
+      "set": "tidal",
+      "a": 1,
+      "blend": "overlay"
+     }
+    }
+   }
   },
   {
    "name": "Perfect Probability",
@@ -1956,7 +2028,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -1981,7 +2053,31 @@
    "sagaId": "Beginnings",
    "id": "cmrvgfuv4yp85l",
    "_src": "mse",
-   "cid": "c0nvs97h07j5qy1"
+   "cid": "c0nvs97h07j5qy1",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "voidhl",
+      "a": 0.35,
+      "blend": "overlay"
+     },
+     "border": {
+      "set": "voidhl",
+      "a": 1,
+      "blend": "overlay"
+     }
+    }
+   }
   },
   {
    "name": "Bases of Stability",
@@ -2099,7 +2195,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -2119,7 +2215,31 @@
    "sagaId": "Beginnings",
    "id": "cmrvgfuv5452o0",
    "_src": "mse",
-   "cid": "c08grsrn09xrjvz"
+   "cid": "c08grsrn09xrjvz",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "sunset",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "sunset",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Dofleni Tidemaker",
@@ -2600,7 +2720,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -2620,7 +2740,31 @@
    "sagaId": "Beginnings",
    "id": "cmrvgfuv5arw6s",
    "_src": "mse",
-   "cid": "c187bolv167tdyr"
+   "cid": "c187bolv167tdyr",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "frozen",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "frozen",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Barer of Blood",
@@ -11256,7 +11400,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -11276,7 +11420,31 @@
    "sagaId": "Beginnings",
    "id": "cms47zh8dch0p9",
    "_src": "mse",
-   "cid": "c1lzprqh1j8skix"
+   "cid": "c1lzprqh1j8skix",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "solar",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "solar",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Ravenous Grendle",
@@ -22874,7 +23042,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -22895,7 +23063,32 @@
    "sagaId": "Beginnings",
    "id": "cms47zh8kui0d1",
    "_src": "mse",
-   "cid": "c03fq2t70ym4lkh"
+   "cid": "c03fq2t70ym4lkh",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "caster",
+      "a": 0.5,
+      "blend": "overlay"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "storm",
+      "a": 1,
+      "blend": "overlay"
+     },
+     "border": {
+      "set": "storm",
+      "a": 1,
+      "blend": "overlay"
+     }
+    },
+    "frameColor": null
+   }
   },
   {
    "name": "Clawed Bard",
@@ -27723,7 +27916,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -27744,7 +27937,31 @@
    "id": "cms5ftx0dl2bgd",
    "_src": "mse",
    "flavorRows": "",
-   "cid": "c1o396t612amup2"
+   "cid": "c1o396t612amup2",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "celestial",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "celestial",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Bounding Goliath",
@@ -29523,7 +29740,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -29544,7 +29761,31 @@
    "id": "cms5ftx0fqueop",
    "_src": "mse",
    "flavorRows": 1,
-   "cid": "c0q2qxso0ie8jug"
+   "cid": "c0q2qxso0ie8jug",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "aurora",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "aurora",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Byblis, Prismatic Petal",
@@ -29867,7 +30108,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -30227,7 +30468,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -30247,7 +30488,31 @@
    "sagaId": "Beginnings",
    "id": "cms5ftx0gd1pr4",
    "_src": "mse",
-   "cid": "c13ogau10muj9tx"
+   "cid": "c13ogau10muj9tx",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "elven",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "elven",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Abyssal Kaixire",
@@ -31684,7 +31949,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -31705,7 +31970,31 @@
    "id": "cms5ftx0hj83mw",
    "_src": "mse",
    "flavorRows": "",
-   "cid": "c1roh6ok16h2i7g"
+   "cid": "c1roh6ok16h2i7g",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "border": {
+      "set": "gold",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Beginner’s Doll",
@@ -46278,7 +46567,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -46298,7 +46587,31 @@
    "sagaId": "Beginnings",
    "id": "cms5g01qqgq4nv",
    "_src": "mse",
-   "cid": "c0om2np60aq8vp2"
+   "cid": "c0om2np60aq8vp2",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "prism",
+      "a": 0.5,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "prism",
+      "a": 0.5,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "God Killer Marin",
@@ -47491,7 +47804,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -49280,7 +49593,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -49293,7 +49606,31 @@
    "sagaId": "Beginnings",
    "id": "cms5g01qtl2wf0",
    "_src": "mse",
-   "cid": "c0pju1kx1xbmmff"
+   "cid": "c0pju1kx1xbmmff",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "solar",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "holy",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Examplary Knight",
@@ -51158,7 +51495,7 @@
   {
    "name": "Dusk Keeper",
    "manaCost": "V/YV/Y2",
-   "cmc": "6",
+   "cmc": "4",
    "colors": [
     "yellow",
     "violet"
@@ -51198,7 +51535,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -51211,7 +51548,31 @@
    "sagaId": "Beginnings",
    "id": "cms5g01qvxtyiu",
    "_src": "mse",
-   "cid": "c0dul8340o7fxrg"
+   "cid": "c0dul8340o7fxrg",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "twilight",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "twilight",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Dethrone",
@@ -56121,7 +56482,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -56142,7 +56503,31 @@
    "sagaId": "Beginnings",
    "id": "cms5g01r0k4n89",
    "_src": "mse",
-   "cid": "c1sw13s20ttsrce"
+   "cid": "c1sw13s20ttsrce",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "umbral",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "umbral",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Enchantment Spellbook",
@@ -56785,7 +57170,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -56834,7 +57219,31 @@
      "blend": "normal"
     }
    },
-   "cid": "c1ldnpoo0xg3uw0"
+   "cid": "c1ldnpoo0xg3uw0",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "elven",
+      "a": 0.57,
+      "blend": "overlay"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.33,
+      "blend": "multiply"
+     },
+     "pin": {
+      "set": "elven",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "elven",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Guillotine",
@@ -70936,7 +71345,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -70985,7 +71394,31 @@
      "blend": "multiply"
     }
    },
-   "cid": "c0euzg7q1x6k47a"
+   "cid": "c0euzg7q1x6k47a",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "fiery",
+      "a": 1,
+      "blend": "overlay"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.38,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "solar",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "border": {
+      "set": "fiery",
+      "a": 0.62,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Morning Dew Pitcher",
@@ -71221,7 +71654,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -71264,7 +71697,31 @@
      "blend": "multiply"
     }
    },
-   "cid": "c14zq4ld15pvcf7"
+   "cid": "c14zq4ld15pvcf7",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "esper",
+      "a": 0.56,
+      "blend": "overlay"
+     },
+     "bg": {
+      "set": "esper",
+      "a": 0.19,
+      "blend": "overlay"
+     },
+     "pin": {
+      "set": "esper",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "esper",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Melodramatic Actor",
@@ -86382,28 +86839,53 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
      "label": "Default",
      "art": "",
      "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art/image785.webp",
+     "mark": "wm_cmudw0ix3xj34z",
      "artXf": {
-      "z": 1,
+      "z": 1.1,
       "x": 0,
-      "y": 0.5,
+      "y": 4.5,
       "r": 0,
       "f": 1
      },
-     "mark": "wm_cmudw0ix3xj34z"
+     "fit": "contain"
     }
    ],
    "variant": "v1",
    "sagaId": "Beginnings",
    "id": "cms66fm9n5j6wp",
    "_src": "mse",
-   "cid": "c0zuw6rk0g14mb2"
+   "cid": "c0zuw6rk0g14mb2",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "copper",
+      "a": 0.53,
+      "blend": "overlay"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "copper",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "copper",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Presence of Avula",
@@ -88132,7 +88614,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -88153,7 +88635,31 @@
    "sagaId": "Beginnings",
    "id": "cms66fm9oszvqa",
    "_src": "mse",
-   "cid": "c1p59b8i1cyyrn0"
+   "cid": "c1p59b8i1cyyrn0",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "abyssal",
+      "a": 0.49,
+      "blend": "soft-light"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "nebula",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "nebula",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Regimen Responder",
@@ -93340,7 +93846,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -102544,7 +103050,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-03",
    "variants": [
     {
      "id": "v1",
@@ -102579,7 +103085,31 @@
     }
    },
    "id": "cmuk4kxoet2xuu",
-   "cid": "c0zq8x1513qwwjv"
+   "cid": "c0zq8x1513qwwjv",
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "bg": {
+      "set": "none",
+      "a": 0.35,
+      "blend": "screen"
+     },
+     "pin": {
+      "set": "umbral",
+      "a": 1,
+      "blend": "multiply"
+     },
+     "border": {
+      "set": "umbral",
+      "a": 1,
+      "blend": "multiply"
+     }
+    }
+   }
   },
   {
    "name": "Ember Tending Druid",
