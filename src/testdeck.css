@@ -1776,7 +1776,9 @@ body.light .ed2-btn.tbl-tool.tbl-purple{color:var(--spect-ink);background:rgba(1
   right:auto!important;bottom:auto!important;width:var(--t3d-mapw,800px)!important;height:var(--t3d-maph,300px)!important;
   margin:0!important;transform-origin:0 0!important;z-index:4!important;visibility:visible!important;pointer-events:auto!important;
   background:transparent!important;border:0!important;box-shadow:none!important;transition:none!important}
-#tdBoard.td-3d .td-gview.td-t3d-map > .td-gcan{visibility:hidden!important}
+/* drawn into the table (cat_table3d_rb.js t3dRbMat): its squares unfilled, the table's own surface their ground, and its
+   lines the dark theme's in either theme, as that surface is ConJure's own and dark in both */
+#tdBoard.td-3d .td-gview.td-t3d-map > .td-gcan{visibility:hidden!important;border-top-color:transparent;color:rgba(240,234,216,.22)}
 #tdBoard.td-3d .td-gview.td-t3d-map > :is(.td-gpan,.td-gover){visibility:visible!important}
 #tdBoard.td-3d .td-gview.td-t3d-map > .td-gpan{background:transparent!important}
 #tdBoard.td-3d .td-gview.td-t3d-map :is(.td-gbox,.td-gbox *){visibility:visible!important}

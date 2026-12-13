@@ -4171,8 +4171,14 @@ function tdFitTable(){
     if(spare > 0) b.style.setProperty('--td-gfill', spare + 'px');
   };
   /* Rebirth's second form is its panel beside the Field, as it stood before the author moved it under (9 November). */
+  var t3d = typeof t3dActive === 'function' && t3dActive();
   var mode = function(two){
     if(!mine) return;
+    /* On the 3D table the board's own rows are not seen, only its panel, laid on the table (cat_table3d.js t3dColPlace)
+       in one form: the main board's in two columns, Rebirth's under its Field. Switched with the unseen rows as they were
+       measured, it changed size: Rebirth's (beside the Field, its size contained) shrank to its frame and was gone from
+       the table (the author: "the column on the left still DISAPPEARS RANDOMLY"), the main board's jumped. */
+    if(t3d) two = !rb;
     mine.classList.toggle('td-play2', !!two && !rb);
     mine.classList.toggle('td-rbside', !!two && rb);
   };
@@ -5761,8 +5767,9 @@ var TD_WOBBLE_MAX = 24.75;     /* degrees */
 /* The ease, the hold and the spring-back set how long the lean lasts together: change one alone and it ends on the
    old schedule. */
 var TD_WOBBLE_EASE = 0.11;     /* 0..1, how fast the lean catches up */
-var TD_WOBBLE_HOLD = 180;      /* ms of stillness before it springs back */
-var TD_WOBBLE_BACK = 440;      /* ms the spring itself takes */
+var TD_WOBBLE_HOLD = 180;      /* ms of stillness before it turns back */
+var TD_WOBBLE_BACK = 700;      /* ms it takes to turn back upright: a smooth turn, no snap past upright (the author) */
+var TD_WOBBLE_CURVE = 'cubic-bezier(.45,.05,.25,1)';
 function tdWobble(d, ev){
   if(!d || !(d.ghost || d.el)) return;
   if(d.lastX == null){ d.lastX = ev.clientX; d.lean = 0; }
@@ -5774,6 +5781,8 @@ function tdWobble(d, ev){
   var base = d.locked ? 90 : 0;
   /* A counter drags its real element, placed by left/top, so its lean has nothing to compose with: it rests at zero. */
   var el = d.ghost || d.el;
+  /* moved again while it was turning back: it follows the pointer again from where it had turned to */
+  if(d.backing){ d.backing = false; el.style.transition = 'transform .12s ease-out'; }
   el.style.transform = 'rotate(' + (base + d.lean).toFixed(2) + 'deg)';
   /* No events arrive once the pointer stops, so a timer eases the lean back. */
   clearTimeout(d.settle);
@@ -5781,8 +5790,8 @@ function tdWobble(d, ev){
     var back = d.ghost || d.el;
     if(!back || !back.parentNode) return;
     d.lean = 0;
-    back.style.transition = 'transform ' + (TD_WOBBLE_BACK / 1000)
-      + 's cubic-bezier(.34,1.56,.64,1)';
+    d.backing = true;
+    back.style.transition = 'transform ' + (TD_WOBBLE_BACK / 1000) + 's ' + TD_WOBBLE_CURVE;
     back.style.transform = 'rotate(' + base + 'deg)';
   }, TD_WOBBLE_HOLD);
 }

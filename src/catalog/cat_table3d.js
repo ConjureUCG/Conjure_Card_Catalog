@@ -130,7 +130,7 @@ function t3dName(item){ return (item && item.card && item.card.name) || 'Card'; 
 /* A card in a lane, as ConJure's scene reads one. */
 function t3dCard(item, lane, i, me){
   var d = item.decl, face = t3dFace(item, me);
-  return { uid: item.uid, creature: false, face: face, lane: lane, order: i, slamPT: t3dSlamPT(item),
+  return { uid: item.uid, creature: false, face: face, lane: lane, order: i, slamPT: t3dSlamPT(item), fxPal: t3dFxPal(item),
            /* where a player put it in a free zone (the Field, the Essence): its top left corner in percent (t3dSlot) */
            at: (item.auto === false && item.x != null) ? { x: +item.x, y: +item.y } : null,
            tapped: !!item.locked, faceDown: !face, token: false, commander: false, sick: false,
@@ -1472,6 +1472,24 @@ function t3dLean(d, ev){
   clearTimeout(d.settle);
   d.settle = setTimeout(function(){ d.lean = 0; if(d.el) d.el._t3dLean = 0; if(T3D.scene) T3D.scene.dirty = true; }, TD_WOBBLE_HOLD);
 }
+/* A spring that never swings past where it is going (critically damped): o[k] moves to want over dt seconds, its speed
+   kept in o[k + 'V'], w how quickly (it is all but there in about 6 / w seconds), starting and ending gently. A dragged
+   card or counter follows its lean with T3D_LEAN_FOLLOW and turns back upright with T3D_LEAN_BACK (the author: "a
+   SMOOTH rotation back", not a snap). True while it still moves. */
+var T3D_LEAN_FOLLOW = 15, T3D_LEAN_BACK = 8;
+function t3dSpring(o, k, want, dt, w){
+  var x = o[k] || 0, v = o[k + 'V'] || 0, n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
+  for(var i = 0; i < n; i++){ v += (-2 * w * v - w * w * (x - want)) * h; x += v * h; }
+  if(Math.abs(v) < 1e-4 && Math.abs(x - want) < 1e-4){ x = want; v = 0; }
+  o[k] = x; o[k + 'V'] = v;
+  return v !== 0;
+}
+/* Seconds since the last frame t3dDt was asked for by o (none the first time, never more than a 20th). */
+function t3dDt(o){
+  var now = performance.now(), dt = o.t ? Math.min(.05, Math.max(0, (now - o.t) / 1000)) : 0;
+  o.t = now;
+  return dt;
+}
 /* A new counter's place (cat_testdeck.js tdNewTokenSpot): the middle of your Field lane, staggered as the board's. */
 function t3dTokenSpot(dx, dy){
   if(!t3dActive()) return null;
@@ -1613,7 +1631,7 @@ function t3dGemLeanOf(el){
 function t3dGemFrame(){
   var list = T3D.gemList;
   if(!list || !list.length || !T3D.scene) return;
-  var moved = false;
+  var moved = false, dt = t3dDt(T3D.gemClock || (T3D.gemClock = {}));
   list.forEach(function(g){
     var o = g.gem.obj, p = t3dGemPlace(g);
     if(!p){ if(o.visible){ o.visible = false; moved = true; } return; }
@@ -1622,9 +1640,7 @@ function t3dGemFrame(){
     g.z += g.vz;
     if(Math.abs(g.vz) < 1e-4 && Math.abs(aim - g.z) < 1e-3){ g.z = aim; g.vz = 0; }
     var lean = t3dGemLeanOf(g.el) * Math.PI / 180;
-    g.vw = (g.vw + (lean - g.wig) * .2) * .8;
-    g.wig += g.vw;
-    if(Math.abs(g.vw) < 1e-4 && Math.abs(lean - g.wig) < 1e-3){ g.wig = lean; g.vw = 0; }
+    t3dSpring(g, 'wig', lean, dt, lean ? T3D_LEAN_FOLLOW : T3D_LEAN_BACK);
     var key = [p.x, p.y, p.z, p.s, p.rz, g.z, g.wig].map(function(v){ return v.toFixed(4); }).join(',');
     if(key === g.at && o.visible) return;
     g.at = key; moved = true;
@@ -1882,7 +1898,7 @@ function t3dCarry(uid, seat, grab, x, y){
   if(!S || typeof S.holdCard !== 'function' || typeof S.cardRest !== 'function') return null;
   try{ rest = S.cardRest(uid); }catch(_){ rest = null; }
   if(!rest || !(rest.s > 0)) return null;
-  var c = { uid: uid, seat: seat, grab: grab || { dx: 0, dy: 0 }, x: x, y: y, lx: x, ly: y, rx: 0, ry: 0, wig: 0, vw: 0,
+  var c = { uid: uid, seat: seat, grab: grab || { dx: 0, dy: 0 }, x: x, y: y, lx: x, ly: y, rx: 0, ry: 0, wig: 0,
             s: rest.s, rz: rest.rz || 0, z: rest.z || 0, lean: { el: null, lastX: null, lean: 0 } };
   try{ c.release = S.holdCard(uid, function(){ return t3dCarryPose(c); }); }catch(_){ return null; }
   /* under the pointer now: what it is over is what lies under it (t3dHit), for the piles that open and for the drop */
@@ -1896,15 +1912,17 @@ function t3dCarryPose(c){
   var zl = c.z - (w.z || 0) + T3D_CARRY_LIFT * (T3D.gh || 3.5) * c.s;
   var m = t3dRectMap(c.seat, -w.w / 2, w.w / 2, w.h / 2, -w.h / 2, zl), uv = m ? t3dUnmapPt(m, c.x, c.y) : null;
   if(!uv) return null;
-  /* the way it is going, the screen's pixels since the last frame, tips it a little (its leading edge up) */
-  var vx = c.x - c.lx, vy = c.y - c.ly;
+  /* the way it is going (the screen's pixels a second) tips it a little, its leading edge up; it leans as the board's
+     cards do; still again, it turns back flat and upright smoothly (t3dSpring) */
+  var dt = t3dDt(c), vx = dt ? (c.x - c.lx) / dt : 0, vy = dt ? (c.y - c.ly) / dt : 0;
   c.lx = c.x; c.ly = c.y;
   var cl = function(v, k){ return Math.max(-k, Math.min(k, v)); };
-  c.ry += (cl(-vx * .012, .3) - c.ry) * .25;
-  c.rx += (cl(-vy * .012, .3) - c.rx) * .25;
-  var lean = c.lean.lean * Math.PI / 180;
-  c.vw = (c.vw + (lean - c.wig) * .2) * .8;
-  c.wig += c.vw;
+  var ty = cl(-vx * .0002, .3), tx = cl(-vy * .0002, .3), lean = c.lean.lean * Math.PI / 180;
+  var going = t3dSpring(c, 'ry', ty, dt, ty ? T3D_LEAN_FOLLOW : T3D_LEAN_BACK);
+  going = t3dSpring(c, 'rx', tx, dt, tx ? T3D_LEAN_FOLLOW : T3D_LEAN_BACK) || going;
+  going = t3dSpring(c, 'wig', lean, dt, lean ? T3D_LEAN_FOLLOW : T3D_LEAN_BACK) || going;
+  /* the table draws when asked: asked again while the card is still turning back */
+  if(going && !c.raf) c.raf = requestAnimationFrame(function(){ c.raf = 0; if(c.release && T3D.scene) T3D.scene.dirty = true; });
   return { x: w.x - w.w / 2 + uv.u * w.w + c.grab.dx, y: w.y + w.h / 2 - uv.v * w.h + c.grab.dy, z: (w.z || 0) + zl,
            rx: c.rx, ry: c.ry, rz: c.rz - c.wig, s: c.s };
 }
@@ -2091,6 +2109,19 @@ function t3dSlamPT(item){
   var c = item && item.card;
   if(!c || item.down || item.anon || !(typeof tdIsCharacterCard === 'function' && tdIsCharacterCard(c))) return void 0;
   return t3dHuge(c) ? [T3D_HUGE, T3D_HUGE] : [3, 3];
+}
+/* A card's colours for ConJure's effects (make_conjure3d.py ADAPT: the lane card's fxPal), as its elves' greens are
+   laid out: its colour, a deeper one, a brighter one and a pale one, from the board's own palette for the card
+   (cat_boardfx.js tdFxPalette), a card of several colours taking them in turn; none for a card face down. */
+function t3dFxPal(item){
+  var c = item && item.card;
+  if(!c || item.down || item.anon || typeof tdFxPalette !== 'function') return null;
+  var cs = tdFxPalette(c), n = cs.length;
+  var rgb = function(h, to, t){
+    var v = parseInt(String(h).slice(1), 16), out = [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+    return out.map(function(x){ return +((x + (to - x) * t) / 255).toFixed(3); });
+  };
+  return [rgb(cs[0], 255, .12), rgb(cs[1 % n], 0, .22), rgb(cs[(n > 2 ? 2 : n - 1)], 255, .3), rgb(cs[0], 255, .62)];
 }
 /* The table's key for a board's card (another player's on Rebirth's shared map is under their seat's name), and the
    seat the table holds it in. */

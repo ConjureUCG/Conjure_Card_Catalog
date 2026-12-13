@@ -291,6 +291,7 @@ function t3dRbDrop(){
     try{ p.mesh.removeFromParent(); p.mesh.geometry.dispose(); p.mesh.material.dispose(); p.tex.dispose(); }catch(_){}
   }
   if(globalThis.__cjHandBox){ globalThis.__cjHandBox = null; if(T3D.scene && T3D.scene.invalidate) T3D.scene.invalidate(); }
+  t3dRbMatBack();
   T3D.mapMesh = null; T3D.mapTex = null; T3D.mapCan = null; T3D.mapTexWH = ''; T3D.mapM = null; T3D.mapZ = 1; T3D.gbar = null; T3D.others = null;
   T3D.panel = null; T3D.colRect = null;
 }
@@ -463,18 +464,26 @@ function t3dRbHandBox(){
   t3dSoon();
 }
 /* How far the fan moves on the screen for a share of the table's width it is moved by: a little more than one, as the
-   Hand stands nearer the eye than the frame it is laid in (ConJure's perspective). Read from the fan while it is
-   still, no card of it pointed at or held. */
+   Hand stands nearer the eye than the frame it is laid in (ConJure's perspective). Read from the fan once it has been
+   still for T3D_RB_HAND_STILL, no card of it pointed at or held, and then kept for as long as the table is that size.
+   Read again and again, it was read while the fan was still easing into place (a pixel a frame and less): a wrong
+   reading moved the fan, which was read again as it moved, and the Hand went back and forth by itself (the author: "the
+   cards in your hand on the Rebirth table glitch going back and forth randomly"). */
 var T3D_RB_HAND_K = 1.15;                                     /* until it is read */
+var T3D_RB_HAND_STILL = 500;                                  /* ms */
 function t3dRbHandK(S, cv){
-  var was = globalThis.__cjHandBox, hand = S.hand, k = T3D.handK || T3D_RB_HAND_K;
+  var was = globalThis.__cjHandBox, hand = S.hand, k = T3D.handK || T3D_RB_HAND_K, now = performance.now();
+  var size = Math.round(cv.width) + 'x' + Math.round(cv.height);
+  if(T3D.handKAt === size) return k;
   if(!was || Math.abs(was.cx) < .05 || !hand || hand.hover || (hand.gestures && hand.gestures.drag)){ T3D.handMid = null; return k; }
   var r = t3dRbHandRect();
   if(!r) return k;
   var mid = (r.l + r.r) / 2;
-  if(T3D.handMid == null || Math.abs(mid - T3D.handMid) > .5){ T3D.handMid = mid; return k; }
+  if(T3D.handMid == null || Math.abs(mid - T3D.handMid) > .5){ T3D.handMid = mid; T3D.handStill = now; return k; }
+  if(now - T3D.handStill < T3D_RB_HAND_STILL) return k;
   var km = (mid - (cv.left + cv.width / 2)) / (was.cx * cv.width);
-  if(km > .6 && km < 1.8 && Math.abs(km - k) > .01) T3D.handK = km;
+  T3D.handKAt = size;
+  if(km > .6 && km < 1.8) T3D.handK = km;
   return T3D.handK || k;
 }
 /* Your Hand's cards on the screen, with room over them for a card that rises (pointed at, or the tucked Hand rising),
@@ -719,8 +728,20 @@ function t3dRbMat(view){
   if(!T3D.mapMesh){
     T3D.mapTex = new T.CanvasTexture(can);
     T3D.mapTex.colorSpace = 'srgb';
-    /* the map's own canvas leaves the room round its grid clear (the board's plain grey there is its page's): the felt shows */
+    /* The map is drawn into the table, not over it (the author: "I want the field area to be IN the table, NOT super
+       imposed on top"): its canvas leaves its grid's squares clear on the 3D table (testdeck.css: no fill), so the
+       table's own surface (ConJure's mat: its colour, its glow at the rim, its shade) is the Field's ground, wherever
+       the map is moved or zoomed; what is drawn on it (the grid's lines, the paint, a picture, the walls, the fog) takes
+       the table's shade, darker toward its foot as the table is (T3D_RB_SHADE of the mat's own: t3dRbMatPlace). */
     var mat = new T.MeshBasicMaterial({ map: T3D.mapTex, toneMapped: false, transparent: true, depthWrite: false });
+    T3D.mapShade = { uShadeY: { value: { x: 0, y: 1 } }, uShadeK: { value: T3D_RB_SHADE } };      /* a vec2 as x and y */
+    mat.onBeforeCompile = function(sh){
+      sh.uniforms.uShadeY = T3D.mapShade.uShadeY;
+      sh.uniforms.uShadeK = T3D.mapShade.uShadeK;
+      sh.fragmentShader = 'uniform vec2 uShadeY;uniform float uShadeK;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.031, .031, .047), uShadeK * mix(.74, .36, '
+        + 'clamp(mix(uShadeY.x, uShadeY.y, vMapUv.y), 0., 1.)));');
+    };
     T3D.mapMesh = new T.Mesh(new T.PlaneGeometry(1, 1), mat);
     /* over the seat's mat (ConJure's: -10), under the lanes' frames (-9), the piles' outlines (-8) and all the rest; the
        parts' panels next (t3dRbPanels) */
@@ -742,12 +763,69 @@ function t3dRbTexFit(can){
   if(T3D.mapTexWH !== k){ if(T3D.mapTexWH) T3D.mapTex.dispose(); T3D.mapTexWH = k; }
   T3D.mapTex.needsUpdate = true;
 }
+var T3D_RB_SHADE = .4;                                         /* the share of the table's shade the map's drawing takes */
 function t3dRbMatPlace(){
   var m = T3D.mapMesh, r = t3dRbMapRect();
   if(!m || !r) return;
   m.visible = true;
   m.position.set((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, .0015);
   m.scale.set(r.x1 - r.x0, r.y0 - r.y1, 1);
+  /* the map's foot and top as heights up the table's mat (its own shade runs from its foot to its top) */
+  var mat = t3dRbMatOf(m.parent);
+  t3dRbMatGrey(mat);
+  if(mat && T3D.mapShade){
+    var h = mat.scale.y || 1, y0 = mat.position.y - h / 2;
+    T3D.mapShade.uShadeY.value.x = (r.y1 - y0) / h; T3D.mapShade.uShadeY.value.y = (r.y0 - y0) / h;
+  }
+}
+/* Rebirth's table is grey, as the map was (the author: "you can make the table grey instead of whatever color so it
+   looks similar to the original"): ConJure's mat (its seat's art washed in its colour, a rim glowing in it, a border)
+   with a plain grey for its art, chosen so the mat, under ConJure's own shade, is about the dark grey the map was on
+   the 3D table (#0c0e12 to #16181c), darker toward its foot and lighter toward its top as the table is; its rim and
+   border grey too. ConJure sets its art and border again as it follows the game, so this is set again every frame,
+   before the table is drawn (t3dPlace); its rim's colour is the seat's sleeves' too, so the mat is given a grey of its
+   own in its place. What was there is put back as Rebirth's table is left (t3dRbMatBack). */
+var T3D_RB_MAT_ART = [50, 57, 77];                             /* the art: through ConJure's shade, #0f1014 to #191c24 */
+var T3D_RB_MAT_RIM = .42, T3D_RB_MAT_EDGE = [.5, .52, .56, .9];
+function t3dRbMatGrey(mat){
+  var U = mat && mat.material && mat.material.uniforms, T = T3D.lib && T3D.lib.three;
+  if(!U || !T || !U.uArt || !U.uBorder || !U.uAccM) return;
+  if(!T3D.rbMatTex){
+    var c = document.createElement('canvas'); c.width = c.height = 4;
+    var x = c.getContext('2d'); x.fillStyle = 'rgb(' + T3D_RB_MAT_ART.join(',') + ')'; x.fillRect(0, 0, 4, 4);
+    T3D.rbMatTex = new T.CanvasTexture(c);
+  }
+  if(!mat._t3dWas) mat._t3dWas = { acc: U.uAccM, art: U.uArt.value, asp: U.uArtAsp ? U.uArtAsp.value : null };
+  if(!mat._t3dAcc){ var a = U.uAccM.value.clone(); a.set(T3D_RB_MAT_RIM, T3D_RB_MAT_RIM, T3D_RB_MAT_RIM); mat._t3dAcc = { value: a }; }
+  if(U.uAccM !== mat._t3dAcc) U.uAccM = mat._t3dAcc;
+  if(U.uArt.value !== T3D.rbMatTex) U.uArt.value = T3D.rbMatTex;
+  var e = T3D_RB_MAT_EDGE, b = U.uBorder.value;
+  if(b.x !== e[0] || b.y !== e[1] || b.z !== e[2] || b.w !== e[3]) b.set(e[0], e[1], e[2], e[3]);
+  if(!T3D.rbMatOn) T3D.rbMatOn = [];
+  if(T3D.rbMatOn.indexOf(mat) < 0) T3D.rbMatOn.push(mat);
+}
+/* Rebirth's table left: every mat greyed has its own again (ConJure sets its border and art again as it follows the
+   game; its rim's colour is put back here). */
+function t3dRbMatBack(){
+  (T3D.rbMatOn || []).forEach(function(mat){
+    var U = mat.material && mat.material.uniforms, w = mat._t3dWas;
+    if(!U || !w) return;
+    U.uAccM = w.acc;
+    if(U.uArt.value === T3D.rbMatTex) U.uArt.value = w.art;
+    if(U.uArtAsp && w.asp != null) U.uArtAsp.value = w.asp;
+    mat._t3dWas = null;
+  });
+  T3D.rbMatOn = [];
+  if(T3D.rbMatTex){ try{ T3D.rbMatTex.dispose(); }catch(_){} T3D.rbMatTex = null; }
+}
+/* ConJure's mat of a seat (its picture under everything of the seat: renderOrder -10, with its art). */
+function t3dRbMatOf(group){
+  if(!group) return null;
+  if(group._t3dMat && group._t3dMat.parent === group) return group._t3dMat;
+  var out = null;
+  group.children.forEach(function(o){ if(!out && o.renderOrder === -10 && o.material && o.material.uniforms && o.material.uniforms.uArt) out = o; });
+  group._t3dMat = out;
+  return out;
 }
 function t3dRbMatHide(){ if(T3D.mapMesh) T3D.mapMesh.visible = false; }
 /* The map drew itself (cat_rbgrid.js tdGfDraw): its picture on the table is drawn again, and a zoom or a pan lays the
