@@ -58,6 +58,8 @@
   color:var(--warn,var(--go));cursor:help;font-size:.8rem}
 .td-ctr-valbox{position:relative;display:flex;align-items:center;
   justify-content:center;flex:0 0 auto}
+/* the number alone: ConJure's 3D table shows it in place of the orb (cat_table3d.js); the board has the orb */
+.td-ctr-n{display:none}
 .td-ctr-set{width:100%;margin-top:3px;padding:1px 4px;
   border:1px solid var(--b1);border-radius:6px;
   background:var(--s2);color:var(--tx);text-align:center;
@@ -75,6 +77,20 @@
   color:color-mix(in srgb,var(--stat-fill) 40%,var(--white));
   border-color:color-mix(in srgb,var(--stat-fill) 70%,var(--white))}
 .td-ctr-stat .td-ctr-set{border-color:color-mix(in srgb,var(--stat-fill,var(--tm2)) 45%,var(--b1))}
+/* Each stat's adjusters in its orb's own look (the author): its metal for the fill (--metal-red ATK, --metal-hp Health,
+   --metal-blue MP), the orb's rim for the edge (Rebirth's gold; the main game's Health its silver), its number's white
+   in the orb's outline (Rebirth's dark bronze; the main game's Health its brown, ORB_OUTLINE); the shape and the
+   letters' size stay, and a hover only brightens. Rebirth's three, and the main game's Health. */
+#tdBoard .td-ctr.td-ctr-stat:is([data-ctr='atk'],[data-ctr='hp'],[data-ctr='mp'],[data-ctr='life']) .td-ctr-b.td-ctr-b-tint{
+  --adj-metal:var(--metal-hp);--adj-rim:var(--metal-gold);--adj-ol:#3a2a10;border:1px solid transparent;
+  background:var(--adj-metal) padding-box,var(--adj-rim) border-box;color:var(--white,#fff);
+  text-shadow:1px 0 0 var(--adj-ol),-1px 0 0 var(--adj-ol),0 1px 0 var(--adj-ol),0 -1px 0 var(--adj-ol),1px 1px 0 var(--adj-ol),
+  -1px -1px 0 var(--adj-ol),1px -1px 0 var(--adj-ol),-1px 1px 0 var(--adj-ol)}
+#tdBoard .td-ctr.td-ctr-stat[data-ctr='atk'] .td-ctr-b.td-ctr-b-tint{--adj-metal:var(--metal-red)}
+#tdBoard .td-ctr.td-ctr-stat[data-ctr='mp'] .td-ctr-b.td-ctr-b-tint{--adj-metal:var(--metal-blue)}
+#tdBoard .td-ctr.td-ctr-stat[data-ctr='life'] .td-ctr-b.td-ctr-b-tint{--adj-rim:var(--metal-silver);--adj-ol:var(--stat-ink,#7d4b1e)}
+#tdBoard .td-ctr.td-ctr-stat:is([data-ctr='atk'],[data-ctr='hp'],[data-ctr='mp'],[data-ctr='life']) .td-ctr-b.td-ctr-b-tint:is(.up,.dn):hover{
+  border-color:transparent;color:var(--white,#fff);filter:brightness(1.18)}
 /* Not the layout: .td-ctr.td-ctr-stat .td-ctr-btns below overrules the display, gap, margin and min-width; this keeps the look. */
 .td-ctr-btns{display:flex;gap:3px;margin-top:2px}
 .td-ctr-b{min-width:34px;padding:2px 5px;border:1px solid var(--b1);
@@ -1080,6 +1096,10 @@ body.light .tbl-link{color:var(--gr)}
   gap:2px;margin:0;flex:0 0 auto;width:86px}
 .td-ctr.td-ctr-stat .td-ctr-b{min-width:0;width:100%}
 .td-ctr.td-ctr-stat .td-ctr-set{grid-column:1 / -1;margin-top:1px}
+/* Rebirth's ATK: +1 over -1, each the row's whole width; its HP and MP: +1 +5 +10 over -1 -5 -10 (cat_testdeck.js tdAdjFor) */
+.td-ctr.td-ctr-stat .td-ctr-btns.td-adj-2{grid-template-columns:1fr}
+.td-ctr.td-ctr-stat .td-ctr-btns.td-adj-6{grid-template-columns:repeat(3,1fr);width:104px}
+.td-ctr.td-ctr-stat .td-ctr-btns.td-adj-6 .td-ctr-b{padding:2px 1px}
 .td-ctr-stat .td-ctr-warn{position:absolute;top:0;right:0}
 
 /* Its four hosts are display:contents, so every button is an item of this one flex line. */
@@ -1097,7 +1117,6 @@ body.light .tbl-link{color:var(--gr)}
   animation:tblPulse 1.1s ease-in-out infinite}
 .tbl-dot.tbl-error{background:var(--re)}
 @keyframes tblPulse{0%,100%{opacity:1}50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.tbl-dot{animation:none!important}}
 .tbl-state{font-family:Cinzel,serif;font-size:.8rem;letter-spacing:.05em;
   color:var(--tx)}
 .tbl-code{font-family:Cinzel,serif;font-size:1.15rem;letter-spacing:.26em;
@@ -1545,7 +1564,409 @@ body.light .ed2-btn.tbl-tool.tbl-purple{color:var(--spect-ink);background:rgba(1
 .td-table.td-up{z-index:87}
 .td-zoom-back .td-zoom-face{position:relative}
 .td-zoom-face > .cbk{transform:scale(.453333)}
+/* a sleeve's Alt zoom is drawn live, its own edge and tilt inside the box (cat_sleeves.js, session 101) */
+.td-zoom-face > .cbk.cbk-sleeve{overflow:visible;border-radius:0;background:none}
+/* The 3D table (cat_stage3d.js): a card with its slab draws no ground, edge or shadow of its own and hides its face (the
+   slab under it is the card), sits over the stage's layer so what is on it (counters, marks, buttons) stays over the
+   slab, and takes every click and drag as before. The board's own rules for a card's place and order still win. */
+#tdBoard .td-card[data-face]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+#tdBoard .td-card[data-face] > .td-face,#tdBoard .td-card[data-face] > .td-back{opacity:0}
+:where(#tdBoard .td-card[data-face]){position:relative;z-index:1}
+/* ---- ConJure's 3D table on the main board (cat_table3d.js, session 101): the table fills the board's room; the board's
+   own halves stay in the page unseen (their functions read them), the play panel in a column at the table's left. ---- */
+#tdBoard.td-3d{position:relative;height:var(--td3d-h,calc(100vh - 140px));min-height:560px;overflow:hidden;--td3d-strip:40px}
+#tdBoard.td-3d > :is(.td-half,.td-midline,.mf-slabstage-layer,.td-side){position:absolute;inset:0;grid-area:auto;
+  visibility:hidden;pointer-events:none;overflow:hidden}
+/* a third and fourth player's half, in its side column (tdSideLayout turns it): unturned, as its cards ride the table */
+#tdBoard.td-3d > .td-side > .td-half{inset:0;transform:none!important}
+/* the arrows and block lines over the table: drawn from where its cards are (their page cards ride on them) */
+#tdBoard.td-3d > .td-arrows{z-index:4;pointer-events:none}
+/* grid-area auto: an absolute grid child placed in an area takes the area as its box */
+/* the play panel: your column at your mat's left (the author), laid on the table there, tilting and receding with it
+   (cat_table3d.js t3dColPlace): your life's hexagon, its adjusters under it (+1 +10, then -1 -10) and its set field,
+   your name and your hand, then Shuffle and Undo, and +1, -1 and Copy */
+#tdBoard.td-3d .td-half-mine > .td-play{visibility:visible;pointer-events:auto;position:fixed;grid-area:auto;
+  left:0;top:0;right:auto;bottom:auto;width:134px;height:auto;overflow:visible;z-index:3;padding:8px;box-sizing:border-box;
+  display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;transform-origin:0 0;
+  border:1px solid #ffffff1a;border-radius:12px;background:#0b0b0fb3}
+#tdBoard.td-3d .td-play .td-play-ctrs{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+#tdBoard.td-3d .td-play .td-ctr-row{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;min-width:0}
+#tdBoard.td-3d .td-play .td-ctr{align-self:stretch;min-width:0;padding:0;border:0;background:none;box-shadow:none}
+/* the board's own turn tracker stays in the page, unseen: the table's rail stands for it (cat_table3d.js t3dRail) */
+#tdBoard.td-3d .td-play .td-turn-host{display:none}
+/* your life: the hexagon, as the board has always drawn it, its adjusters in two rows under it, then the set field */
+#tdBoard.td-3d .td-play .td-ctr.td-ctr-stat{order:0;flex-direction:column;align-items:center;gap:6px}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-valbox{order:-1}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;margin:0}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns > :nth-child(2){order:1}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns > :nth-child(1){order:2}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns > :nth-child(3){order:3}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns > :nth-child(4){order:4}
+/* the hexagon glows green as your life rises and red as it falls, as ConJure's life does (cat_table3d.js t3dLifeCue);
+   another player's in their column the same */
+#tdBoard.td-3d :is(.td-play .td-ctr-valbox,.td-t3d-col-life) .td-ctr-orbbox{transition:filter .25s,transform .25s}
+#tdBoard.td-3d :is(.td-play .td-ctr-valbox,.td-t3d-col-life).is-up .td-ctr-orbbox{transform:scale(1.06);
+  filter:drop-shadow(0 0 8px #b4ffc8f2) drop-shadow(0 0 18px #78ffa099)}
+#tdBoard.td-3d :is(.td-play .td-ctr-valbox,.td-t3d-col-life).is-down .td-ctr-orbbox{transform:scale(1.06);
+  filter:drop-shadow(0 0 8px #ff5470f2) drop-shadow(0 0 18px #ff284699)}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-b{height:26px;min-height:26px;min-width:0;width:100%;padding:0 4px;margin:0;
+  border-radius:999px;border-color:#ffffff1a;background:#ffffff0a;color:#e9edf5;font-size:.74rem}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-b.up:hover{border-color:#78ffa099;color:#c8f6d5}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-b.dn:hover{border-color:#ff546099;color:#f8cccc}
+/* the set field lies over the hexagon, unseen: the hexagon shows what is typed in its own look (cat_table3d.js t3dLifeIn) */
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-set.td-t3d-lifein{position:absolute;top:0;left:50%;width:86px;height:86px;min-height:0;
+  margin:0 0 0 -43px;padding:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:transparent;
+  text-align:center;cursor:text;outline:none;z-index:1}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-set.td-t3d-lifein::placeholder{color:transparent}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-set.td-t3d-lifein::selection{background:transparent;color:transparent}
+#tdBoard.td-3d .td-play .td-ctr-stat.td-t3d-typing .td-ctr-orbbox{filter:drop-shadow(0 0 7px #f5ecd0b3)}
+/* your name, your hand's size at its right (cat_table3d.js t3dCols), over your life */
+#tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-mine{order:-1;display:flex;flex-direction:column;align-items:stretch;min-width:0}
+/* Shuffle and Undo, side by side */
+#tdBoard.td-3d .td-play .td-ctr-row > .td-play-bar{order:2;align-self:stretch}
+#tdBoard.td-3d .td-play-bar .td-barcol{display:flex;flex-direction:row;gap:5px}
+#tdBoard.td-3d .td-play-bar .td-barcol .dv-pbtn{flex:1 1 0;min-width:0;min-height:28px;height:28px;padding:0 3px;gap:3px;font-size:.68rem}
+/* +1, Copy and -1 in a row, Copy in the middle as wide as it needs (the author); under them Keyword, Special and Color, over the hand's
+   dropdown; the Dice Tray is in the top row (cat_table3d.js t3dPlaceMk) */
+#tdBoard.td-3d .td-play .td-ctr-row > .td-ctr-make{order:3}
+#tdBoard.td-3d .td-play .td-ctr.td-ctr-make{flex-direction:column;align-items:stretch;gap:5px}
+#tdBoard.td-3d .td-play .td-ctr-make .td-mkrow:not(.td-mkrow-drops){display:grid;grid-template-columns:1fr auto 1fr;gap:5px;width:auto}
+#tdBoard.td-3d .td-play .td-ctr-make .td-mkrow:not(.td-mkrow-drops) .td-mkbtn{min-height:28px;height:28px;width:100%;padding:0 6px}
+#tdBoard.td-3d .td-play .td-ctr-make .td-mkrow .td-mk-plus{order:1}
+#tdBoard.td-3d .td-play .td-ctr-make .td-mkrow .td-mk-copy{order:2;padding:0 7px}
+#tdBoard.td-3d .td-play .td-ctr-make .td-mkrow .td-mk-minus{order:3}
+#tdBoard.td-3d .td-play .td-ctr-make .td-mkrow-drops{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+#tdBoard.td-3d .td-play .td-mkrow-drops .td-mkbtn.td-dropb{width:100%;height:28px;padding:0 6px;font-size:.72rem;white-space:nowrap}
+/* your hand's three ways, a dropdown at the column's bottom (cat_table3d.js t3dHandSelEl): Default, Always show, Always hide */
+#tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-handsel{order:4;display:flex;align-items:center;gap:6px}
+#tdBoard.td-3d .td-t3d-handsel .td-t3d-hs-lab{font-family:Cinzel,serif;font-weight:700;font-size:.7rem;letter-spacing:.06em;color:#e2d0a4}
+#tdBoard.td-3d .td-t3d-handsel select{flex:1 1 auto;min-width:0;height:26px;padding:0 6px;border:1px solid #ffffff1a;border-radius:999px;
+  background:#ffffff0a;color:#e9edf5;font-family:var(--btn-font);font-size:.7rem;cursor:pointer}
+#tdBoard.td-3d .td-t3d-handsel select option{background:#0b0b0f;color:#e9edf5}
+#tdBoard.td-3d .td-t3d-handsel select:focus-visible{outline:2px solid #fff;outline-offset:1px}
+/* a seat's name and hand, in its column: its colour's disc, its name, the cards in its hand */
+#tdBoard.td-3d .td-t3d-who{display:flex;align-items:center;gap:6px;min-width:0}
+#tdBoard.td-3d .td-t3d-av{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--av);
+  color:#12100a;font:800 12px/1 Cinzel,serif;box-shadow:0 0 0 1px #ffffff40}
+#tdBoard.td-3d .td-t3d-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 13px/1.2 Cinzel,serif;color:#f5ecd0}
+#tdBoard.td-3d .td-t3d-hand{flex:none;margin-left:auto;padding:4px 8px;border:1px solid #ffffff1a;border-radius:999px;background:#ffffff0a;
+  font:700 12px/1 Cinzel,serif;color:#cfdbf5;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* another player's column, laid on their mat at the left of their Essence area (the author; cat_table3d.js t3dCols,
+   t3dColPlace): their name and hand, their life's hexagon under them */
+#tdBoard.td-3d > .td-t3d-col{position:fixed;left:0;top:0;z-index:3;width:134px;box-sizing:border-box;padding:8px;
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;transform-origin:0 0;pointer-events:auto;
+  border:1px solid #ffffff1a;border-radius:12px;background:#0b0b0fb3}
+#tdBoard.td-3d > .td-t3d-col .td-t3d-col-life{display:flex;justify-content:center}
+#tdBoard.td-3d > .td-t3d-col .td-ctr-orbbox{transition:filter .25s,transform .25s}
+/* the Dice Tray in the top row, left of Record Log (cat_table3d.js t3dPlaceMk), as it looks on the panel */
+.td-t3d-mk .td-mkrow-drops{display:flex;flex-direction:row;align-items:center;gap:6px;flex:0 0 auto}
+.td-t3d-mk .td-mkrow-drops .td-mkbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;
+  padding:0 9px;font-size:.72rem;letter-spacing:.03em;white-space:nowrap;text-align:center}
+/* the turn: ConJure's phase rail (its .phaserail, .turnbar, .phasestep and .phasenext, in its own colours), centred
+   along the table's top, over it (cat_table3d.js t3dRail) */
+#tdBoard.td-3d > .td-t3d-rail{position:absolute;top:0;left:0;right:0;height:var(--td3d-strip);box-sizing:border-box;z-index:4;
+  display:flex;align-items:center;justify-content:safe center;gap:4px;
+  padding:0 9px;border-bottom:1px solid #ffffff1a;background:#0b0b0fa8;-webkit-backdrop-filter:blur(30px) saturate(1.4);
+  backdrop-filter:blur(30px) saturate(1.4);overflow:hidden}
+#tdBoard.td-3d > .td-t3d-rail:empty{display:none}
+.td-t3d-rail .td-t3d-turn{flex:none;display:flex;align-items:center;gap:8px;margin-right:6px}
+.td-t3d-rail .td-t3d-turn-n{font-family:Cinzel,serif;letter-spacing:.6px;color:#e2d0a4;background:#ffffff0a;border:1px solid #ffffff1a;
+  white-space:nowrap;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:800}
+.td-t3d-rail .td-t3d-turn-who{font-family:Cinzel,serif;color:#8891a4;white-space:nowrap;font-size:11px;font-weight:700}
+.td-t3d-rail .td-t3d-turn-who.mine{color:#f5ecd0}
+.td-t3d-rail .td-turn-wait{font-family:Cinzel,serif;font-size:10px;color:#8891a4;white-space:nowrap}
+.td-t3d-rail .td-t3d-steps{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:4px;overflow:auto hidden;scrollbar-width:none}
+.td-t3d-rail .td-t3d-steps::-webkit-scrollbar{width:0;height:0}
+.td-t3d-rail .td-t3d-step{flex:none;font-family:Cinzel,serif;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:#5a6172;margin:0 2px 0 10px}
+.td-t3d-rail .td-t3d-step:first-child{margin-left:0}
+.td-t3d-rail .td-t3d-ph{all:unset;box-sizing:border-box;flex:none;border-radius:20px;font:800 10.5px/1 Cinzel,serif;letter-spacing:.6px;
+  color:#5a6172;white-space:nowrap;cursor:pointer;transition:.18s cubic-bezier(.2,.8,.2,1);padding:5px 8px}
+.td-t3d-rail .td-t3d-ph:hover{color:#f5ecd0;background:color-mix(in srgb,#f5ecd0 14%,transparent)}
+.td-t3d-rail .td-t3d-ph.past{color:#8891a4}
+.td-t3d-rail .td-t3d-ph.now,.td-t3d-rail .td-t3d-ph.now:hover{background:linear-gradient(180deg,#f5ecd0,#e2d0a4);color:#12100a;
+  box-shadow:0 0 0 1px color-mix(in srgb,#e2d0a4 45%,transparent),0 0 14px color-mix(in srgb,#e2d0a4 35%,transparent)}
+.td-t3d-rail .td-t3d-ph.auto::after{content:'';display:inline-block;width:4px;height:4px;margin-left:5px;border-radius:50%;
+  background:currentColor;opacity:.6;vertical-align:middle}
+.td-t3d-rail .td-t3d-ph.ro{cursor:default}
+.td-t3d-rail .td-t3d-ph:focus-visible,.td-t3d-rail .td-t3d-next:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.td-t3d-rail .td-t3d-next{all:unset;box-sizing:border-box;flex:none;display:grid;place-items:center;width:26px;height:26px;margin-left:6px;
+  border:1px solid #ffffff1a;border-radius:9px;background:#0b0b0fa8;color:#8891a4;font-size:13px;cursor:pointer;transition:.16s}
+.td-t3d-rail .td-t3d-next:hover{color:#e9edf5}
+.td-t3d-rail .td-t3d-passed{flex:none;margin-left:6px;font-family:Cinzel,serif;font-size:10px;font-weight:700;color:#8891a4}
+.td-t3d-autos{position:fixed;z-index:9500;min-width:230px;padding:8px 12px 10px;border:1px solid #ffffff1a;border-radius:12px;
+  background:#0b0b0fd9;-webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);
+  box-shadow:0 22px 60px #000000bf;color:#e9edf5;font-size:12px}
+.td-t3d-autos .td-t3d-au-step{margin:6px 0 3px;font-family:Cinzel,serif;font-size:10.5px;font-weight:800;letter-spacing:.6px;color:#8891a4}
+.td-t3d-autos .td-t3d-au{display:flex;align-items:center;gap:8px;padding:2px 0}
+.td-t3d-autos .td-t3d-au button{all:unset;box-sizing:border-box;min-width:34px;padding:2px 8px;border:1px solid #ffffff1a;border-radius:999px;
+  font:700 10px/1.4 Cinzel,serif;text-align:center;color:#8891a4;cursor:pointer}
+.td-t3d-autos .td-t3d-au button.on{background:linear-gradient(180deg,#f5ecd0,#e2d0a4);color:#12100a}
+.td-t3d-autos .td-t3d-au button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+/* every zone stays unseen, whatever else would show it (an empty pile's dashed place) */
+#tdBoard.td-3d .td-half .td-zone, #tdBoard.td-3d .td-half .td-zone *{visibility:hidden!important}
+/* every Field, Essence and Suspended card rides on its 3D card (cat_table3d.js t3dRiders): laid over the table by its
+   transform, its face and ground unseen, only what sits on it shown and pressed: its counters, the Resolve button, the
+   Face Down and Revealed marks, the board's effects (the declaration's symbol and stat, the attack's keyword looks, an
+   Essence's gem, the play bursts). ConJure draws the declared card's glow, so the board's is not shown. */
+#tdBoard.td-3d .td-half .td-zone .td-card.td-t3d-ride{position:fixed!important;left:0!important;top:0!important;margin:0!important;
+  overflow:visible!important;
+  transform-origin:0 0!important;z-index:5!important;pointer-events:none!important;background:transparent!important;
+  border-color:transparent!important;box-shadow:none!important;transition:none!important;animation:none!important}
+#tdBoard.td-3d .td-half .td-zone .td-card.td-t3d-ride :is(.td-cardtok,.td-resolve,.td-pfx-u,.td-pfx-o,.td-fx-icon,.td-fx-stat,
+  .td-fx-fangs,.td-fx-banner,.td-fx-shadow,.td-fx-vw,.td-fx-gem,.td-downmark,.td-shownmark),
+#tdBoard.td-3d .td-half .td-zone .td-card.td-t3d-ride :is(.td-cardtok,.td-resolve,.td-pfx-u,.td-pfx-o,.td-fx-icon,.td-fx-stat,
+  .td-fx-fangs,.td-fx-banner,.td-fx-shadow,.td-fx-vw,.td-fx-gem,.td-downmark,.td-shownmark) *{visibility:visible!important}
+#tdBoard.td-3d .td-half .td-zone .td-card.td-t3d-ride :is(.td-cardtok .td-token,.td-resolve){pointer-events:auto!important}
+/* an Action or Spell's place beside it (cat_playfx.js .td-pfx-rest) rides the same 3D card: its Resolve button, its
+   circle and ground */
+#tdBoard.td-3d .td-half .td-zone .td-pfx-rest.td-t3d-ride{position:fixed!important;left:0!important;top:0!important;margin:0!important;
+  transform-origin:0 0!important;z-index:5!important;transition:none!important}
+#tdBoard.td-3d .td-half .td-zone .td-pfx-rest.td-t3d-ride :is(.td-resolve,.td-fx-circle,.td-pfx-gb,.td-pfx-gf),
+#tdBoard.td-3d .td-half .td-zone .td-pfx-rest.td-t3d-ride :is(.td-resolve,.td-fx-circle,.td-pfx-gb,.td-pfx-gf) *{visibility:visible!important}
+#tdBoard.td-3d .td-half .td-zone .td-pfx-rest.td-t3d-ride .td-resolve{pointer-events:auto!important}
+/* the ghost of a card leaving, in the card's perspective (cat_table3d.js t3dGhostHolder) */
+.td-t3d-ghosthold{position:fixed;left:0;top:0;transform-origin:0 0;z-index:67;pointer-events:none}
+/* the Field's and the Essence's own buttons (Unlock, Lock) and the Essence tally, laid on the lane's name row on the
+   table (cat_table3d.js t3dBars), in a row, the board's own look */
+#tdBoard.td-3d .td-half-mine .td-zone > :is(.td-zacts,.td-esstally).td-t3d-lay{position:fixed!important;left:0!important;top:0!important;
+  right:auto!important;bottom:auto!important;margin:0!important;transform-origin:0 0;z-index:3;display:flex!important;
+  flex-direction:row!important;align-items:center;gap:4px;width:max-content;height:auto;padding:0;border:0;overflow:visible;
+  pointer-events:auto!important}
+#tdBoard.td-3d .td-half-mine .td-zone > :is(.td-zacts,.td-esstally).td-t3d-lay,
+#tdBoard.td-3d .td-half-mine .td-zone > :is(.td-zacts,.td-esstally).td-t3d-lay *{visibility:visible!important}
+#tdBoard.td-3d .td-half-mine .td-zone > .td-esstally.td-t3d-lay .td-esstally-b{flex-direction:row;gap:3px}
+/* a card pointed at (Point at this, tdFlashCard) flashes round its 3D card */
+#tdBoard.td-3d .td-half .td-zone .td-card.td-t3d-ride.td-flash::after{content:'';position:absolute;inset:0;border-radius:5%;
+  visibility:visible!important;pointer-events:none;animation:tdFlash 1.4s ease-out}
+/* a loose counter lies on its seat's mat (cat_table3d.js t3dMats), laid there by its transform, and is pressed there */
+#tdBoard.td-3d .td-half > .td-tokens > .td-token.td-t3d-mat{position:fixed!important;left:0!important;top:0!important;
+  margin:0!important;transform-origin:0 0!important;visibility:visible!important;z-index:5;transition:none!important}
+/* Counters on the 3D table in ConJure's look (its counter pill, BjDOMHQZ2.js gQ.counter): dark glass, a thin pale rim,
+   pale ink, fully round, in the site's own font. A +1 and a -1 keep their green and red in the rim and the ink, an
+   Emblem its violet, a Color counter its colour. A Keyword or Special counter keeps the board's own look, its pill (the
+   author). */
+#tdBoard.td-3d .td-token:not(.td-token-kw){background:rgba(9,9,13,.86);border:1.5px solid rgba(207,219,245,.5);color:#cfdbf5;border-radius:999px;
+  box-shadow:0 3px 10px rgba(0,0,0,.6);text-shadow:none}
+#tdBoard.td-3d .td-token-plus{border-color:rgba(150,232,172,.78);color:#c8f6d5}
+#tdBoard.td-3d .td-token-minus{border-color:rgba(240,156,156,.78);color:#f8cccc}
+#tdBoard.td-3d .td-token-emblem{border-color:rgba(190,178,244,.78);color:#ddd7ff}
+#tdBoard.td-3d .td-token-color{background:rgba(9,9,13,.86);border-color:var(--tok-fill,#888);color:var(--tok-fill,#ccc)}
+#tdBoard.td-3d .td-cardtok .td-token:not(.td-token-kw){border-width:1px;padding:.2em .62em;border-radius:999px}
+/* ---- Rebirth on ConJure's 3D table (cat_table3d_rb.js) ----
+   The map's bar along the top, under the turn rail; the table under both. */
+#tdBoard.td-3d.td-t3d-rb{--td3d-strip:calc(40px + var(--t3d-gbarh,38px) + var(--t3d-othersh,0px))}
+#tdBoard.td-3d.td-t3d-rb > .td-t3d-rail{height:40px}
+/* The rail in the middle of the map's bar's row (cat_table3d_rb.js t3dRbBarSplit): the bar in three, the same room either
+   side of the room kept for the rail, each side's buttons going on to a second line where they are more than its room;
+   the rail laid over its room, its own width, the bar's ground under it. */
+#tdBoard.td-3d .td-zone > .td-gbar.td-t3d-gbar.td-t3d-gsplit{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  column-gap:12px;align-items:center}
+#tdBoard.td-3d .td-gbar.td-t3d-gsplit > :is(.td-t3d-gl,.td-t3d-gr){display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+#tdBoard.td-3d .td-gbar.td-t3d-gsplit > .td-t3d-gmid{width:var(--t3d-railw,0px);height:30px}
+#tdBoard.td-3d.td-t3d-rb.td-t3d-railin{--td3d-strip:calc(var(--t3d-gbarh,38px) + var(--t3d-othersh,0px))}
+#tdBoard.td-3d.td-t3d-rb.td-t3d-railin > .td-t3d-rail{right:auto;width:max-content;z-index:7;padding:0;border:0;background:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+#tdBoard.td-3d .td-zone > .td-gbar.td-t3d-gbar{position:fixed!important;z-index:6;margin:0;box-sizing:border-box;
+  visibility:visible!important;pointer-events:auto!important;border-radius:10px;border:1px solid var(--bd);background:var(--pan)}
+#tdBoard.td-3d .td-zone > .td-gbar.td-t3d-gbar *{visibility:visible!important}
+/* The map, laid on the Field's place on the table by its transform (t3dRbMapFrame), at the size it is drawn at there: its
+   own canvas is the picture under the 3D cards; its tokens, its ruler and cursors (.td-gover) and every card's page card
+   lie over the table, the card's face unseen, only what sits on it shown and pressed. */
+#tdBoard.td-3d .td-zone[data-zone=field] > .td-gview.td-t3d-map{position:fixed!important;left:0!important;top:0!important;
+  right:auto!important;bottom:auto!important;width:var(--t3d-mapw,800px)!important;height:var(--t3d-maph,300px)!important;
+  margin:0!important;transform-origin:0 0!important;z-index:4!important;visibility:visible!important;pointer-events:auto!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;transition:none!important}
+#tdBoard.td-3d .td-gview.td-t3d-map > .td-gcan{visibility:hidden!important}
+#tdBoard.td-3d .td-gview.td-t3d-map > :is(.td-gpan,.td-gover){visibility:visible!important}
+#tdBoard.td-3d .td-gview.td-t3d-map > .td-gpan{background:transparent!important}
+#tdBoard.td-3d .td-gview.td-t3d-map :is(.td-gbox,.td-gbox *){visibility:visible!important}
+#tdBoard.td-3d .td-gview.td-t3d-map .td-card[data-uid]{visibility:visible!important;pointer-events:auto!important;
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;outline:0!important;
+  transition:none!important;animation:none!important}
+/* the page card's face is the table's to draw: hidden (on your own the board's half hides it; at a table the shared
+   Field is outside the halves), its decorations shown again below */
+#tdBoard.td-3d .td-gview.td-t3d-map .td-card[data-uid] *{visibility:hidden!important}
+#tdBoard.td-3d .td-gview.td-t3d-map .td-card[data-uid].td-glink{box-shadow:0 0 0 3px var(--gl,var(--go)),0 0 18px var(--gl,var(--go))!important}
+#tdBoard.td-3d .td-gview.td-t3d-map .td-card[data-uid] :is(.td-cardtok,.td-resolve,.td-pfx-u,.td-pfx-o,.td-fx-icon,.td-fx-stat,
+  .td-fx-fangs,.td-fx-banner,.td-fx-shadow,.td-fx-vw,.td-fx-gem,.td-downmark,.td-shownmark,.td-glab),
+#tdBoard.td-3d .td-gview.td-t3d-map .td-card[data-uid] :is(.td-cardtok,.td-resolve,.td-pfx-u,.td-pfx-o,.td-fx-icon,.td-fx-stat,
+  .td-fx-fangs,.td-fx-banner,.td-fx-shadow,.td-fx-vw,.td-fx-gem,.td-downmark,.td-shownmark,.td-glab) *{visibility:visible!important}
+#tdBoard.td-3d .td-gview.td-t3d-map .td-pfx-rest :is(.td-resolve,.td-fx-circle,.td-pfx-gb,.td-pfx-gf),
+#tdBoard.td-3d .td-gview.td-t3d-map .td-pfx-rest :is(.td-resolve,.td-fx-circle,.td-pfx-gb,.td-pfx-gf) *{visibility:visible!important}
+#tdBoard.td-3d .td-gview.td-t3d-map :is(.td-resolve,.td-cardtok .td-token){pointer-events:auto!important}
+/* A Rebirth table (cat_rbtable.js .rb-table): the board's own table unseen, its pieces laid on the 3D table or along its
+   top as on your own: the map's bar and the map, your column; the others' Hands and Essence, the board's own, in a strip
+   along the top under the bar (cat_table3d_rb.js t3dRbOthers), each card a little smaller */
+#tdBoard.td-3d > .rb-table{position:absolute;inset:0;display:block;padding:0;margin:0;visibility:hidden;pointer-events:none;
+  overflow:hidden}
+#tdBoard.td-3d > .rb-table > .td-half-mine{display:block;position:absolute;inset:0;visibility:hidden;pointer-events:none;overflow:hidden}
+#tdBoard.td-3d > .rb-table > .rb-field{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;justify-self:auto}
+#tdBoard.td-3d > .rb-table > .rb-field > :is(.td-zacts,.td-esstally).td-t3d-lay{position:fixed!important;left:0!important;top:0!important;
+  right:auto!important;bottom:auto!important;margin:0!important;transform-origin:0 0;z-index:3;display:flex!important;
+  flex-direction:row!important;align-items:center;gap:4px;width:max-content;height:auto;padding:0;border:0;overflow:visible;
+  pointer-events:auto!important;visibility:visible!important}
+#tdBoard.td-3d > .rb-table > .rb-field > .td-zacts.td-t3d-lay *{visibility:visible!important}
+/* Rebirth's map is the whole table (cat_table3d_rb.js t3dRbGeom): the lanes' buttons float over its page */
+#tdBoard.td-3d.td-t3d-rb :is(.td-zone,.rb-field) > :is(.td-zacts,.td-esstally).td-t3d-lay{z-index:5}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others{position:fixed;z-index:6;display:grid;box-sizing:border-box;margin:0;
+  padding:6px 8px;border:1px solid var(--bd);border-radius:10px;background:var(--pan);--td-cw:64px;
+  visibility:visible;pointer-events:auto;overflow:hidden}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others{visibility:visible!important}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others *{visibility:inherit!important}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others .td-half{position:static;inset:auto;overflow:visible}
+/* the others' Hands in one row (the author; cat_table3d_rb.js t3dRbOthersDress): Show / Hide and whose Hand at its left,
+   each player's Hand sharing the rest (or one player's the whole row), their Essence only the small gems by their name */
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others{display:flex;flex-direction:row;align-items:stretch;gap:10px}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others > .rb-other{flex:1 1 0;min-width:0;grid-template-columns:auto auto minmax(0,1fr);
+  grid-template-areas:"who gems hand";gap:0 6px}
+/* the name turned to read upward, as the Hand's own label (.td-zname), at the left of the gems; the gems in columns five tall */
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others > .rb-other > .rb-oname{writing-mode:vertical-rl;transform:rotate(180deg);
+  align-self:center;max-height:100%;padding:4px 0}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others > .rb-other > .td-t3d-ogems{grid-area:gems;align-self:center;display:grid;
+  grid-auto-flow:column;grid-template-rows:repeat(5,auto);gap:3px}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others > .rb-other > :is(.td-handarea,.td-zone[data-zone='hand']){grid-area:hand}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others > .rb-other > .td-zone[data-zone='essarea'],
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others > .rb-other.td-t3d-oout,
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others.td-t3d-ohid > .rb-other{display:none}
+#tdBoard.td-3d > .rb-table > .rb-others.td-t3d-others > .td-t3d-obar{flex:none;display:flex;flex-direction:column;justify-content:center;
+  gap:6px;min-width:84px}
+#tdBoard.td-3d.td-t3d-rb .td-t3d-obar :is(.td-t3d-obtn,.td-t3d-osel){height:26px;padding:0 10px;margin:0;border:1px solid #ffffff1a;
+  border-radius:999px;background:#ffffff0a;color:var(--tx);font-family:var(--btn-font,inherit);font-size:.74rem;cursor:pointer}
+#tdBoard.td-3d.td-t3d-rb .td-t3d-obar :is(.td-t3d-obtn,.td-t3d-osel):hover{filter:brightness(1.3)}
+#tdBoard.td-3d.td-t3d-rb .td-t3d-obar :is(.td-t3d-obtn,.td-t3d-osel):focus-visible{outline:2px solid var(--tx);outline-offset:1px}
+#tdBoard.td-3d.td-t3d-rb .td-t3d-osel option{background:#0b0b0f;color:#e9edf5}
+#tdBoard.td-3d .rb-other > .td-t3d-ogems > .td-t3d-ogem{display:block;width:12px;aspect-ratio:30/35;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--g1) 55%,#fff) 0%,var(--g1) 45%,var(--g2) 55%,color-mix(in srgb,var(--g2) 60%,#000) 100%)}
+#tdBoard.td-3d .rb-other > .td-t3d-ogems > .td-t3d-ogem.is-locked{filter:grayscale(1) brightness(.62) contrast(.9)}
+/* the shared Field's cards each wear their owner's ring (cat_rbtable.js .rb-flayer), round the 3D card */
+#tdBoard.td-3d .td-gview.td-t3d-map .rb-flayer .td-card[data-uid]{box-shadow:0 0 0 2px var(--rb-ink,var(--go))!important}
+#tdBoard.td-3d .td-gview.td-t3d-map :is(.td-tokens,.td-tokens *){visibility:visible!important}
+#tdBoard.td-3d .td-gview.td-t3d-map .td-tokens .td-token{pointer-events:auto!important}
+/* your Hand's Shown / Hidden in your column, under its dropdown (t3dShowEl), in a row */
+#tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-zshow{order:5;display:flex}
+#tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-zshow .td-zshow{flex:1 1 auto;flex-direction:row;justify-content:center;gap:6px;
+  height:28px;padding:0 8px;margin:0;border-radius:999px;border:1px solid #ffffff1a}
+#tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-zshow .td-zshow-t{writing-mode:horizontal-tb;transform:none;font-size:.68rem;display:inline}
+/* at a table, the eyes of your hidden parts in your column under it (t3dEyesEl), and of another player's in theirs: each
+   the board's own eye button (.td-zeye) with the part's name, in a row */
+#tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-eyebox{order:6;display:flex}
+#tdBoard.td-3d :is(.td-play .td-ctr-row > .td-t3d-eyebox,.td-t3d-col) .td-t3d-eyes{flex:1 1 auto;display:flex;flex-wrap:wrap;
+  justify-content:center;gap:4px 10px}
+#tdBoard.td-3d .td-t3d-eyes .td-t3d-eye{display:inline-flex;align-items:center;gap:2px;font-size:.68rem;color:var(--tx)}
+/* Rebirth's three stats in your column (wider: cat_table3d.js T3D_COL_U_RB), one over another, each its adjusters and its
+   orb side by side as on its flat panel, the orb typed in (cat_table3d_rb.js t3dStatIn) */
+body.rebirth #tdBoard.td-3d .td-half-mine > .td-play{width:172px}
+/* the column and the Essence, Armament and piles below the map are one box in the shape of an L (the author), drawn on
+   the table under them (cat_table3d_rb.js t3dRbPanels): the column's own box unseen */
+body.rebirth #tdBoard.td-3d.td-t3d-rb .td-half-mine > .td-play{background:transparent;border-color:transparent}
+body.rebirth #tdBoard.td-3d .td-half-mine .td-play .td-ctr-row{display:flex!important;flex-direction:column;gap:8px}
+body.rebirth #tdBoard.td-3d .td-half-mine .td-play .td-ctr-row > *{grid-area:auto!important;margin-top:0}
+body.rebirth #tdBoard.td-3d .td-half-mine .td-play .td-ctr.td-ctr-stat{zoom:1!important;flex-direction:row;align-items:center;gap:8px}
+body.rebirth #tdBoard.td-3d .td-half-mine .td-play .td-ctr-stat .td-ctr-valbox{order:2;flex:none;zoom:.72}
+body.rebirth #tdBoard.td-3d .td-half-mine .td-play .td-ctr-stat .td-ctr-btns{order:1;flex:1 1 auto;width:auto}
+/* ATK's +1 over -1, the row's whole width; HP's and MP's three over three, in the order they are drawn (tdAdjFor) */
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns:is(.td-adj-2,.td-adj-6) > *{order:0}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns.td-adj-2{grid-template-columns:1fr}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns.td-adj-6{grid-template-columns:repeat(3,1fr)}
+#tdBoard.td-3d .td-play .td-ctr-stat .td-ctr-btns.td-adj-6 .td-ctr-b{padding:0 1px}
+body.rebirth #tdBoard.td-3d .td-half-mine .td-play .td-ctr-stat .td-ctr-set.td-t3d-lifein{left:auto;right:0;top:50%;width:62px;
+  height:62px;margin:-31px 0 0 0}
+/* a +1, a -1 and a Color counter are Glass dice on the 3D table (cat_table3d.js t3dGems, cat_ctrdice3d.js): the counter
+   stays where it is, unseen, laid over its die's top, and is pressed, dragged and opened as ever, its die drawn where it
+   is; nearly square, as the die is, so its corners take a press too */
+#tdBoard.td-3d .td-token.td-t3d-gem{opacity:0!important;box-shadow:none!important;border-radius:14%!important}
+/* A Keyword or Special counter stands up from the table, as the dice do (the author): its own face, colours and
+   highlight gradient, under a gloss lit from the top left (brightest at the top, shaded at the foot, a glint), its rim
+   catching the same light, a side of its Outline colour darkened under it (cat_table3d.js t3dPills gives the wrapper
+   --k3-o), and its shadow on the table. The letters are cut into it. */
+#tdBoard.td-3d .td-token-kw{filter:none}
+#tdBoard.td-3d .td-token-kw .kw-shadow{--k3-side:color-mix(in srgb,var(--k3-o,#3a3f4c) 52%,#000);
+  filter:drop-shadow(0 1px 0 var(--k3-side)) drop-shadow(0 1px 0 var(--k3-side)) drop-shadow(0 1.5px 0 color-mix(in srgb,var(--k3-side) 70%,#000))
+         drop-shadow(0 4px 3px rgb(0 0 0 / .55))}
+#tdBoard.td-3d .td-token-kw .kw-pill::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),inset 0 -1.5px 0 rgb(0 0 0 / .38);
+  background:radial-gradient(38% 80% at 20% 16%,rgb(255 255 255 / .55),rgb(255 255 255 / 0) 62%),
+    linear-gradient(180deg,rgb(255 255 255 / .42) 0,rgb(255 255 255 / .14) 40%,rgb(255 255 255 / 0) 52%,rgb(0 0 0 / 0) 60%,rgb(0 0 0 / .32) 100%)}
+#tdBoard.td-3d .td-token-kw .kw-pill{
+  text-shadow:0 1px 0 var(--kw-o,#000),1px 0 0 var(--kw-o,#000),0 -1px 0 var(--kw-o,#000),-1px 0 0 var(--kw-o,#000),
+              1px 1px 0 var(--kw-o,#000),-1px 1px 0 var(--kw-o,#000),1px -1px 0 var(--kw-o,#000),-1px -1px 0 var(--kw-o,#000),
+              0 2px 1px rgb(0 0 0 / .5)}
+/* while the board is measured as it would be drawn flat (cat_table3d.js t3dFlatCw), nothing eases */
+#tdBoard.td-fitflat,#tdBoard.td-fitflat *,#tdBoard.td-fitflat *::before,#tdBoard.td-fitflat *::after{transition:none!important}
+#tdBoard.td-3d > .td-t3d{position:absolute;top:var(--td3d-strip);bottom:0;right:0;left:0;z-index:2}
+#tdBoard.td-3d > .td-t3d.td-t3d-dragging{cursor:grabbing}
+.td-t3d-ghost{position:fixed;z-index:9000;width:96px;height:134px;margin:-67px 0 0 -48px;border-radius:6px;pointer-events:none;
+  background:#141118 center/cover no-repeat;box-shadow:0 14px 34px rgba(0,0,0,.6);transform:rotate(-3deg)}
+/* ---- The table's areas in ConJure's look (session 101): its mats, lane labels, pile tiles and drop ring, in the site's
+   own colours and line widths (each zone keeps its 4px gold frame and its fill). The main version's board; Rebirth's
+   comes later. The rail is gone (--td-rail 0): a zone's name and count run across its top left, as ConJure's lanes do,
+   and the rail's buttons sit after them. */
+body:not(.rebirth) #tdBoard{--td-rail:0px}
+/* a half: ConJure's mat, rounded, its own gradient, yours ringed in gold */
+body:not(.rebirth) #tdBoard .td-half{border-radius:14px;border:1px solid color-mix(in srgb,var(--go) 16%,transparent);
+  background:linear-gradient(180deg,color-mix(in oklab,var(--pan) 60%,var(--bg)),var(--bg));
+  box-shadow:0 10px 40px var(--sh)}
+body:not(.rebirth) #tdBoard > .td-half-mine{border-color:color-mix(in srgb,var(--go) 50%,transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--go) 22%,transparent),0 0 30px color-mix(in srgb,var(--go) 12%,transparent),0 10px 40px var(--sh)}
+/* the name and count: ConJure's lane label over the zone's top left, in the site's heading (Cinzel 700, .08em, no capitals
+   forced: the author, session 78); a name too long for its zone is made smaller to fit (tdFitRail) */
+body:not(.rebirth) #tdBoard .td-zhdr{position:absolute;top:4px;left:8px;right:8px;width:auto;height:16px;flex-direction:row;
+  align-items:center;padding:0;border:0;gap:6px;z-index:7;pointer-events:none}
+body:not(.rebirth) #tdBoard .td-zhdr > *{pointer-events:auto}
+body:not(.rebirth) #tdBoard .td-zname{flex:0 1 auto;min-width:0;display:block;writing-mode:horizontal-tb;transform:none;contain:none;
+  order:0;font-size:.66rem;font-weight:700;letter-spacing:.08em;color:var(--td);
+  text-shadow:0 1px 3px var(--sh)}
+body:not(.rebirth) #tdBoard .td-zcount{order:1;font-size:.62rem;line-height:1.5;min-width:16px;padding:0 5px;border-radius:999px;
+  background:color-mix(in srgb,var(--go) 12%,var(--b2));color:var(--td)}
+body:not(.rebirth) #tdBoard .td-ztools{order:2;flex-direction:row;margin-left:auto}
+body:not(.rebirth) #tdBoard .td-zhdr :is(.td-zshow,.td-zcol){order:3;width:auto;flex-direction:row;align-items:center;gap:4px;
+  height:16px;padding:0 6px;margin:0;border-radius:999px}
+body:not(.rebirth) #tdBoard .td-zhdr :is(.td-zshow-t,.td-zcol-t){writing-mode:horizontal-tb;transform:none;font-size:.55rem}
+/* the cards start under the label; a Field's and Essence's places are kept as shares of the body, so it moves down whole */
+body:not(.rebirth) #tdBoard .td-zbody{padding-top:24px}
+body:not(.rebirth) #tdBoard .td-zone.td-free > .td-zbody{padding-top:8px;margin-top:20px}
+body:not(.rebirth) #tdBoard .td-zone[data-zone='essarea'] > .td-esstally{margin-top:22px}
+/* the Lock and Unlock pair keeps its corner, the near one, top left (the Essence area's past its tally: the author, session
+   76), on the line under the label */
+body:not(.rebirth) #tdBoard .td-zacts{top:23px}
+body:not(.rebirth) #tdBoard .td-zname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ConJure leaves an empty lane empty */
+body:not(.rebirth) #tdBoard .td-empty{visibility:hidden}
+/* a pile or stack: ConJure's tile, its name along the foot and its count over the card, brighter under the pointer */
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack) > .td-zhdr{display:contents}
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack) > .td-zbody{padding-top:8px}
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack) .td-zname{position:absolute;left:4px;right:4px;bottom:12px;z-index:7;
+  text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.62rem;pointer-events:none}
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack) .td-zcount{position:absolute;left:50%;top:50%;transform:translate(-50%,-60%);
+  z-index:7;background:none;padding:0;font-family:Cinzel,serif;font-size:clamp(12px,calc(var(--td-cw) * .26),28px);font-weight:700;
+  color:var(--tx);pointer-events:none;text-shadow:0 1px 4px var(--sh),0 0 8px var(--sh);opacity:.6;transition:opacity .18s}
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack):hover .td-zcount{opacity:1}
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack) .td-ztools{position:absolute;top:4px;right:6px;z-index:8}
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack) .td-zcol{position:absolute;top:4px;right:6px;z-index:8}
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack) .td-zcol-t{display:none}
+/* an empty pile: the card's place, dashed, as ConJure marks an empty slot */
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack) > .td-zbody > .td-empty{visibility:visible;font-size:0;padding:0;
+  width:var(--td-cw);height:var(--td-ch);border:1px dashed color-mix(in srgb,var(--go) 40%,transparent);border-radius:6px;opacity:.6}
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack):has(> .td-zbody > .td-empty) .td-zcount{color:var(--tm)}
+/* over a card the name and count are light on any theme, as ConJure's are, the card under them being dark */
+body:not(.rebirth) #tdBoard .td-zone:is(.td-pile,.td-stack):has(> .td-zbody > .td-card) :is(.td-zname,.td-zcount){color:#f0ead8;
+  text-shadow:0 1px 3px #000,0 0 7px #000000d9}
+/* a drop: ConJure's ring, dashed in gold with its glow, inside the frame */
+body:not(.rebirth) #tdBoard .td-zone.td-over{border-color:transparent}
+body:not(.rebirth) #tdBoard .td-zone.td-over::after{content:'';position:absolute;inset:3px;border-radius:7px;pointer-events:none;z-index:6;
+  border:2px dashed var(--g2);filter:drop-shadow(0 0 3px var(--go)) drop-shadow(0 0 9px color-mix(in srgb,var(--go) 40%,transparent))}
+/* ConJure's dice in a box (cat_dice3d.js cjDiceIn): its layer fills the box, which holds it, rather than the window */
+.cj-dice-layer.mf-dice-overlay{position:absolute;inset:0}
+.td-dice-box > .cj-dice-layer{position:absolute;inset:0;pointer-events:none;z-index:0}
+/* the tray's list of every die stays above ConJure's dice, which show only the first kind, at the box's foot, below
+   ConJure's own readout; its total is ConJure's (the same number), so the disc is put away while they are out */
+.td-dice-box > .td-dice-read{z-index:1}
+.td-dice-three .td-dice-read{top:auto;bottom:10px}
+.td-dice-three .td-dice-total{display:none}
+.cbk-sleeve > .cbk-sl-live{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 /* The row gives ground in stages to stay one line (tdTopRowFit). */
+.td-table.td-fitting *{transition:none!important}
 .td-table.td-tight{gap:5px;padding:6px 10px}
 .td-table.td-tight .ed2-btn.tbl-tool{padding:0 7px;gap:5px}
 .td-table.td-tight .tbl-code{font-size:.95rem;letter-spacing:.16em;padding:1px 3px 1px 8px}
@@ -1699,9 +2120,6 @@ body.light .ed2-btn.tbl-tool.tbl-purple{color:var(--spect-ink);background:rgba(1
   20%,60%{box-shadow:0 0 0 4px color-mix(in srgb,var(--g2) 90%,transparent),0 0 18px color-mix(in srgb,var(--g2) 60%,transparent)}
 }
 .td-flash{animation:tdFlash 1.4s ease-out;z-index:30}
-@media (prefers-reduced-motion:reduce){
-  .td-flash{animation:none;outline:3px solid var(--g2);outline-offset:2px}
-}
 
 .tbl-turn{font-family:Cinzel,serif;font-size:.76rem;letter-spacing:.06em;
   color:var(--tx);padding:2px 9px;border-radius:7px;
@@ -1804,13 +2222,6 @@ body.light .td-zone[data-zone='hand'].td-shown{--td-fill:#f2ecf7}
   45%    {box-shadow:0 0 13px 1px color-mix(in srgb,var(--blue-pale) 26%,transparent),
                      inset 0 0 24px color-mix(in srgb,var(--blue-pale) 15%,transparent)}
 }
-/* opacity is restated: the rings sit at 0 until their animation lifts them, so with no animation they would vanish. */
-@media (prefers-reduced-motion:reduce){
-  .td-zone[data-zone='hand'].td-shown,
-  .td-zone[data-zone='hand'].td-shown .td-zbody::before,
-  .td-zone[data-zone='hand'].td-shown .td-zbody::after{animation:none}
-  .td-zone[data-zone='hand'].td-shown .td-zbody::before{opacity:.36}
-}
 
 /* Collapsed by one variable, nothing hidden: every card stays in the DOM and can still be dragged out. */
 .td-zone.td-collapsed{--td-stack-show:0}
@@ -1908,10 +2319,6 @@ body.light .td-zone[data-zone='hand'].td-shown{--td-fill:#f2ecf7}
   80%{opacity:1;transform:scale(1.15) rotate(35deg)}
   100%{opacity:0;transform:scale(.5) rotate(70deg)}
 }
-@media (prefers-reduced-motion:reduce){
-  .td-orb-glim>i{animation:none}
-  .td-orb-glim>i{opacity:.55}
-}
 
 /* A fixed 38px: the Lock/Unlock pair steps aside by exactly this much (.td-zacts below). */
 .td-esstally{flex:0 0 38px;display:flex;flex-direction:column;align-items:center;
@@ -1951,14 +2358,26 @@ body.rebirth .td-zone[data-zone='essarea'] > .td-zbody > :is(.td-card,.td-group)
 .td-dice-hd{display:flex;align-items:center;gap:8px;
   padding:6px 8px 6px 10px;border-bottom:1px solid var(--bd);
   cursor:grab;user-select:none;touch-action:none}
+/* The title bar alone wears the Dice Tray button's purple and gold (the author, session 100); the window keeps its panel.
+   .wh in it, as the shared window bar's .wh.wh comes later and paints its own. */
+.td-dice .td-dice-hd.wh{border-bottom:2px solid transparent;border-radius:6px 6px 0 0;
+  background:linear-gradient(180deg,#3a3168,#241d45) padding-box,var(--td-gold) border-box;
+  border-image:none}
+.td-dice.td-dice-mini .td-dice-hd.wh{border-radius:6px;border-bottom:0}
+/* The bar is purple in both themes, as the button is, so its words keep their light colours on a light page. */
+.td-dice .td-dice-hd .td-dice-ttl{color:#f0e0b0}
+body.light .td-dice .td-dice-hd .nb.nb{--nb-fill:rgba(16,12,34,.5)}
+body.light .td-dice .td-dice-hd .nb.nb-plain{color:#e8dcc0}
+body.light .td-dice .td-dice-hd .nb.nb-green{color:#8fe0a4}
+body.light .td-dice .td-dice-hd .nb.nb-red{color:#ffa0a0}
 .td-dice-hd:active{cursor:grabbing}
 .td-dice-ttl{font-family:Cinzel,serif;font-weight:700;font-size:.78rem;
-  letter-spacing:.09em;color:var(--g2);
+  letter-spacing:.09em;color:#f0e0b0;text-shadow:0 1px 0 #1a1430,0 0 7px rgba(232,201,106,.35);
   white-space:nowrap}
 .td-dice-held{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
   white-space:nowrap;text-align:right;
   font-family:'Crimson Pro',Georgia,serif;font-style:italic;
-  font-size:.76rem;color:var(--tm)}
+  font-size:.76rem;color:#d8cca0}
 
 /* Not height:0 on the box: its padding would still show under the bar. */
 .td-dice.td-dice-mini{padding-bottom:0}
@@ -2020,8 +2439,9 @@ body.rebirth .td-zone[data-zone='essarea'] > .td-zbody > :is(.td-card,.td-group)
 .td-dice-go:hover{background:rgba(45,107,62,1);
   box-shadow:0 0 9px color-mix(in srgb,var(--gr) 40%,transparent)}
 
-/* auto for the coin and six equal shares for the dice: a seventh equal track would size them all to Flip Coin's label. */
-.td-dice-quick{display:grid;grid-template-columns:auto repeat(6,1fr);gap:6px;
+/* auto for the coin and the HC either side, six equal shares for the dice: equal tracks would size the dice to the
+   labels. */
+.td-dice-quick{display:grid;grid-template-columns:auto repeat(6,1fr) auto;gap:6px;
   padding:8px 9px 0}
 /* --dq-fill and --dq-ink come from tdDiceQuickRow (tdColorFill, tdColorInk). */
 .td-dice-q{min-width:0;display:flex;align-items:center;justify-content:center;
@@ -2052,6 +2472,18 @@ body.rebirth .td-zone[data-zone='essarea'] > .td-zbody > :is(.td-card,.td-group)
              var(--td-gold) border-box;
   box-shadow:0 0 12px -1px var(--g2)}
 .td-dice-coin .td-dice-qn{color:#f5ecd0;letter-spacing:.05em}
+/* Holy gold into demonic red, the two dice it throws. */
+.td-dice-hcb{min-width:0;display:flex;align-items:center;justify-content:center;
+  gap:4px;padding:5px 9px 6px;cursor:pointer;
+  border:2px solid transparent;border-radius:8px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--black) 96%,transparent),color-mix(in srgb,var(--black) 96%,transparent)) padding-box,
+             linear-gradient(90deg,#fff6d8 0%,#f2cf5b 30%,#8a0a14 70%,#12030a 100%) border-box;
+  transition:box-shadow .15s,transform .08s}
+.td-dice-hcb:hover{box-shadow:-5px 0 10px -3px #f2cf5b,5px 0 10px -3px #c0182a}
+.td-dice-hcb:active{transform:translateY(1px)}
+.td-dice-hcb svg{flex:0 0 auto;width:1.45em;height:1.45em;display:block;overflow:visible}
+.td-dice-hcb .td-dice-qn{color:#f5ecd0;letter-spacing:.05em;
+  text-shadow:0 1px 0 #2a0408,0 0 6px color-mix(in srgb,var(--black) 70%,transparent)}
 
 .td-dice-face{font-family:Cinzel,serif;font-weight:800;font-size:1.05rem;
   letter-spacing:.14em;color:#f5ecd0;
@@ -2060,7 +2492,7 @@ body.rebirth .td-zone[data-zone='essarea'] > .td-zbody > :is(.td-card,.td-group)
 .td-dice-err{min-height:1.2em;padding:5px 10px 0;
   font-family:'Crimson Pro',Georgia,serif;font-size:.84rem;color:var(--re-hi)}
 
-:is(.td-play,.td-gmk) .td-mkrow-drops .td-mkbtn.td-dicebtn{
+:is(.td-play,.td-gmk,.td-t3d-mk) .td-mkrow-drops .td-mkbtn.td-dicebtn{
   height:29px;font-size:.74rem;letter-spacing:.05em;
   display:flex;align-items:center;justify-content:center;gap:5px;
   white-space:nowrap;
@@ -2071,12 +2503,12 @@ body.rebirth .td-zone[data-zone='essarea'] > .td-zbody > :is(.td-card,.td-group)
   color:#f0e0b0;
   text-shadow:0 1px 0 #1a1430,0 0 7px rgba(232,201,106,.35);
   transition:background .15s,color .15s,box-shadow .15s}
-:is(.td-play,.td-gmk) .td-mkrow-drops .td-mkbtn.td-dicebtn:hover{
+:is(.td-play,.td-gmk,.td-t3d-mk) .td-mkrow-drops .td-mkbtn.td-dicebtn:hover{
   background:linear-gradient(180deg,#4a3f84,#2e2557) padding-box,
              var(--td-gold) border-box;
   color:#fff6d8;box-shadow:0 0 11px rgba(232,201,106,.34)}
 /* tdDiceSyncBtn puts .on back after every re-render of the counter row. */
-:is(.td-play,.td-gmk) .td-mkrow-drops .td-mkbtn.td-dicebtn.on{
+:is(.td-play,.td-gmk,.td-t3d-mk) .td-mkrow-drops .td-mkbtn.td-dicebtn.on{
   background:linear-gradient(180deg,#5b4ea0,#382d6b) padding-box,
              var(--td-gold) border-box;
   color:#fff6d8;box-shadow:0 0 12px rgba(232,201,106,.5),
@@ -2089,10 +2521,6 @@ body.rebirth .td-zone[data-zone='essarea'] > .td-zbody > :is(.td-card,.td-group)
 .td-gmk .td-ctr-make .td-mkrow-drops{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr;gap:6px}
 .td-gmk .td-mkbtn.td-dropb,.td-gmk .td-mkrow-drops .td-mkbtn.td-dicebtn{height:24px;padding:0 10px;font-size:.7rem;letter-spacing:.03em}
 
-@media (prefers-reduced-motion:reduce){
-  .td-dice-total.on{animation:none;transform:none;
-    box-shadow:0 0 10px 2px color-mix(in srgb,var(--g2) 42%,transparent)}
-}
 
 /* Inside .tbl-dlg, so dark in both themes; hover lifts and never repaints (HANDOFF §12.1 G). */
 .dr-ov{z-index:9200;padding:12px}

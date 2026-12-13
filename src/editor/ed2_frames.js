@@ -1124,11 +1124,13 @@ function frDecorateCard(card){
   frChildren(card,'m-bg-holo').forEach(function(k){
     card.appendChild(k);
     ['left','top','width','height','borderRadius','clipPath'].forEach(function(p){ k.style[p]=(fill&&!fa)?fill.style[p]:''; });
+    hlPlace(k,card);   /* its part of the card's sheet (alignFrameGradients) */
   });
   frPlaceRims(card);
   frPlacePinHolo(card,G);
   frPlacePlaceholder(card,G);
   if(key==='nebula') NebSky.apply(card);
+  frMetalDecorate(card,key,uid);   /* the metal parts lit as real metal (ed2_frmetal.js, session 101) */
 }
 /* the Pinlines highlight's overlays over their boxes (session 92): the rules box's cut round sections wearing their own frames,
    as its rim is; the type line's in the band's own polygon, read off the type line's frame layer */
@@ -1139,6 +1141,8 @@ function frPlacePinHolo(card,G){
     var k=o.getAttribute('data-box'), r=box[k];
     if(!r||!r[2]){ o.style.display='none'; return; }
     o.style.display=''; o.style.left=r[0]+'px'; o.style.top=r[1]+'px'; o.style.width=r[2]+'px'; o.style.height=r[3]+'px';
+    /* drawn from its border box: its part of the card's sheet (alignFrameGradients) */
+    o.style.setProperty('--hl-x',(-r[0])+'px'); o.style.setProperty('--hl-y',(-r[1])+'px');
     var cp='';
     if(k==='type'){ try{ cp=frTypeBand(card.querySelector('.m-typeline')); }catch(_){} }
     else if(k==='rules'){ var rim=card.querySelector('.m-rules-rim'); if(rim) cp=rim.style.clipPath; }
@@ -1186,6 +1190,38 @@ function frameTiltReset(card){
 window.edFrameHolo=function(root,px,py,ang){ if(!root) return; root.querySelectorAll('.mcard').forEach(function(card){ try{ frameTilt(card,px,py,ang); }catch(_){} }); };
 window.edFrameZoom=function(root){ frameDecorate(root); };
 window.edOrbTinted=function(kind,text,col,opts){ return frOrbTinted(kind,text,col,!!(opts&&opts.stretch)); };
+/* The dice tray's dice (cat_testdeck.js) in the stat icon set in use, as the Rebirth map's tokens are (the author, session 100):
+   each die's outline in the icon's 38-unit box (DICE_PATHS scaled 1.7 about the centre), in the die's colour. Standalone, so
+   the tray can draw it on its canvas as a picture: the noise a stone or glass icon <use>s is inlined, and the HTML layers
+   (galaxies, sheens) are left out. */
+var FR_DIE_VERTS={4:[[19,3.02],[36,33.62],[2,33.62]],6:[[4.38,4.38],[33.62,4.38],[33.62,33.62],[4.38,33.62]],
+  8:[[19,2],[35.32,19],[19,36],[2.68,19]],10:[[19,2],[34.64,14.92],[19,36],[3.36,14.92]],
+  12:[[19,2],[35.66,14.24],[29.37,33.96],[8.63,33.96],[2.34,14.24]],20:[[19,1.83],[34.3,10.5],[34.3,27.5],[19,36.17],[3.7,27.5],[3.7,10.5]]};
+Object.keys(FR_DIE_VERTS).forEach(function(n){
+  var k='die'+n, V=FR_DIE_VERTS[n];
+  FR_ORB_VERTS[k]=V;
+  FR_ORB_PATH[k]=n==='6'?'M 6.42,4.38 H 31.58 A 2.04,2.04 0 0 1 33.62,6.42 V 31.58 A 2.04,2.04 0 0 1 31.58,33.62 H 6.42 A 2.04,2.04 0 0 1 4.38,31.58 V 6.42 A 2.04,2.04 0 0 1 6.42,4.38 Z'
+    :'M '+V.map(function(p){ return p[0]+','+p[1]; }).join(' L ')+' Z';
+});
+function frDieSvg(n,col){ return FR_ORB_PATH['die'+n]?frShapeSvg('die'+n,col):null; }
+/* the tray's coin: its face is the Arcane circle of the set in use */
+function frShapeSvg(k,col){
+  var mode=frOrbMode(), uid=frUid(), P=frOrbParts(k,uid,mode,null,/^#[0-9a-f]{6}$/i.test(String(col||''))?col:'#888888');
+  var mids=P.mids.filter(function(m){ return !frIsTuple(m); }).join('');
+  var body=P.base+mids+P.top, defs=P.defs;
+  if(body.indexOf('#orbnoise-')>=0){
+    defs+='<clipPath id="'+uid+'dclip"><path d="'+FR_ORB_PATH[k]+'"/></clipPath>';
+    body=body.replace(/<use href="#orbnoise-(stone|glass)-[a-z0-9]+"([^>]*)\/>/g,function(_,m,rest){
+      var u=frTexUrl('noise-'+m+'-arc');
+      return u?'<g clip-path="url(#'+uid+'dclip)"'+rest+'><image href="'+u+'" x="-4" y="-4" width="46" height="46" preserveAspectRatio="none"/></g>':'';
+    });
+  }
+  return {svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 46 46" width="184" height="184"><defs>'+defs+'</defs>'+body+'</svg>',
+          ink:P.ink, mode:mode};
+}
+window.edDieSvg=function(n,col){ try{ return frDieSvg(n,col); }catch(_){ return null; } };
+window.edCoinSvg=function(col){ try{ return frShapeSvg('arc',col); }catch(_){ return null; } };
+
 /* a stat icon in no face (a map token's own zoom on the board): its galaxies turn with the light, as frameTilt turns a face's */
 window.edOrbHolo=function(root,ang){
   if(!root) return;
@@ -1413,15 +1449,27 @@ var NebSky=(function(){
    board reads (tdBackKind, cat_testdeck.js). */
 var FR_BACK_STORE='conjure_card_back'+(window.REBIRTH?'_rebirth':'');   /* each game its own (session 92): their defaults differ */
 var FR_LOOK_SAVED=false;      /* this browser has a saved row of its own: the published default follows only until then */
-function frBackKnown(k){ return !!k && (window.CB_LIST||[]).some(function(b){ return b.key===k; }); }
+function frBackKnown(k){ return !!k && ((window.CB_LIST||[]).some(function(b){ return b.key===k; }) || !!(typeof window.cjSleeveOf==='function'&&window.cjSleeveOf(k))); }
+/* The sleeves (cat_sleeves.js, session 101): the highlight sets they are drawn with, and the gradient last picked for each sleeve. */
+window.edHlSets=function(){ return {sets:KW_HLSETS,order:kwHlOrder(),label:kwHlLabel}; };
+function frHlKeys(){ return kwHlOrder().filter(function(x){ return x!=='none'&&KW_HLSETS[x]; }); }
+var FR_SLEEVE_STORE='conjure_sleeve_grads'+(window.REBIRTH?'_rebirth':'');
+function frSleeveGrads(){ try{ var o=JSON.parse(localStorage.getItem(FR_SLEEVE_STORE)||'{}'); return o&&typeof o==='object'?o:{}; }catch(_){ return {}; } }
 function frBackDefault(){ if(frBackKnown(FR_DEF_BACK)) return FR_DEF_BACK; var l=window.CB_LIST||[]; return l.length?l[0].key:''; }
-function frLookBody(){ return {frame:FR_LOOK.frame,orbs:FR_LOOK.orbs,back:FR_LOOK.back}; }
+function frLookBody(){
+  var o={frame:FR_LOOK.frame,orbs:FR_LOOK.orbs,back:FR_LOOK.back};
+  /* the Classic metal (session 101): kept only when picked, so a look without it reads as before */
+  if(FR_LOOK.fmetal) o.fmetal=FR_LOOK.fmetal; if(FR_LOOK.ometal) o.ometal=FR_LOOK.ometal;
+  return o;
+}
 function frLookClean(raw){
   var o={frame:FR_DEF_FRAME,orbs:'',back:''};
   if(raw&&typeof raw==='object'){
     if(FR_DESIGNS[raw.frame]) o.frame=raw.frame;
     if(raw.orbs&&FR_ORB_SETS.indexOf(raw.orbs)>=0) o.orbs=raw.orbs;
     if(frBackKnown(raw.back)) o.back=raw.back;
+    if(raw.fmetal==='classic') o.fmetal='classic';
+    if(raw.ometal==='classic') o.ometal='classic';
   }
   return o;
 }
@@ -1433,7 +1481,7 @@ function frMirrorBack(){
 /* The look applied to every face from now on; persist=true also saves it. Returns whether anything changed. */
 window.edApplyLook=function(raw,persist){
   var o=frLookClean(raw);
-  var changed=o.frame!==FR_LOOK.frame||o.orbs!==FR_LOOK.orbs||o.back!==FR_LOOK.back;
+  var changed=o.frame!==FR_LOOK.frame||o.orbs!==FR_LOOK.orbs||o.back!==FR_LOOK.back||(o.fmetal||'')!==(FR_LOOK.fmetal||'')||(o.ometal||'')!==(FR_LOOK.ometal||'');
   FR_LOOK=o; FACE_LOOK_GEN++;
   frMirrorBack();
   if(persist){ FR_LOOK_SAVED=true; if(typeof setMetaSafe==='function') setMetaSafe('cardLook',frLookBody(),'the card look'); }
@@ -1462,7 +1510,12 @@ function frLookSet(patch,what){
 /* edSetFrameLook, not edSetFrame: that name is the editor's art layout setter (ed2_face.js), which this slice overwrote in sessions 90 and 91 */
 window.edSetFrameLook=function(k){ if(!FR_DESIGNS[k]) return false; return frLookSet({frame:k},'frame'); };
 window.edSetOrbs=function(k){ k=k||''; if(k&&FR_ORB_SETS.indexOf(k)<0) return false; return frLookSet({orbs:k},'orbs'); };
-window.edSetBack=function(k){ if(!frBackKnown(k)) return false; return frLookSet({back:k},'back'); };
+window.edSetBack=function(k){
+  if(!frBackKnown(k)) return false;
+  var s=typeof window.cjSleeveOf==='function'?window.cjSleeveOf(k):null;
+  if(s){ var g=frSleeveGrads(); g[s.fam]=s.grad; try{ localStorage.setItem(FR_SLEEVE_STORE,JSON.stringify(g)); }catch(_){} }
+  return frLookSet({back:k},'back');
+};
 /* the Outline option changed (edSetEdge): every drawn face is stale, as its fill's shape follows the option */
 window.edFrameOutlineChanged=function(){ FACE_LOOK_GEN++; frLookChanged('edge'); };
 /* Every drawn face follows: the grids (scheduleFace redraws a tile whose look generation is stale), the editor's preview, the board. */
@@ -1496,9 +1549,9 @@ function frWithLook(patch,fn){
   FR_LOOK=next;
   try{ return fn(); } finally{ FR_LOOK=keep; }
 }
-function tppOpt(attr,key,on,inner,name){
+function tppOpt(attr,key,on,inner,name,tail){
   return "<div class='tpp-opt"+(on?' on':'')+"' role='button' tabindex='0' aria-pressed='"+(on?'true':'false')+"' data-tpp-"+attr+"='"+key+"'>"
-    +inner+"<span class='tpp-name'>"+name+"</span></div>";
+    +inner+"<span class='tpp-name'>"+name+"</span>"+(tail||'')+"</div>";
 }
 function tppHead(id,title,n,extra){
   return "<h3 class='kwp-head' id='tppsec-"+id+"'>"+title+"<span class='kwp-count'>"+n+"</span>"+(extra||'')+"</h3>";
@@ -1511,9 +1564,16 @@ function tppEdgeRow(){
     +"<button type='button' class='nb nb-gold nb-s"+(off?'':' on')+"' data-tpp-edge='gradient' aria-pressed='"+(off?'false':'true')+"'>On</button>"
     +"<button type='button' class='nb nb-gold nb-s"+(off?' on':'')+"' data-tpp-edge='none' aria-pressed='"+(off?'true':'false')+"'>Off</button></span>";
 }
+/* the Metal buttons (session 101): the frames' and the stat icons' metal lit as real metal, or Classic, the old flat metal */
+function tppMetalRow(what){
+  var f=what==='frame'?'fmetal':'ometal', cl=FR_LOOK[f]==='classic';
+  return "<span class='tpp-row tpp-metal'><span class='tpp-lbl'>Metal</span>"
+    +"<button type='button' class='nb nb-gold nb-s"+(cl?'':' on')+"' data-tpp-metal='"+what+":lit' aria-pressed='"+(cl?'false':'true')+"'>Lit</button>"
+    +"<button type='button' class='nb nb-gold nb-s"+(cl?' on':'')+"' data-tpp-metal='"+what+":classic' aria-pressed='"+(cl?'true':'false')+"'>Classic</button></span>";
+}
 function tppFramesHTML(){
   var c=frSampleCard();
-  return tppHead('frame','Card Frame',FR_KEYS.length,tppEdgeRow())+"<div class='tpp-grid tpp-frames'>"
+  return tppHead('frame','Card Frame',FR_KEYS.length,tppEdgeRow()+tppMetalRow('frame'))+"<div class='tpp-grid tpp-frames'>"
     +FR_KEYS.map(function(k){
       var face='';
       if(c){ try{ face=frWithLook({frame:k},function(){ return buildFaceHTML(c,{}); }); }catch(_){ face=''; } }
@@ -1532,15 +1592,108 @@ function tppOrbsHTML(){
   var own=FR_ORB_OF[frFrameKey()]||'app';
   var list=[['','Frame’s own ('+FR_ORB_NAMES[own]+')',own]].concat(FR_ORB_SETS.map(function(k){ return [k,FR_ORB_NAMES[k],k]; }));
   /* two rows of tiles, whatever their number (session 92): the columns are half the tiles, rounded up, the odd one's place left empty */
-  return tppHead('orbs','Stat Icons',FR_ORB_SETS.length)+"<div class='tpp-grid tpp-orbsets' style='grid-template-columns:repeat("+Math.ceil(list.length/2)+",minmax(0,1fr))'>"
+  return tppHead('orbs','Stat Icons',FR_ORB_SETS.length,tppMetalRow('orbs'))+"<div class='tpp-grid tpp-orbsets' style='grid-template-columns:repeat("+Math.ceil(list.length/2)+",minmax(0,1fr))'>"
     +list.map(function(e){ return tppOpt('orbs',e[0],FR_LOOK.orbs===e[0],tppOrbRow(e[2]),e[1]); }).join('')+"</div>";
 }
 function tppBackHTML(){
   var list=window.CB_LIST||[], cur=FR_LOOK.back||frBackDefault();
-  return tppHead('back','Card Back',list.length)+"<div class='tpp-grid tpp-backs'>"
+  /* the four sleeves after the backs (session 101): each wears the gradient last picked for it, and the one in use carries the Gradient list */
+  var fams=typeof window.CJ_SLEEVES!=='undefined'?window.CJ_SLEEVES:[], curS=fams.length?window.cjSleeveOf(cur):null, mem=frSleeveGrads();
+  var sl=fams.map(function(f){
+    var g=curS&&curS.fam===f.key?curS.grad:(mem[f.key]||'none'), k='sl-'+f.key+'-'+g;
+    if(!window.cjSleeveOf(k)) k='sl-'+f.key+'-none';
+    window.cjSleeveCss(k);
+    var on=cur===k, pick=on?"<select class='tpp-sgrad' data-tpp-sfam='"+f.key+"' aria-label='Gradient'>"
+      +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(k==='sl-'+f.key+'-'+x?' selected':'')+">"+e(window.cjGradName(x))+"</option>"; }).join('')+"</select>":'';
+    return tppOpt('back',k,on,"<span class='tpp-back cbk-tok cbk-tok-"+k+"'></span>",f.name,pick);
+  });
+  /* a big preview of the back in use beside the tiles, live and tilting under the pointer (tppBackPv, the author, session 101) */
+  return tppHead('back','Card Back',list.length+fams.length)+"<div class='tpp-backrow'><div class='tpp-bpv' aria-hidden='true'></div><div class='tpp-grid tpp-backs'>"
     +list.map(function(b){
       return tppOpt('back',b.key,cur===b.key,"<span class='tpp-back cbk-tok cbk-tok-"+b.key+"'></span>",b.name);
-    }).join('')+"</div>";
+    }).join('')+sl.join('')+"</div></div>";
+}
+/* The Dice section (session 101): the dice a player uses (cat_dice3d.js), a chip each, and a preview of the six dice that
+   Roll throws, at the page's foot (the author). */
+function tppDiceHTML(){
+  var list=window.CJ_DICE||[], cur=typeof window.cjDiceKey==='function'?window.cjDiceKey():'';
+  if(!list.length) return '';
+  return tppHead('dice','Dice',list.length)+"<div class='tpp-dice'><div class='tpp-dchips' role='group' aria-label='Dice'>"
+    +list.map(function(d){ var on=d.key===cur;
+      return "<button type='button' class='nb nb-s tpp-dchip"+(on?' on':'')+"' aria-pressed='"+(on?'true':'false')+"' data-tpp-dice='"+d.key+"'>"+e(d.name)+"</button>"; }).join('')
+    +"</div><div class='tpp-dgradrow'>"+tppDiceGradHTML(cur)+"</div><div class='tpp-dpv' aria-hidden='true'></div><div class='tpp-drow'><div class='tpp-dkinds' role='group' aria-label='Die to roll'>"
+    +(window.CJ_DICE_KINDS||[]).map(function(n){ var on=n===20;
+      return "<button type='button' class='nb nb-s tpp-dchip"+(on?' on':'')+"' aria-pressed='"+(on?'true':'false')+"' data-tpp-dkind='"+n+"'>D"+n+"</button>"; }).join('')
+    +"</div><button type='button' class='nb nb-gold nb-m tpp-droll' data-tpp-droll='1'>Roll</button></div></div>";
+}
+/* a look that wears a sleeve: its Gradient list, as a sleeve on the Card Back has (cat_dice3d.js cjDiceGrad, the author) */
+function tppDiceGradHTML(k){
+  var g=typeof window.cjDiceGrad==='function'?window.cjDiceGrad(k):'';
+  if(!g) return '';
+  return "<label class='tpp-dgradl'><span>Gradient</span><select class='tpp-dgrad' data-tpp-dgrad='"+e(k)+"' aria-label='Gradient'>"
+    +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(x===g?' selected':'')+">"+e(window.cjGradName(x))+"</option>"; }).join('')
+    +"</select></label>";
+}
+var FR_DPV=null;
+function tppDicePv(root){
+  if(FR_DPV){ FR_DPV.stop(); FR_DPV=null; }
+  var box=root&&root.querySelector('.tpp-dpv');
+  if(!box||typeof window.cjDicePreview!=='function') return;
+  FR_DPV=window.cjDicePreview(box,window.cjDiceKey());
+}
+/* a chip picks the dice or the die to roll, Roll throws two of it; true when the click was the Dice section's */
+function tppDice(t){
+  var el=t.closest&&t.closest('[data-tpp-dice],[data-tpp-dkind],[data-tpp-droll]'); if(!el) return false;
+  if(el.hasAttribute('data-tpp-droll')){ if(FR_DPV) FR_DPV.roll(); return true; }
+  if(el.hasAttribute('data-tpp-dkind')){
+    var n=+el.getAttribute('data-tpp-dkind'), row=el.closest('.tpp-dkinds');
+    if(row) row.querySelectorAll('[data-tpp-dkind]').forEach(function(b){ var on=b===el; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
+    if(FR_DPV) FR_DPV.kind(n);
+    return true;
+  }
+  var k=el.getAttribute('data-tpp-dice');
+  if(!window.cjDiceSet(k)) return true;
+  var sec=el.closest('.tpp-dice');
+  if(sec) sec.querySelectorAll('.tpp-dchips [data-tpp-dice]').forEach(function(b){ var on=b===el; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
+  var gr=sec&&sec.querySelector('.tpp-dgradrow'); if(gr) gr.innerHTML=tppDiceGradHTML(k);
+  if(FR_DPV) FR_DPV.set(k);
+  return true;
+}
+var FR_BPV_STOP=null;
+function tppBackPv(root){
+  if(FR_BPV_STOP){ FR_BPV_STOP(); FR_BPV_STOP=null; }
+  var box=root&&root.querySelector('.tpp-bpv');
+  if(!box||typeof window.cjBackPreview!=='function') return;
+  FR_BPV_STOP=window.cjBackPreview(box,FR_LOOK.back||frBackDefault());
+}
+/* Rebirth: the Armament deck's types (edGearTypes, ed2_core.js, the author, session 100): a chip each, a box to add one, Default */
+function tppGearHTML(){
+  var l=window.edGearTypes();
+  return tppHead('gear','Armament Deck',l.length)
+    +"<p class='tpp-gnote'>A card whose super-types or sub-types name one of these goes to a Character deck's Armament section: when it is added, "
+    +"on the deck page and on the Play Test board. Saved with your look, so players get the same list when you publish.</p>"
+    +"<div class='tpp-gear'>"+l.map(function(t){
+      return "<span class='tpp-gchip'>"+e(t)+"<button type='button' class='tpp-gdel' data-tpp-gear-del='"+e(t)+"' title='Remove "+e(t)+"' aria-label='Remove "+e(t)+"'>&#215;</button></span>";
+    }).join('')
+    +"<input type='text' class='tpp-gin' id='tppGearIn' maxlength='40' placeholder='Add a type' aria-label='A type to add to the Armament deck'>"
+    +"<button type='button' class='nb nb-gold nb-s' data-tpp-gear-add='1'>Add</button>"
+    +"<button type='button' class='nb nb-s' data-tpp-gear-reset='1' title='Armament, Consumable, Ongoing, Character and Background'>Default</button></div>";
+}
+function tppGear(t){
+  var el=t.closest('[data-tpp-gear-del],[data-tpp-gear-add],[data-tpp-gear-reset]'); if(!el) return false;
+  var l=window.edGearTypes();
+  if(el.hasAttribute('data-tpp-gear-del')){
+    var x=el.getAttribute('data-tpp-gear-del').toLowerCase();
+    l=l.filter(function(v){ return v.toLowerCase()!==x; });
+  } else if(el.hasAttribute('data-tpp-gear-add')){
+    var inp=document.getElementById('tppGearIn'), v=inp?inp.value.trim():'';
+    if(!v) return true;
+    l.push(v);
+  } else l=RB_GEAR_DEFAULT.slice();
+  window.edSetGearTypes(l);
+  var sec=document.querySelector('#tplPageBody [data-tpp-sec=gear]');
+  if(sec){ sec.innerHTML=tppGearHTML(); var n=document.getElementById('tppGearIn'); if(n&&el.hasAttribute('data-tpp-gear-add')) n.focus(); }
+  return true;
 }
 function tppFitFaces(root){
   if(typeof scaleFaceIn!=='function') return;
@@ -1553,21 +1706,40 @@ window.edRenderTplPage=function(){
   body.innerHTML="<div class='tpp-sec' data-tpp-sec='frame'>"+tppFramesHTML()+"</div>"
     +"<div class='tpp-sec' data-tpp-sec='back'>"+tppBackHTML()+"</div>"
     +"<div class='tpp-sec' data-tpp-sec='orbs'>"+tppOrbsHTML()+"</div>"
+    +(window.REBIRTH?"<div class='tpp-sec' data-tpp-sec='gear'>"+tppGearHTML()+"</div>":"")
+    +"<div class='tpp-sec' data-tpp-sec='dice'>"+tppDiceHTML()+"</div>"
     +"<div class='tpp-foot'><button type='button' class='nb nb-gold nb-l' onclick='edOpenTemplates()'>Adjustments</button></div>";
   tppBind(body);
   tppFitFaces(body);
+  tppBackPv(body);
+  tppDicePv(body);
+  frMetalOrbs(body.querySelector(".tpp-sec[data-tpp-sec='orbs']"));
 };
 function tppPick(el){
-  var t=el.closest('[data-tpp-frame],[data-tpp-orbs],[data-tpp-back],[data-tpp-edge]'); if(!t) return;
+  var t=el.closest('[data-tpp-frame],[data-tpp-orbs],[data-tpp-back],[data-tpp-edge],[data-tpp-metal]'); if(!t) return;
   if(t.hasAttribute('data-tpp-frame')) window.edSetFrameLook(t.getAttribute('data-tpp-frame'));
   else if(t.hasAttribute('data-tpp-orbs')) window.edSetOrbs(t.getAttribute('data-tpp-orbs'));
   else if(t.hasAttribute('data-tpp-edge')){ if(typeof window.edSetEdge==='function') window.edSetEdge(t.getAttribute('data-tpp-edge')); }
+  else if(t.hasAttribute('data-tpp-metal')){ var mv=t.getAttribute('data-tpp-metal').split(':'), mf=mv[0]==='frame'?'fmetal':'ometal', mp={}; mp[mf]=mv[1]==='classic'?'classic':''; frLookSet(mp,'metal'); }
   else window.edSetBack(t.getAttribute('data-tpp-back'));
 }
 function tppBind(body){
   if(body.__tpp) return; body.__tpp=1;
-  body.addEventListener('click',function(e){ tppPick(e.target); });
+  body.addEventListener('click',function(e){ if(tppGear(e.target)) return; if(tppDice(e.target)) return; tppPick(e.target); });
+  /* a sleeve's Gradient list (session 101) */
+  body.addEventListener('change',function(e){
+    var s=e.target;
+    /* a sleeve dice look's Gradient list: the look in it from now on, thrown to show it */
+    if(s.classList&&s.classList.contains('tpp-dgrad')){ if(window.cjDiceSetGrad(s.getAttribute('data-tpp-dgrad'),s.value)&&FR_DPV) FR_DPV.roll(); return; }
+    if(!s.classList||!s.classList.contains('tpp-sgrad')) return;
+    window.edSetBack('sl-'+s.getAttribute('data-tpp-sfam')+'-'+s.value);
+  });
   body.addEventListener('keydown',function(e){
+    if(e.target.id==='tppGearIn'){
+      if(e.key==='Enter'){ e.preventDefault(); var a=body.querySelector('[data-tpp-gear-add]'); if(a) tppGear(a); }
+      return;
+    }
+    if(e.target.classList&&(e.target.classList.contains('tpp-sgrad')||e.target.classList.contains('tpp-dgrad'))) return;
     if(e.key!=='Enter'&&e.key!==' ') return;
     var t=e.target.closest('.tpp-opt'); if(!t) return;
     e.preventDefault(); tppPick(t);
@@ -1587,8 +1759,15 @@ function tppSync(what){
   body.querySelectorAll('.tpp-sec').forEach(function(s){ secs[s.getAttribute('data-tpp-sec')]=s; });
   if(!secs.frame||!secs.orbs||!secs.back) return;
   var faces=function(){ secs.frame.innerHTML=tppFramesHTML(); tppFitFaces(secs.frame); };
-  if(what==='back'){ tppMark(secs.back,'back',FR_LOOK.back||frBackDefault()); return; }
-  if(what==='frame'){ tppMark(secs.frame,'frame',FR_LOOK.frame); secs.orbs.innerHTML=tppOrbsHTML(); return; }
+  /* drawn again, not only marked: a sleeve's tile shows the gradient picked, and the one in use carries the list (session 101) */
+  if(what==='back'){
+    var had=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('tpp-sgrad');
+    secs.back.innerHTML=tppBackHTML();
+    tppBackPv(secs.back);
+    var sel=had?secs.back.querySelector('.tpp-sgrad'):null; if(sel) sel.focus();
+    return;
+  }
+  if(what==='frame'){ tppMark(secs.frame,'frame',FR_LOOK.frame); secs.orbs.innerHTML=tppOrbsHTML(); frMetalOrbs(secs.orbs); return; }
   /* the Outline changed: the mini faces are drawn again, their fills shaped to it, and the row's lit button follows */
   if(what==='edge'||what==='orbs'){ faces(); return; }
   window.edRenderTplPage();

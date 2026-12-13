@@ -463,7 +463,7 @@ function kwPageCustom(k){
     return c.name===k.name && (c.mode||'keyword')===(k.mode||'keyword');
   })[0]||null;
 }
-function kwPageCtlHTML(n,actsHTML){
+function kwPageCtlHTML(n,actsHTML,moreHTML){
   var s=kwStyleFor(n);
   var col=function(f,lbl){
     return "<label class='kwp-col'><span>"+lbl+"</span>"
@@ -474,7 +474,7 @@ function kwPageCtlHTML(n,actsHTML){
   var cols="<div class='kwp-cstack'>"+(actsHTML||'')+col('t','Font')+"</div>"
     +"<div class='kwp-cstack'>"+col('o','Outline')+col('oh','Outline Glow')+"</div>"
     +"<div class='kwp-cstack'>"+col('f','Fill')+col('fh','Fill Glow')+"</div>";
-  var hls=KW_HLSETS?Object.keys(KW_HLSETS):['none'];
+  var hls=KW_HLSETS?kwHlOrder():['none'];
   return "<div class='kwp-ctl'>"
     +cols
     +"<div class='kwp-nums'>"
@@ -487,35 +487,65 @@ function kwPageCtlHTML(n,actsHTML){
         +hls.map(function(x){return "<option value='"+x+"'"+(s.hl===x?' selected':'')+">"
           +kwHlLabel(x)+"</option>";}).join('')
       +"</select></label>"
-    +"</div></div>";
+    +"</div>"+(moreHTML||'')+"</div>";
 }
-function kwPageEditHTML(k,cu){
-  var c=cu||{name:k.name,mode:k.mode||'keyword',match:k.match||k.name,
-             matchAlt:'',param:'none',reminder:k.reminder||'',reminderBare:''};
+/* The entry being edited: your own, or a built-in's fields to start one from. */
+function kwEditRec(k,cu){
+  return cu||{name:k.name,mode:k.mode||'keyword',match:k.match||k.name,
+              matchAlt:'',param:'none',reminder:k.reminder||'',reminderBare:''};
+}
+/* Mode and the values a keyword takes, right of its colours (the author, session 100): + and - add and take away a
+   value, up to KW_VAL_MAX, each a number, a cost or a text value, (value 1), (value 2)... in the reminder. */
+function kwValBoxHTML(i,t){
+  return "<label class='kwv-box'><span>Value "+(i+1)+"</span><select class='ed2-in tiny' data-kwvt>"
+    +KW_VAL_TYPES.map(function(x){ return "<option value='"+x+"'"+(t===x?' selected':'')+">"+x+"</option>"; }).join('')
+    +"</select></label>";
+}
+function kwValsHTML(k,cu){
+  var c=kwEditRec(k,cu), ps=kwParamsOf(cu||k);
+  return "<div class='kwp-vals'>"
+    +"<div class='kwv-side'>"
+      +"<label class='kwp-num'><span>Mode</span><select class='ed2-in tiny' data-kwe='mode'>"
+        +['keyword','keyterm','counter','dice'].map(function(m){
+          return "<option value='"+m+"'"+((c.mode||'keyword')===m?' selected':'')+">"+m+"</option>"; }).join('')
+      +"</select></label>"
+      +"<div class='kwv-head'><span>Values</span>"
+        +"<button type='button' class='nb nb-s nb-red kwv-btn' data-kwv='-' title='Take away the last value'"
+          +(ps.length?'':' disabled')+">&minus;</button>"
+        +"<button type='button' class='nb nb-s nb-green kwv-btn' data-kwv='+' title='Add a value'"
+          +(ps.length<KW_VAL_MAX?'':' disabled')+">+</button></div>"
+    +"</div>"
+    +"<div class='kwv-grid'>"+ps.map(function(t,i){ return kwValBoxHTML(i,t); }).join('')+"</div>"
+    +"<div class='kwv-none'"+(ps.length?' hidden':'')+">No values: the keyword takes none.</div>"
+  +"</div>";
+}
+function kwValsStep(row,dir){
+  var grid=row.querySelector('.kwv-grid'); if(!grid)return;
+  var n=grid.querySelectorAll('.kwv-box').length;
+  if(dir>0&&n<KW_VAL_MAX){ grid.insertAdjacentHTML('beforeend',kwValBoxHTML(n,'number')); n++; }
+  else if(dir<0&&n>0){ grid.removeChild(grid.lastElementChild); n--; }
+  var mi=row.querySelector("[data-kwv='-']"), pl=row.querySelector("[data-kwv='+']"), no=row.querySelector('.kwv-none');
+  if(mi)mi.disabled=!n; if(pl)pl.disabled=(n>=KW_VAL_MAX); if(no)no.hidden=!!n;
+}
+function kwPageEditHTML(k,cu,valsHere){
+  var c=kwEditRec(k,cu);
   var fld=function(f,label,ph){
     return "<label class='kwe-f'><span>"+label+"</span>"
       +"<input class='ed2-in' data-kwe='"+f+"' value='"+e(c[f]||'')+"' placeholder='"+e(ph||'')+"'></label>";
   };
-  var sel=function(f,label,opts,cur){
-    return "<label class='kwe-f kwe-sel'><span>"+label+"</span><select class='ed2-in' data-kwe='"+f+"'>"
-      +opts.map(function(m){
-        return "<option value='"+m+"'"+(cur===m?' selected':'')+">"+m+"</option>";}).join('')
-      +"</select></label>";
-  };
-  return "<div class='kwp-edit'><div class='kwm-form kwe-form'>"
+  return "<div class='kwp-edit'>"+(valsHere?"<div class='kwp-ctl kwp-ctl-vals'>"+kwValsHTML(k,cu)+"</div>":"")
+    +"<div class='kwm-form kwe-form'>"
     +"<div class='kwe-row'>"
       +fld('name','Name')
-      +sel('param','Parameter',['none','number','cost','text'],c.param||'none')
-      +sel('mode','Mode',['keyword','keyterm','counter','dice'],c.mode||'keyword')
+      +fld('match','Match','defaults to the name')
     +"</div>"
     +"<div class='kwe-row'>"
-      +fld('match','Match','defaults to the name')
       +"<label class='kwe-f'><span>Also match <i>(comma separated)</i></span>"
         +"<input class='ed2-in' data-kwe='matchAlt' value='"+e(c.matchAlt||'')+"' placeholder='Grinds, Grinding'></label>"
+      +fld('reminderBare','Reminder with no value','optional')
     +"</div>"
     +"<div class='kwe-row'>"
-      +fld('reminder','Reminder','use (X) for the value, (Cost) for a cost drawn as a symbol')
-      +fld('reminderBare','Reminder with no value','optional')
+      +fld('reminder','Reminder','(value 1), (value 2)... where the values go; a cost value draws as a mana symbol')
     +"</div>"
   +"</div><div class='tpl-opts'>"
     +"<button class='ed2-btn tiny primary' data-kwact='save'>Save</button>"
@@ -548,7 +578,9 @@ function kwPageRowHTML(k){
       +"</div>"
       +acts
     +"</div>"
-    +(open?(pill?kwPageCtlHTML(k.name):'')+(k.mode==='damage'?dmgEditHTML(k,cu):kwPageEditHTML(k,cu)):"")
+    +(open?(k.mode==='damage'?((pill?kwPageCtlHTML(k.name):'')+dmgEditHTML(k,cu))
+           :pill?(kwPageCtlHTML(k.name,'',kwValsHTML(k,cu))+kwPageEditHTML(k,cu,false))
+           :kwPageEditHTML(k,cu,true)):"")
   +"</div>";
 }
 function dmgEditHTML(k,cu){
@@ -730,6 +762,9 @@ function kwPageBind(){
         kwPageRepaint(row,name);
       });
     });
+    row.querySelectorAll('[data-kwv]').forEach(function(b){
+      b.addEventListener('click',function(){ kwValsStep(row,b.getAttribute('data-kwv')==='+'?1:-1); });
+    });
     row.querySelectorAll('[data-kwact]').forEach(function(b){
       b.addEventListener('click',function(){
         var a=b.getAttribute('data-kwact');
@@ -756,8 +791,11 @@ function kwPageBind(){
             return;
           }
           var cu=(KWCUSTOM||[]).filter(function(c){return (c.mode||'keyword')+'|'+c.name===key;})[0];
+          /* param, the first value's type, is kept for a copy of the site from before params */
+          var ps=Array.prototype.map.call(row.querySelectorAll('[data-kwvt]'),function(s){ return s.value; });
+          ps=kwParamsClean(ps)||[];
           window.edKwCustomSave({id:cu?cu.id:undefined,name:nm,mode:g('mode')||'keyword',
-            match:g('match')||nm,matchAlt:g('matchAlt'),param:g('param')||'none',
+            match:g('match')||nm,matchAlt:g('matchAlt'),param:ps[0]||'none',params:ps,
             reminder:g('reminder'),reminderBare:g('reminderBare')}).then(function(){
               _kwPageOpen=null; window.edRenderKwPage();
             });

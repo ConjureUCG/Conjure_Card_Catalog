@@ -159,6 +159,27 @@ var TPL_DATA_RE=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]*$/;
 function tplOk(d){ return typeof d==='string'&&TPL_DATA_RE.test(d); }
 
 var SUPER_WORDS=['Quick','Mythic','Background','Ongoing','Action','Spell','Object','Character','Essence','Core','Dual'];
+/* Rebirth: the card types a Character deck keeps in its Armament section, on the Templates page (the author, session 100); published
+   with the look like the keyword styles, so every visitor deals by the same list. A card is gear if either type list names one. */
+var RB_GEAR_DEFAULT=['Armament','Consumable','Ongoing','Character','Background'];
+var RB_GEAR=RB_GEAR_DEFAULT.slice();
+function gearTypesClean(v){
+  if(!Array.isArray(v)) return null;
+  var seen={}, out=[];
+  v.forEach(function(t){
+    t=String(t==null?'':t).replace(/\s+/g,' ').trim().slice(0,40);
+    if(!t||seen[t.toLowerCase()]) return;
+    seen[t.toLowerCase()]=1; out.push(t);
+  });
+  return out.slice(0,30);
+}
+window.edGearTypes=function(){ return RB_GEAR.slice(); };
+window.edSetGearTypes=function(list){
+  var g=gearTypesClean(list); if(!g) return false;
+  RB_GEAR=g;
+  if(typeof setMetaSafe==='function') setMetaSafe('gearTypes',g,'the Armament types');
+  return true;
+};
 function buildVocab(){
   var sup={},sub={};
   SUPER_WORDS.forEach(function(w){sup[w]=1;});
@@ -845,6 +866,7 @@ function kwCustomToEntry(c){
   var o={name:c.name, mode:c.mode||'keyword', match:(c.match||c.name),
           reminder:c.reminder||'', reminderBare:c.reminderBare||'',
           param:c.param||'none', __custom:true, __id:c.id};
+  var ps=kwParamsClean(c.params); if(ps)o.params=ps;
   if(o.mode==='damage'){
     o.dmgKind=(c.dmgKind==='class')?'class':'type';
     o.dmgClass=(o.dmgKind==='type')?(c.dmgClass||[]).slice():[];
@@ -985,7 +1007,8 @@ var KW_HLSETS={
   gold:      ['#e6c473','#f7e3a1','#fffdf0','#ffeec2','#d8ad57'],
   platinum:  ['#ffffff','#ffffff','#ffffff','#e2fff5','#e6ecff'],
   pearl:     ['#fffaf0','#ffe3ef','#fffdf8','#f0dcff','#efe6ff'],
-  ember:     ['#241a15','#5a2408','#c24a12','#ff9a3c','#3a1c0e'],
+  /* the session 100 mockup's Molten, under Ember's name, its dark part longer (KW_HLPOS) (the author) */
+  ember:     ['#1a0500','#6b1200','#ff4a00','#ffb000','#6b1200'],
   fiery:     ['#ffe36b','#ffc02e','#ff8a1f','#f4471d','#c2160c'],
   /* Fiery with its two yellows turned aqua blue (the author, session 100) */
   caster:    ['#8ef4ff','#21c8ee','#ff8a1f','#f4471d','#c2160c'],
@@ -1009,15 +1032,52 @@ var KW_HLSETS={
   bone:      ['#6b5f4e','#a89a80','#f6f1e4','#ded3bd','#8b7f6a'],
   blood:     ['#7e0b12','#a8121c','#fff6f6','#a8121c','#4a040a'],
   ghost:     ['#bfe4ff','#eafaff','#ffffff','#dcefe0','#d9c8ff'],
+  /* the author's picks from the session 100 mockup's new ideas */
+  aurora:    ['#0b2a2a','#1fd8a0','#7affc8','#5a7cff','#b45cff'],
+  twilight:  ['#1d1240','#5a2d82','#d96a8a','#f6b26b','#2b1a52'],
+  nebula:    ['#0a0420','#3a1a7a','#d23fa8','#3fc0e8','#0a0420'],
+  celestial: ['#0c1440','#2a3d8f','#f4e6b0','#ffffff','#2a3d8f'],
+  coral:     ['#ff6f61','#ffb38a','#fff0d8','#3fc8c0','#1a8a9a'],
+  /* dark blue into a longer purple, and less of the bright yellow (the author) */
+  sunset:    ['#0d1440','#3a1466','#6a2a9a','#c2185b','#ff7043','#ffca28','#fff3c4'],
+  chaos:     ['#0a0a0a','#ff2a2a','#0a0a0a','#2a6bff','#0a0a0a'],
+  dreamweave:['#c8b6ff','#ffc6e0','#b8f0ff','#fff2b8','#c8b6ff'],
+  /* four more of the mockup's ideas, each with its effect changed as the author asked (tools/highlight_fx/table.py) */
+  tidal:     ['#04243a','#0f6e9e','#3fc6d8','#bff4f0','#0f6e9e'],
+  storm:     ['#1a1f2e','#3b4a6b','#8fa6d8','#e8f0ff','#3b4a6b'],
+  toxic:     ['#1a2600','#7cff00','#d4ff3a','#3a6600','#7cff00'],
+  umbral:    ['#000000','#1a1a22','#4a4a5a','#1a1a22','#000000'],
   /* Meant to clash: neon on near-black with no relation between neighbours (rarityGrad gives it hard edges). */
   glitch:    ['#00160b','#39ff14','#ff00d4','#0a0010','#00e5ff','#fff799',
               '#ff003c','#00160b','#b0ff00','#001018']
 };
 KW_HLSETS.bone=['#6b5f4e','#a89a80','#f6f1e4','#ded3bd','#8b7f6a'];
+/* Where a set's colours sit along its ramp, 0 to 1, for a set not spaced evenly: Ember's dark start, up to where it turns
+   orange, is 15% longer (the author, session 100). Read by holoGradient and kwGradStops. */
+var KW_HLPOS={ember:[0,0.2875,0.545,0.7725,1]};
+function hlAt(setName,i,N){
+  var p=KW_HLPOS[setName];
+  return (p&&p.length===N)?p[i]:(N===1?0.5:i/(N-1));
+}
 /* By reference, so a retuned ramp moves both; added after the literal so Object.keys lists them last in every picker. */
 KW_HLSETS.transcendent=KW_HLSETS.prism.slice();
 KW_HLSETS.mythic=KW_HLSETS.platinum.slice();
+/* The order the pickers list the sets in (the author, session 100); a set not named here goes right after Pearl. */
+var KW_HLORDER=['none','iron','steel','copper','bronze','silver','gold','platinum','pearl','ember','fiery','caster','electric',
+  'storm','coral','tidal','frost','frozen','holy','demonic','necro','toxic','arcane','esper','elven','verdant','earthen','sandy',
+  'solar','lunar','sunset','twilight','celestial','aurora','nebula','voidhl','abyssal','verdigris','chaos','umbral','bone',
+  'blood','ghost','irid','prism','dreamweave','glitch','transcendent','mythic'];
+function kwHlOrder(){
+  var known=KW_HLORDER.filter(function(k){ return Object.prototype.hasOwnProperty.call(KW_HLSETS,k); });
+  var rest=Object.keys(KW_HLSETS).filter(function(k){ return known.indexOf(k)<0; });
+  var at=known.indexOf('pearl')+1;
+  return known.slice(0,at).concat(rest,known.slice(at));
+}
 var KW_HLFX={glitch:1,transcendent:1,mythic:1};
+/* The sets with an effect of their own (the author, session 100; mcard_classic.css draws them): only the gradient moves, and a still
+   or printed card shows it as it always was. Verdigris, Blood, the metals and the three above have none of these. */
+var KW_GX={fiery:1,caster:1,ember:1,solar:1,frost:1,frozen:1,lunar:1,holy:1,demonic:1,arcane:1,esper:1,electric:1,elven:1,verdant:1,earthen:1,sandy:1,necro:1,abyssal:1,voidhl:1,bone:1,ghost:1,pearl:1,irid:1,prism:1,
+          aurora:1,twilight:1,nebula:1,celestial:1,coral:1,sunset:1,chaos:1,dreamweave:1,tidal:1,storm:1,toxic:1,umbral:1};
 
 /* Rebirth only, and absent until chosen: a card with no rarity prints with no box and nothing moved. */
 var RARITIES=[
@@ -1160,7 +1220,7 @@ function kwGradStops(a,b,hl){
   /* prism, glitch and transcendent (prism's copy) need repeated stops for hard edges; everything else blends */
   var N=set.length, lo=38, hi=54,
       hard=(hl==='prism'||hl==='glitch'||hl==='transcendent');
-  var offs=set.map(function(_,i){ return +(lo+(hi-lo)*(N===1?0.5:i/(N-1))).toFixed(2); });
+  var offs=set.map(function(_,i){ return +(lo+(hi-lo)*hlAt(hl,i,N)).toFixed(2); });
   var stops=[[a,0]];
   set.forEach(function(c,i){
     var m=mixHex(c,b,KW_HL_MIX);
@@ -1184,11 +1244,55 @@ var KW_SHAPECLASS={pill:'',box:' kw-box',point:' kw-point',lpoint:' kw-lpoint',
    {value} is still read. The built-in (Parameter) (Area) (Effect) take the value as before. With no value a placeholder stays, but {value}
    goes, or an entry's "with no value" text is used. */
 var KW_HOLDER_RE=/\((Cost|X|Parameter|Paremeter|Area|Effect)\)|\{value\}/gi;
+/* Several values (the author, session 100): an entry's `params` lists up to ten, each a number, a cost or a text value,
+   written after the keyword on a card in that order ("Gorge 2 Fire") and named (value 1), (value 2)... in its reminder.
+   A number or a cost is digits or X, a text value one word; later values may be left off. An entry saved before
+   `params` keeps its one `param`, a number or X as before. */
+var KW_VAL_MAX=10, KW_VAL_TYPES=['number','cost','text'];
+var KW_VAL_RE=/\(value\s*(\d+)\)/gi;
+function kwParamsClean(v){
+  if(!Array.isArray(v))return null;
+  return v.filter(function(t){ return KW_VAL_TYPES.indexOf(t)>=0; }).slice(0,KW_VAL_MAX);
+}
+/* The value slots an entry takes: a built-in with none declared takes one number, as it always has. */
+function kwParamsOf(k){
+  if(!k)return [];
+  var ps=kwParamsClean(k.params); if(ps)return ps;
+  if(k.param===undefined)return ['number'];
+  return (k.param&&k.param!=='none')?[k.param==='cost'?'cost':'number']:[];
+}
+/* The values' pattern after the keyword, each optional from the end: a string for RegExp. */
+function kwTailPat(k){
+  var ps=kwParamsOf(k), s='';
+  for(var i=ps.length-1;i>=0;i--){
+    var one=(ps[i]==='text')?"[A-Za-z0-9][\\w'\u2019-]*":'(?:\\d+|X)';
+    s='(?:\\s+'+one+s+')?';
+  }
+  return s;
+}
+/* The values written after a keyword: what follows the longest of its match words that the text opens with. */
+function kwValuesFrom(name,matched){
+  var t=String(matched||''), lt=t.toLowerCase(), best=-1;
+  (window.KW_MATCHES||[]).forEach(function(k){
+    if(!k||k.name!==name)return;
+    var w=String(k.match||k.name).toLowerCase();
+    if(w.length>best&&lt.slice(0,w.length)===w&&(t.length===w.length||/\s/.test(t.charAt(w.length))))best=w.length;
+  });
+  if(best<0){ var m=/\s+(\d+|X)$/i.exec(t); return m?[m[1]]:[]; }
+  var rest=t.slice(best).trim();
+  return rest?rest.split(/\s+/):[];
+}
 function kwFillReminder(k,val){
   var r=String((k&&k.reminder)||'');
-  if(val==null||val==='')return (k&&k.__custom&&k.reminderBare)||r.replace(/\s*\{value\}/gi,'');
-  var cost=!!(k&&k.__custom&&k.param==='cost');
-  return r.replace(KW_HOLDER_RE,function(m,g){ return (cost||/^cost$/i.test(g||''))?('{'+val+'}'):String(val); });
+  var vals=Array.isArray(val)?val.filter(function(v){ return v!=null&&v!==''; }):((val==null||val==='')?[]:[val]);
+  if(!vals.length)return (k&&k.__custom&&k.reminderBare)||r.replace(/\s*\{value\}/gi,'');
+  var ps=(k&&k.__custom)?kwParamsOf(k):[];
+  var put=function(i,asCost){
+    if(i>=vals.length)return null;
+    return (asCost||ps[i]==='cost')?('{'+vals[i]+'}'):String(vals[i]);
+  };
+  r=r.replace(KW_VAL_RE,function(m,n){ var v=put((+n)-1,false); return v==null?m:v; });
+  return r.replace(KW_HOLDER_RE,function(m,g){ return put(0,/^cost$/i.test(g||''))||m; });
 }
 /* For a reminder shown as written, with no card to fill it from (the Keywords page): {value} reads as (X) rather than as a symbol. */
 function kwReminderShown(r){ return String(r||'').replace(/\{value\}/gi,'(X)'); }
@@ -1201,13 +1305,10 @@ function kwReminderFor(name,matched,mode){
   if(!all.length)all=byName;
   if(!all.length)return '';
   var cust=all.filter(function(k){return k.__custom;})[0];
-  if(cust){
-    var m2=/[\s]+(\d+|X)$/i.exec(String(matched||''));
-    return kwFillReminder(cust,m2?m2[1]:null);
-  }
+  if(cust)return kwFillReminder(cust,kwValuesFrom(name,matched));
   var mv=/[\s]+(\d+|X)$/i.exec(String(matched||''));
   var val=mv?mv[1]:null;
-  var holder=/\((Cost|X|Parameter|Paremeter|Area|Effect)\)|\{value\}/i;
+  var holder=/\((Cost|X|Parameter|Paremeter|Area|Effect)\)|\{value\}|\(value\s*\d+\)/i;
   var withHolder=all.filter(function(k){return holder.test(k.reminder||'');});
   var without=all.filter(function(k){return !holder.test(k.reminder||'');});
   if(!val)return kwFillReminder(without[0]||all[0],null);
@@ -1222,7 +1323,7 @@ function kwPill(name,text,reminder,mode){
   if((mode||kwModeOf(name))==='counter')text=kwCounterLabel(text);
   var s=kwStyleFor(name);
   /* an animated set moves on a pill too, as on the face's highlight slots (session 100) */
-  var cls='kw-pill'+(KW_SHAPECLASS[s.shape]||'')+(KW_HLFX[s.hl]?' kw-fx-'+s.hl:'');
+  var cls='kw-pill'+(KW_SHAPECLASS[s.shape]||'')+(KW_HLFX[s.hl]?' kw-fx-'+s.hl:KW_GX[s.hl]?' kw-gx-'+s.hl:'');
   /* --kw-o, the ring round every letter, is the Outline colour, for a Damage Type as for a keyword */
   var st='--kw-out:'+kwGrad(s.o,s.oh,s.hl)+';--kw-fill:'+kwGrad(s.f,s.fh,s.hl)
         +';--kw-w:'+(+s.w||1.5)+'px;--kw-o:'+s.o+';color:'+s.t;
@@ -1331,9 +1432,11 @@ var _planCache=null,_planFor=null;
 function matchPlan(){
   var all=(window.KW_MATCHES||[]);
   if(_planCache&&_planFor===all)return _planCache;
-  var counters=[],kwCounters=[],rest=[];
+  var counters=[],kwCounters=[],rest=[],dmg=[];
   all.forEach(function(k){
     var mode=k.mode||'keyword', lit=rxEsc(k.match||k.name);
+    /* last, so a keyword keeps the number written after it ("Gorge 2 FI 3") before a Damage Type takes the number in front */
+    if(mode==='damage'){ dmg.push({k:k,style:k.name,pat:null}); return; }
     if(mode==='counter'){
       /* the entry name already ends in "counter", so only the plural is added */
       counters.push({k:k,style:k.name,pat:CNT_LEAD+lit+'s?'});
@@ -1346,7 +1449,7 @@ function matchPlan(){
   });
   var byLen=function(a,b){ return b.pat.length-a.pat.length; };
   counters.sort(byLen); kwCounters.sort(byLen);
-  _planCache=counters.concat(kwCounters,rest); _planFor=all;
+  _planCache=counters.concat(kwCounters,rest,dmg); _planFor=all;
   /* Compiled once per KW_MATCHES, not per segment, or a card costs thousands of lookbehinds. A /g regex is safe to reuse: replace resets lastIndex. */
   _planCache.forEach(function(ent){
     if(ent.pat){
@@ -1356,14 +1459,16 @@ function matchPlan(){
     var k=ent.k;
     var lit=String(k.match||k.name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     /* a Damage Type is a pill with or without a number (the author, session 100: session 63 had asked for the number); a number
-       after it, signed or not ("SL -1", "SL+2"), goes inside. No i, as written, so "fire" and "slash" stay prose. */
+       after it, signed or not ("SL -1", "SL+2"), or before it ("1 FI"), goes inside. No i, as written. Only its abbreviations
+       make the pill, not its name (the author, session 100); a type with none keeps its name. */
     if(k.mode==='damage'){
-      ent.re=new RegExp('(?<![\\w-])('+lit+'(?:(?:\\s+[+\\-\u2212]?|[+\\-\u2212])\\d+)?)(?![\\w-])','g');
+      var ab=k.__alias?[]:kwAliasList(k);
+      if(ab.length)lit=ab.sort(function(a,b){ return b.length-a.length; }).map(rxEsc).join('|');
+      ent.re=new RegExp('(?<![\\w-])((?:[+\\-\u2212]?\\d+\\s+)?(?:'+lit+')(?:(?:\\s+[+\\-\u2212]?|[+\\-\u2212])\\d+)?)(?![\\w-])','g');
       return;
     }
-    /* a trailing number or X goes into the pill, unless the entry declares param 'none' */
-    var takes=(k.param===undefined)||(k.param&&k.param!=='none');
-    ent.re=new RegExp('(?<![\\w-])('+lit+(takes?'(?:\\s+(?:\\d+|X))?':'')+')(?![\\w-])','gi');
+    /* the values written after it go into the pill (kwTailPat), none for an entry that takes none */
+    ent.re=new RegExp('(?<![\\w-])('+lit+kwTailPat(k)+')(?![\\w-])','gi');
   });
   return _planCache;
 }
@@ -1571,6 +1676,17 @@ function anyIdentFlag(c){
 }
 window.edAnyIdent=function(c){ return anyIdentFlag(c); };
 function splitChoiceOf(c){ return !!(c&&c.splitChoice&&rulesSplitOf(c)); }
+/* How an Armament is carried (the author, session 100): Rebirth only, an Armament card only, printed as a line at the top
+   of the rules box, above the Choice line. A card field, as the Choice line is. */
+var ARM_SLOTS=['Single-Handed','Two-Handed','Dual-Wieldable','Accessory','Armor','Head-Wear'];
+function isArmamentCard(c){
+  return edList(c&&c.superTypes).some(function(s){ return String(s).trim().toLowerCase()==='armament'; });
+}
+function armSlotOf(c){
+  if(!window.REBIRTH||!c||!isArmamentCard(c))return '';
+  var v=String(c.armSlot||'');
+  return ARM_SLOTS.indexOf(v)>=0?v:'';
+}
 function choiceTextOf(c){ return String((c&&c.choiceText)||''); }
 /* A card field, not a saga one: the Choice line is mechanics, the same in every saga (HANDOFF §4). Blank means one line; halves are real heights. */
 function choiceRowsOf(c){
@@ -1814,7 +1930,7 @@ function holoGradient(setName){
   /* Primordial covers the whole surface at hard edges (glitchStops), with no fade, or it reads as a soft rainbow; strength is still the slot's alpha. */
   if(setName==='glitch') return 'linear-gradient('+A+','+glitchStops(set).join(',')+')';
   var stops=set.map(function(col,i){
-    return col+' '+(+(lo+(hi-lo)*(N===1?0.5:i/(N-1))).toFixed(2))+'%';
+    return col+' '+(+(lo+(hi-lo)*hlAt(setName,i,N)).toFixed(2))+'%';
   });
   return 'linear-gradient('+A+',rgba(0,0,0,0) 0%,'+stops.join(',')+',rgba(0,0,0,0) 100%)';
 }
@@ -1837,6 +1953,7 @@ function holoClasses(c){
     out+=' holo-'+k;
     /* Slot and set in the card's class: two of the animated slots are pseudo-elements, which cannot carry a class; 'pin' keeps the still ramp. */
     if(KW_HLFX[h[k].set]) out+=' holo-fx-'+k+'-'+h[k].set;
+    else if(KW_GX[h[k].set]) out+=' holo-gx-'+k+'-'+h[k].set;
   });
   return out;
 }

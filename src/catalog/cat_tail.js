@@ -375,7 +375,13 @@ function linkKeywords(t) {
     (KW_MATCHES || []).forEach(function(k){
       if(!k || typeof k.match !== 'string' || !k.match) return;
       var pat = k.match.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      var re = new RegExp('(?<![\\w-])(' + pat + ')(?![\\w-])', 'gi');
+      /* A Damage Type links as its pill is made (matchPlan, ed2_core.js): by its abbreviations, not its name, and as written. */
+      if (k.mode === 'damage') {
+        var ab = k.__alias ? [] : String(k.matchAlt || '').split(/[\n,]/).map(function(s){ return s.trim(); }).filter(Boolean);
+        if (ab.length) pat = ab.sort(function(a, b){ return b.length - a.length; })
+          .map(function(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|');
+      }
+      var re = new RegExp('(?<![\\w-])(' + pat + ')(?![\\w-])', k.mode === 'damage' ? 'g' : 'gi');
       s = s.replace(re, function(m){
         var entryId = 'kwentry-'+String(k.name == null ? k.match : k.name).replace(/\s+/g,'_');
         held.push('<span class="kw-link" role="link" tabindex="0" data-kw-entry="'+e(entryId)+'">'+m+'</span>');

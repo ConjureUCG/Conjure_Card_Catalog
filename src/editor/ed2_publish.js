@@ -1047,6 +1047,7 @@ function srcNormKw(k){
   ['matchAlt','reminder','reminderBare','param','dmgKind','replaces'].forEach(function(f){
     if(o[f]!==undefined&&typeof o[f]!=='string')delete o[f]; });
   if(o.dmgClass!==undefined)o.dmgClass=srcTextList(o.dmgClass);
+  if(o.params!==undefined){ var ps=kwParamsClean(o.params); if(ps)o.params=ps; else delete o.params; }
   return o;
 }
 function kwExtraAdd(list){
@@ -2332,7 +2333,7 @@ function ttsArtPrint(form,rtMain){
    version ttsDrawCopy draws. Its art, frame, flavour, artist, revision, designer and rarity are not in it. */
 function ttsRulesPrint(form){
   var d=ttsDrawCopy(form,''), ess=isEssenceCard(d), secs=ess?null:cardSections(d);
-  return ghStableJson({
+  var sig={
     name:String(d.name||''), cost:String(d.manaCost||''), type:typeLine(d),
     rules:secs?'':String(d.ruleText||''),
     secs:(secs||[]).map(function(s){
@@ -2341,7 +2342,10 @@ function ttsRulesPrint(form){
     }),
     choice:(secs&&splitChoiceOf(d))?choiceTextOf(d):'',
     stats:ess?[]:cardOrbs(d).map(function(o){ return [String(o.type),String(o.value)]; })
-  });
+  };
+  /* only when printed, so every card without one keeps the signature it had */
+  var arm=armSlotOf(d); if(arm)sig.arm=arm;
+  return ghStableJson(sig);
 }
 /* What is drawn: the published card with its pictures at the commit just read (a branch address on the CDN can be hours
    behind it), as its own saga's version, whatever saga the catalogue is showing. */
@@ -3502,7 +3506,7 @@ window.edImportTableCopy=function(pkg,from){
   });
   /* the fields the face, the filter and the editor read, each as its type, and nothing that says where or whose it is here */
   var TEXT=['arcane','artist','attack','cmc','designer','flavor','health','lastUpdated','manaCost','revision',
-            'ruleText','variant','frame','mark','choiceText','rarity','range'];
+            'ruleText','variant','frame','mark','choiceText','rarity','range','armSlot'];
   var LISTS=['colors','superTypes','subTypes','kwReminders'];
   var NUMS=['rulesSplit','flavorRows','choiceRows'];
   var BOOLS=['splitIdent','splitChoice'];
@@ -3544,7 +3548,7 @@ window.edImportTableCopy=function(pkg,from){
     });
     return o;
   };
-  var KW_MODES={keyword:1,keyterm:1,counter:1,dice:1,damage:1}, KW_PARAMS={none:1,number:1,cost:1};
+  var KW_MODES={keyword:1,keyterm:1,counter:1,dice:1,damage:1}, KW_PARAMS={none:1,number:1,cost:1,text:1};
   var plain=function(s){ return !!s&&!/['"\\<>&`]/.test(s); };
   var kword=function(x){
     if(!isObj(x))return null;
@@ -3555,6 +3559,7 @@ window.edImportTableCopy=function(pkg,from){
            match:plain(match)?match:name, reminder:txt(x.reminder,2000)||'',
            reminderBare:txt(x.reminderBare,2000)||'',
            param:(typeof x.param==='string'&&own.call(KW_PARAMS,x.param))?x.param:'none'};
+    var ps=kwParamsClean(x.params); if(ps)o.params=ps;
     if(typeof x.matchAlt==='string')o.matchAlt=x.matchAlt.split(/[\n,]/).map(function(m){ return line(m,60); })
       .filter(plain).slice(0,20).join(',');
     if(o.mode==='damage'){

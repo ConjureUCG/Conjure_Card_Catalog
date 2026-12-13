@@ -175,12 +175,3 @@
 .td-fx-ghost.td-pfx-flash::after{content:"";position:absolute;inset:0;border-radius:6px;background:#fff;animation:tdPfxFlash .38s ease-out forwards}
 @keyframes tdPfxFlash{0%{opacity:0}35%{opacity:.85}100%{opacity:0}}
 
-@media (prefers-reduced-motion:reduce){
-  .td-card.td-fx-decl,.td-card.td-fx-play{animation:none;transform:rotate(var(--fx-lk)) translateY(-6px)}
-  .td-card.td-fx-decl.td-fx-k-fury,.td-card.td-fx-decl.td-fx-k-shade{animation:none}
-  .td-fx-icon,.td-fx-stat,.td-fx-dia,.td-fx-gem.td-fx-pop{animation:none}
-  .td-card.td-fx-myth{animation:none}
-  .td-fx-fangs.td-fx-top,.td-fx-fangs.td-fx-bot,.td-fx-flag,.td-fx-vw{animation:none}
-  .td-fx-circle.td-fx-runes .td-fx-turn,.td-fx-circle.td-fx-seal .td-fx-turn,
-  .td-fx-circle.td-fx-ground.td-fx-runes .td-fx-turn,.td-fx-circle.td-fx-ground.td-fx-seal .td-fx-turn{animation:none}
-}

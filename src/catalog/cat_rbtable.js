@@ -281,6 +281,9 @@ function tdRbPointerAt(x, y){
   var r = pan.getBoundingClientRect();
   if(!r.width || !r.height) return null;
   var r4 = function(n){ return Math.round(Math.max(0, Math.min(1, n)) * 1e4) / 1e4; };
+  /* on ConJure's 3D table, through its perspective (cat_rbgrid.js tdGfPanPt) */
+  var p3 = (typeof tdGfPanPt === 'function' && pan !== body) ? tdGfPanPt(body, x, y) : null;
+  if(p3) return {seat:'', zone:'field', fx:r4(p3.x / p3.W), fy:r4(p3.y / p3.H)};
   return {seat:'', zone:'field', fx:r4((x - r.left) / r.width), fy:r4((y - r.top) / r.height)};
 }
 function tdRbPointerPoint(p){
@@ -289,6 +292,13 @@ function tdRbPointerPoint(p){
   var pan = body ? (body.querySelector(':scope > .td-gpan') || body) : null;
   var r = pan ? pan.getBoundingClientRect() : null;
   if(!r || !r.width || !r.height) return null;
+  /* on ConJure's 3D table: the spot of the pan through the map's zoom, then the table's perspective; none outside the view */
+  if(pan !== body && typeof t3dMapScreen === 'function' && body.classList.contains('td-t3d-map')){
+    var W = pan.offsetWidth, H = pan.offsetHeight, f = (typeof tdGfXf === 'function') ? tdGfXf(W, H) : {z:1, tx:0, ty:0};
+    var lx = f.tx + f.z * (+p.fx || 0) * W, ly = f.ty + f.z * (+p.fy || 0) * H;
+    if(lx < -1 || ly < -1 || lx > W + 1 || ly > H + 1) return null;
+    return t3dMapScreen(body, lx, ly);
+  }
   var pt = {x:r.left + (+p.fx || 0) * r.width, y:r.top + (+p.fy || 0) * r.height};
   if(pan !== body){
     var br = body.getBoundingClientRect();

@@ -470,6 +470,10 @@ function tgAct(a, seat){
 function tgTray(p){
   if(!tgObj(p)) return null;
   if(p.kind === 'coin') return {kind:'coin', res:(p.res === 'Tails' ? 'Tails' : 'Heads')};
+  if(p.kind === 'hc'){
+    var pos = tgInt(p.pos, 1, 4), neg = tgInt(p.neg, 1, 4);
+    return (pos == null || neg == null) ? null : {kind:'hc', pos:pos, neg:neg};
+  }
   if(p.kind !== 'dice' || !Array.isArray(p.dice)) return null;
   var dice = p.dice.slice(0, 100).map(function(d){
     if(!Array.isArray(d)) return null;

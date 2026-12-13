@@ -1,0 +1,147 @@
+/* ---------- SLEEVES AS CARD BACKS (session 101) ----------
+   Lair Gem, Northern Lights, Molten Metal and Phantom Foil, each with any highlight gradient (the author: a sleeve and
+   a Gradient list, not dozens of sleeves; no picture under them). A sleeve's back key is 'sl-<sleeve>-<gradient>',
+   'none' for Classic, so it travels wherever a back key does: the look's back, the store tdBackKind reads, the
+   Templates page. Every face-down card is one still picture per key, made once (cjSleeveCss, under the class a back
+   already uses, .cbk-tok-<key>); only Alt zoom over a face-down card draws a sleeve live (the author: only the card
+   being looked at moves). The sleeves' own code is in src/conjure3d.html, run the first time one is drawn. */
+var CJ_SLEEVES = [
+  { key: 'lair', name: 'Lair Gem' },
+  { key: 'northern', name: 'Northern Lights' },
+  { key: 'molten', name: 'Molten Metal' },
+  { key: 'phantom', name: 'Phantom Foil' }
+];
+var CJ_SLEEVE_KEY = /^sl-(lair|northern|molten|phantom)-([a-z]+)$/;
+
+/* The highlight sets, from the editor (edHlSets, ed2_frames.js); null until the editor has loaded. */
+function cjHl(){
+  return typeof window.edHlSets === 'function' ? window.edHlSets() : null;
+}
+/* {fam, grad} for a sleeve's key, or null. A gradient is checked against the sets once the editor is there. */
+function cjSleeveOf(k){
+  var m = CJ_SLEEVE_KEY.exec(String(k || ''));
+  if(!m) return null;
+  var hl = cjHl();
+  if(m[2] !== 'none' && hl && !Object.prototype.hasOwnProperty.call(hl.sets, m[2])) return null;
+  return { fam: m[1], grad: m[2] };
+}
+function cjSleeveName(fam){
+  for(var i = 0; i < CJ_SLEEVES.length; i++) if(CJ_SLEEVES[i].key === fam) return CJ_SLEEVES[i].name;
+  return fam;
+}
+function cjGradName(g){
+  if(!g || g === 'none') return 'Classic';
+  var hl = cjHl();
+  return hl && hl.label ? hl.label(g) : g;
+}
+/* The library, with the site's gradients handed to it (src/conjure3d.html). Null where there is no WebGL 2. */
+var _cjSlSynced = false;
+function cjSleevesLib(){
+  var L = typeof window.cjSleevesRun === 'function' ? window.cjSleevesRun() : null;
+  if(!L) return null;
+  if(!_cjSlSynced){
+    var hl = cjHl();
+    if(hl){ L.useGradients(hl.sets, hl.order, hl.label); _cjSlSynced = true; }
+  }
+  return L;
+}
+/* One still per key, as a rule for the class every back already wears. Returns false where it could not be drawn;
+   the tile then shows the gradient's own colours, flat. */
+var _cjSlDone = {}, _cjSlStyle = null;
+function cjSleeveCss(k){
+  if(Object.prototype.hasOwnProperty.call(_cjSlDone, k)) return _cjSlDone[k];
+  var s = cjSleeveOf(k);
+  if(!s) return false;
+  var L = cjSleevesLib(), url = '';
+  if(L){
+    try{
+      var cv = L.still(s.fam, s.grad, 300, 420);
+      url = cv.toDataURL('image/webp', 0.86);
+      if(url.indexOf('data:image/webp') !== 0) url = cv.toDataURL('image/png');
+    }catch(_){ url = ''; }
+  }
+  if(!_cjSlStyle){
+    _cjSlStyle = document.createElement('style');
+    _cjSlStyle.id = 'cjSleeveCss';
+    document.head.appendChild(_cjSlStyle);
+  }
+  var bg;
+  if(url) bg = 'url("' + url + '")';
+  else {
+    var hl = cjHl(), st = s.grad !== 'none' && hl ? hl.sets[s.grad] : null;
+    bg = 'linear-gradient(160deg,' + (st ? st.join(',') : '#1c1c26,#3a3a4a,#1c1c26') + ')';
+  }
+  _cjSlStyle.appendChild(document.createTextNode('.cbk-tok-' + k + '{background-image:' + bg + '}'));
+  _cjSlDone[k] = !!url;
+  return _cjSlDone[k];
+}
+/* The one live sleeve on the board: Alt zoom over a face-down card. It is drawn face on inside the zoom, which the board
+   tilts as it tilts any zoomed card (tdAltTilt); the sleeve's light follows that tilt (cjSleeveTilt), and nothing turns
+   on its own (the author). */
+var _cjSlLive = null;
+function cjSleeveLiveIn(host, k){
+  cjSleeveLiveStop();
+  var s = cjSleeveOf(k), L = s ? cjSleevesLib() : null;
+  if(!L || !host) return false;
+  var r = host.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cv = document.createElement('canvas');
+  cv.className = 'cbk-sl-live';
+  cv.width = Math.max(60, Math.round((r.width || 300) * dpr));
+  cv.height = Math.max(84, Math.round((r.height || 420) * dpr));
+  host.appendChild(cv);
+  _cjSlLive = L.live(cv, s.fam, s.grad, { follow: true });
+  return true;
+}
+/* The zoom's tilt, -1..1 each way, as tdAltTilt reads it from the pointer on the board token. */
+function cjSleeveTilt(nx, ny){
+  if(_cjSlLive) _cjSlLive.view(nx, ny);
+}
+/* A big preview of a back (the Templates page): a sleeve live, any other back whole; the pointer over it tilts it as the
+   board's zoom does (18 degrees each way) and its light follows. Returns a stop function. */
+var CJ_TILT_MAX = 18;
+function cjBackPreview(box, k){
+  if(!box) return function(){};
+  box.innerHTML = "<div class='cbk-pv-in'></div>";
+  var inner = box.firstChild, s = cjSleeveOf(k), live = null;
+  if(s){
+    var L = cjSleevesLib();
+    if(L){
+      var r = box.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      var cv = document.createElement('canvas');
+      cv.className = 'cbk-sl-live';
+      cv.width = Math.max(120, Math.round((r.width || 240) * dpr));
+      cv.height = Math.max(168, Math.round((r.height || 336) * dpr));
+      inner.appendChild(cv);
+      live = L.live(cv, s.fam, s.grad, { follow: true });
+    } else {
+      cjSleeveCss(k);
+      inner.innerHTML = "<div class='cbk-tok cbk-tok-" + k + "'></div>";
+    }
+  } else if(typeof CB_MARKUP !== 'undefined' && CB_MARKUP[k]){
+    inner.innerHTML = "<div class='cbk cbk-" + k + "'>" + CB_MARKUP[k] + "</div>";
+  }
+  function tilt(nx, ny){
+    inner.style.transform = (nx || ny) ? 'rotateY(' + (nx * CJ_TILT_MAX).toFixed(2) + 'deg) rotateX(' + (-ny * CJ_TILT_MAX).toFixed(2) + 'deg)' : '';
+    if(live) live.view(nx, ny);
+    else if(typeof tdBackHolo === 'function' && inner.querySelector('.cbk'))
+      (nx || ny) ? tdBackHolo(inner, nx / 2 + 0.5, ny / 2 + 0.5) : tdBackHolo(inner);
+  }
+  function move(ev){
+    var r = box.getBoundingClientRect();
+    if(!r.width || !r.height) return;
+    tilt(Math.max(-1, Math.min(1, ((ev.clientX - r.left) / r.width - 0.5) * 2)),
+         Math.max(-1, Math.min(1, ((ev.clientY - r.top) / r.height - 0.5) * 2)));
+  }
+  function leave(){ tilt(0, 0); }
+  box.addEventListener('pointermove', move);
+  box.addEventListener('pointerleave', leave);
+  tilt(0, 0);
+  return function(){
+    box.removeEventListener('pointermove', move);
+    box.removeEventListener('pointerleave', leave);
+    if(live){ live.stop(); live = null; }
+  };
+}
+function cjSleeveLiveStop(){
+  if(_cjSlLive){ try{ _cjSlLive.stop(); }catch(_){} _cjSlLive = null; }
+}

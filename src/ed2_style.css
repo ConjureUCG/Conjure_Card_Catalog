@@ -162,6 +162,28 @@ body.light .ed2-btn.close-x:hover{color:var(--ink-on-fill);background:var(--re);
   --spect-glow:rgba(180,120,240,.35)}
 body.light{--spect:#7a3fc0;--spect-ink:#6a2fb0;--spect-fill:rgba(122,63,192,.10);
   --spect-glow:rgba(122,63,192,.28)}
+/* a sleeve's Gradient list, on its Card Back tile (session 101) */
+/* the Card Back section's big preview of the back in use, beside the tiles (session 101) */
+.tpp-backrow{display:flex;gap:20px;align-items:flex-start}
+.tpp-backrow > .tpp-backs{flex:1 1 auto;min-width:0}
+.tpp-bpv{flex:0 0 auto;width:240px;height:336px;perspective:900px}
+.tpp-bpv .cbk-pv-in{position:relative;width:100%;height:100%;transition:transform .12s ease-out;transform-style:preserve-3d}
+.tpp-bpv .cbk-pv-in > .cbk-sl-live,.tpp-bpv .cbk-pv-in > .cbk-tok{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.tpp-bpv .cbk-pv-in > .cbk{transform:scale(.32);transform-origin:0 0}
+@media (max-width:899.98px){ .tpp-backrow{flex-direction:column;align-items:center} }
+/* the Templates page's Dice section: a chip for each set of dice, the preview Roll throws them in (session 101) */
+.tpp-dice{display:flex;flex-direction:column;gap:10px}
+.tpp-dchips{display:flex;flex-wrap:wrap;gap:6px}
+.tpp-dchip.on{box-shadow:0 0 0 2px var(--go) inset}
+.tpp-dpv{position:relative;width:100%;height:340px;border-radius:12px;overflow:hidden;background:radial-gradient(70% 60% at 50% 45%,var(--s2),var(--bg) 85%)}
+.tpp-dpv > .cj-dice-layer{position:absolute;inset:0}
+.tpp-drow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tpp-dkinds{display:flex;flex-wrap:wrap;gap:6px}
+/* a sleeve dice look's Gradient list, under the chips (tppDiceGradHTML), as the sleeve's on the Card Back */
+.tpp-dgradrow:empty{display:none}
+.tpp-dgradl{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--tx)}
+.tpp-dgrad{min-width:160px;padding:3px 6px;font:inherit;font-size:12px;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
+.tpp-sgrad{display:block;width:100%;max-width:160px;margin:2px auto 0;padding:3px 6px;font:inherit;font-size:12px;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
 .ed2-btn.spect{color:var(--spect-ink);border-color:var(--spect)}
 .ed2-btn.spect:hover{background:var(--spect-fill);color:var(--spect-ink);
   border-color:var(--spect);box-shadow:0 0 8px var(--spect-glow)}
@@ -1380,3 +1402,32 @@ body.light .ed2-hl-ovr,body.arcane .ed2-hl-ovr{--ovr-face:var(--s1)}
     border-image:var(--eb-metal) 1;box-shadow:0 0 8px color-mix(in srgb,var(--eb-c) 25%,transparent)}
   body.light #pane-editor .ed2-btn:not(.nb):hover:not(:disabled),body.light #pane-editor .ed2-fmtbtn:hover{background:var(--eb-c)}
 }
+/* the Templates page's Armament Deck types (Rebirth, tppGearHTML in ed2_frames.js) */
+.tpp-gnote{margin:4px 0 8px;color:var(--td);font-size:.88rem;line-height:1.4;max-width:820px}
+.tpp-gear{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 16px}
+.tpp-gchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border-radius:999px;
+  border:1px solid var(--go);color:var(--tx);background:var(--s2);font-size:.9rem}
+.tpp-gdel{border:0;background:transparent;color:var(--td);font-size:1rem;line-height:1;cursor:pointer;padding:2px 5px;border-radius:50%}
+.tpp-gdel:hover,.tpp-gdel:focus-visible{color:var(--tx);background:rgba(255,255,255,.12)}
+.tpp-gin{font:inherit;font-size:.9rem;padding:5px 9px;border-radius:6px;border:1px solid var(--b2);background:var(--s1);color:var(--tx);width:150px}
+/* A keyword's Mode and values, right of its colours (the author, session 100): five values to a column, so all ten sit
+   beside the colours. */
+.kwp-vals{display:flex;gap:12px;align-items:flex-start;padding-left:12px;border-left:1px solid var(--b1)}
+.kwv-side{display:flex;flex-direction:column;gap:4px}
+.kwv-head{display:flex;align-items:center;gap:6px;font-family:'Crimson Pro',serif;
+  font-size:.9rem;font-weight:700;color:var(--td);white-space:nowrap}
+.kwv-head>span{flex:0 0 56px;text-align:right}
+.kwv-btn.nb{min-width:34px;justify-content:center;font-weight:700}
+.kwv-grid{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;
+  grid-auto-columns:max-content;gap:3px 14px}
+.kwv-grid:empty{display:none}
+.kwv-box{display:flex;align-items:center;gap:6px;font-family:'Crimson Pro',serif;
+  font-size:.86rem;font-weight:700;color:var(--td);white-space:nowrap}
+.kwv-box .ed2-in{width:84px}
+.kwv-none{align-self:center;font-family:'Crimson Pro',serif;font-style:italic;font-size:.86rem;color:var(--tm)}
+.kwp-ctl-vals{margin-bottom:10px}
+/* a reminder kept on after its keyword left the rules */
+.ed2-kwbtn.ed2-kwbtn-gone{border-style:dashed}
+/* the Armament picker beside Symbols (armSlotPickHTML) */
+.ed2-fmt:has(.ed2-armslot){flex-wrap:wrap;row-gap:3px;max-width:100%}
+.ed2-fmt .ed2-armslot{width:auto;flex:0 0 auto;margin-left:4px;height:auto}

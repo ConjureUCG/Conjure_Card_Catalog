@@ -47,12 +47,25 @@ function _isArmamentLegal(card){
     return s === 'armament' || s === 'ongoing';
   });
 }
+/* The types a Character deck keeps in its Armament section: the Templates page's list (edGearTypes, ed2_core.js, session 100), this
+   default where the editor's half is not loaded. */
+var DECK_GEAR_DEFAULT = ['Armament', 'Consumable', 'Ongoing', 'Character', 'Background'];
+function _gearTypes(){
+  try{ if(typeof window.edGearTypes === 'function') return window.edGearTypes(); }catch(_){}
+  return DECK_GEAR_DEFAULT.slice();
+}
+/* "Armament, Consumable and Background": the list in words, for the toasts and the legality line */
+function _gearWords(conj){
+  var l = _gearTypes();
+  return l.length < 2 ? (l[0] || 'Armament') : l.slice(0, -1).join(', ') + ' ' + conj + ' ' + l[l.length - 1];
+}
 /* Only Character decks route these: an Encounter deck's monsters are Character cards in its Main Deck, which the DM draws from. */
 function _isGearCard(card){
   if(!card) return false;
-  return _isArmamentLegal(card) || _catArr(card.superTypes).concat(_catArr(card.subTypes)).some(function(t){
-    var s = String(t).toLowerCase();
-    return s === 'character' || s === 'background';
+  var want = {};
+  _gearTypes().forEach(function(t){ want[String(t).toLowerCase()] = 1; });
+  return _catArr(card.superTypes).concat(_catArr(card.subTypes)).some(function(t){
+    return !!want[String(t).toLowerCase()];
   });
 }
 function deckGearRoutes(){
@@ -120,7 +133,7 @@ function deckSortGear(){
   ta.value = keep.join('\n');
   into.forEach(function(en){ arm.value = deckAdjustText(arm.value, en.name, en.count); });
   if(typeof window.toast === 'function')
-    window.toast(n + (n === 1 ? ' Armament, Ongoing, Character or Background card' : ' Armament, Ongoing, Character and Background cards')
+    window.toast(n + (n === 1 ? ' ' + _gearWords('or') + ' card' : ' ' + _gearWords('and') + ' cards')
       + ' moved to the Armament section');
   return n;
 }
@@ -1185,7 +1198,7 @@ function updateDeckWarnings(){
         if(key === 'armament' && gm && gm.armamentOnly && !_isGearCard(cardMap[entry.name])
            && !seenMissing['arm ' + entry.name]){
           seenMissing['arm ' + entry.name] = 1;
-          wrongDeck.push({name:entry.name, issue:'only Armament, Ongoing, Character and Background cards may be in the Armament deck'});
+          wrongDeck.push({name:entry.name, issue:'only ' + _gearWords('and') + ' cards may be in the Armament deck'});
         }
         return;
       }

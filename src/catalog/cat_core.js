@@ -356,14 +356,33 @@ function sortColorIdx(c){
   return i < 0 ? 98 : i;
 }
 
-var SMART_SUPER_ORDER = ['Character','Object','Quick','Ongoing','Slow Actions / Spells'];
+/* Armament and Consumable are Rebirth's super-types (the author, session 100). A super-type the list does not name is a
+   group of its own (smartSuperGroup), ordered by name between Ongoing and Slow Actions / Spells (smartSuperRank). */
+var SMART_SUPER_ORDER = ['Character','Armament','Consumable','Object','Quick','Ongoing','Slow Actions / Spells'];
+/* Words that only qualify another super-type ("Mythic Character"), never a group by themselves. */
+var SMART_SUPER_QUAL = ['mythic','dual'];
+function smartSuperRank(g){
+  var i = SMART_SUPER_ORDER.indexOf(g);
+  return i >= 0 ? i : SMART_SUPER_ORDER.length - 1.5;
+}
+function smartSuperCmp(ga, gb){
+  var d = smartSuperRank(ga) - smartSuperRank(gb);
+  return d !== 0 ? d : _cmpStr(ga, gb);
+}
 function smartSuperGroup(superTypes){
-  var st = _catArr(superTypes).map(function(s){ return String(s).toLowerCase(); });
+  var st = _catArr(superTypes).map(function(s){ return String(s).trim().toLowerCase(); });
   if(st.indexOf('character') >= 0) return 'Character';
+  if(st.indexOf('armament')   >= 0) return 'Armament';
+  if(st.indexOf('consumable') >= 0) return 'Consumable';
   if(st.indexOf('object')    >= 0) return 'Object';
   if(st.indexOf('quick')     >= 0) return 'Quick';
   if(st.indexOf('ongoing')   >= 0) return 'Ongoing';
-  return 'Slow Actions / Spells';
+  if(st.indexOf('action') >= 0 || st.indexOf('spell') >= 0) return 'Slow Actions / Spells';
+  /* Any other super-type, official or not, groups under its own name, the words in Title Case so spellings meet. */
+  var own = st.filter(function(s){ return s && SMART_SUPER_QUAL.indexOf(s) < 0; }).map(function(s){
+    return s.replace(/(^|[\s\-\/])([a-z])/g, function(m, a, b){ return a + b.toUpperCase(); });
+  });
+  return own.length ? own.join(' ') : 'Slow Actions / Spells';
 }
 
 /* tier 0 a value, 1 unrankable ('*'), 2 none; tiers above 0 keep their place either way, or ascending Attack opens on every card without one. */
@@ -423,10 +442,8 @@ var SORT_DEFS = [
     return sortCmp(a.lastUpdated, b.lastUpdated, dir, false, _txtInner); }},
   {key:'super', label:'Super-Type', menu:true, cmp:function(a,b,dir){
     return sortCmp(a.superTypes, b.superTypes, dir, false, function(){
-      var ai = SMART_SUPER_ORDER.indexOf(smartSuperGroup(a.superTypes));
-      var bi = SMART_SUPER_ORDER.indexOf(smartSuperGroup(b.superTypes));
-      if(ai < 0) ai = 99; if(bi < 0) bi = 99;
-      return ai !== bi ? ai - bi : _cmpStr(a.name,b.name);
+      var d = smartSuperCmp(smartSuperGroup(a.superTypes), smartSuperGroup(b.superTypes));
+      return d !== 0 ? d : _cmpStr(a.name,b.name);
     }); }},
   {key:'sub', label:'Sub-Type', menu:true, cmp:function(a,b,dir){
     return sortCmp(a.subTypes, b.subTypes, dir, false, function(){
@@ -1367,12 +1384,20 @@ function hasFusedStat(card, kind){
    nothing here reads the DOM, as both callers read their controls once, above their loop. */
 /* Every plain-text export writes rules through this: a choice card's choice line first, then one em-dash line per option,
    each kept to one line (a section name before a colon), as the dash is what marks an option. */
+/* The Armament line a Rebirth Armament prints at the top of its rules box (armSlotOf, ed2_core.js), or ''. */
+function cardArmSlot(c){
+  if(!window.REBIRTH || !c || !c.armSlot) return '';
+  return _catArr(c.superTypes).some(function(s){ return String(s).trim().toLowerCase() === 'armament'; })
+    ? String(c.armSlot) : '';
+}
 function cardPlainRules(c){
   if(!c) return '';
   var n = parseInt(c.rulesSplit, 10) || 0;
   var secs = Array.isArray(c.sections) ? c.sections : null;
-  if(!(c.splitChoice && n && secs)) return String(c.ruleText || '');
+  var arm = cardArmSlot(c);
+  if(!(c.splitChoice && n && secs)) return (arm ? arm + '\n' : '') + String(c.ruleText || '');
   var out = [];
+  if(arm) out.push(arm);
   var head = String(c.choiceText || '').trim();
   if(head) out.push(head);
   var lim = Math.min(n, secs.length);
@@ -1391,7 +1416,7 @@ window.cardPlainRules = cardPlainRules;
    Fixed in the reader, not by another writer; a card with neither returns c.ruleText itself, one property read. */
 function cardRuleText(c){
   var rt = (c && c.ruleText) || '';
-  if(!c || (!c.rulesSplit && !c.choiceText)) return rt;
+  if(!c || (!c.rulesSplit && !c.choiceText && !c.armSlot)) return rt;
   var out = rt;
   var secs = c.sections;
   if(Array.isArray(secs)){
@@ -1404,6 +1429,8 @@ function cardRuleText(c){
     }
   }
   if(c.choiceText && out.indexOf(c.choiceText) < 0) out += '\n\n' + c.choiceText;
+  var arm = cardArmSlot(c);
+  if(arm) out += '\n\n' + arm;
   return out;
 }
 function catFilterPred(f){

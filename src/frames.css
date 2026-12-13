@@ -73,7 +73,7 @@ body .mcard.fr.fr-fa .m-ph-g{width:min(36cqh,calc(84cqw/var(--n,1)))}
    which carries the site's animated sets too; blending on the inner's own ::after would flatten the inner's depth in Chrome. A face
    wearing an uploaded frame image (.fr-upl) has no layers of its own and keeps the site's highlight rules untouched: these leave it out ===== */
 body .mcard.fr.fr:not(.fr-upl).holo-bg .mcard-inner::after{display:none}
-body .mcard.fr.fr:not(.fr-upl) .m-bg-holo{position:absolute;left:8.1px;top:8.1px;width:323.8px;height:459.8px;border-radius:10px;z-index:-1;pointer-events:none;background:var(--holo-bg-img,none);opacity:var(--holo-bg-a,0);mix-blend-mode:var(--holo-bg-blend,screen)}
+body .mcard.fr.fr:not(.fr-upl) .m-bg-holo{position:absolute;left:8.1px;top:8.1px;width:323.8px;height:459.8px;border-radius:10px;z-index:-1;pointer-events:none;background-image:var(--holo-bg-img,none);background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);opacity:var(--holo-bg-a,0);mix-blend-mode:var(--holo-bg-blend,screen)}
 body .mcard.fr.fr-fa .m-bg-holo{left:0;top:0;width:100%;height:100%;border-radius:16px}
 body .mcard.fr.fr:not(.fr-upl).holo-border::before{z-index:8;clip-path:path(evenodd,"M 16,0 H 324 A 16,16 0 0 1 340,16 V 460 A 16,16 0 0 1 324,476 H 16 A 16,16 0 0 1 0,460 V 16 A 16,16 0 0 1 16,0 Z M 18.1,8.1 H 321.9 A 10,10 0 0 1 331.9,18.1 V 457.9 A 10,10 0 0 1 321.9,467.9 H 18.1 A 10,10 0 0 1 8.1,457.9 V 18.1 A 10,10 0 0 1 18.1,8.1 Z")}
 body .mcard.fr.fr-fa.holo-border::before{clip-path:path(evenodd,"M 16,1.5 H 324 A 14.5,14.5 0 0 1 338.5,16 V 460 A 14.5,14.5 0 0 1 324,474.5 H 16 A 14.5,14.5 0 0 1 1.5,460 V 16 A 14.5,14.5 0 0 1 16,1.5 Z M 16,5.5 H 324 A 10.5,10.5 0 0 1 334.5,16 V 460 A 10.5,10.5 0 0 1 324,470.5 H 16 A 10.5,10.5 0 0 1 5.5,460 V 16 A 10.5,10.5 0 0 1 16,5.5 Z")}
@@ -81,20 +81,20 @@ body.edge-none .mcard.fr.fr:not(.fr-upl).holo-border::before{display:none}
 body .mcard.fr.fr:not(.fr-upl).holo-pin .m-nameline,body .mcard.fr.fr:not(.fr-upl).holo-pin .m-rules{background:linear-gradient(var(--m-panel),var(--m-panel)) padding-box,var(--pin,var(--frame)) border-box}
 body .mcard.fr.fr:not(.fr-upl).holo-pin .m-typeline::before{background-image:var(--pin,var(--frame));background-size:var(--gsize,auto);background-position:var(--gpos,0 0);background-blend-mode:normal}
 body .mcard.fr.fr:not(.fr-upl).holo-pin .m-tl-panel{background:linear-gradient(var(--m-panel),var(--m-panel)),var(--pin,var(--frame));background-size:auto,var(--gsize,auto);background-position:0 0,var(--gpos,0 0);background-blend-mode:normal}
-body .mcard.fr.fr .m-pin-holo{position:absolute;z-index:8;pointer-events:none;display:none;box-sizing:border-box;border:4px solid transparent;border-radius:7px;background:var(--holo-pin-img,none) border-box;opacity:var(--holo-pin-a,0);mix-blend-mode:var(--holo-pin-blend,screen);-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude}
+body .mcard.fr.fr .m-pin-holo{position:absolute;z-index:8;pointer-events:none;display:none;box-sizing:border-box;border:4px solid transparent;border-radius:7px;background:var(--holo-pin-img,none) border-box;background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);opacity:var(--holo-pin-a,0);mix-blend-mode:var(--holo-pin-blend,screen);-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude}
 body .mcard.fr.fr.holo-pin .m-pin-holo{display:block}
 body .mcard.fr.fr .m-pin-holo[data-box='type']{border:0;border-radius:0;-webkit-mask:none;mask:none}
 body .mcard.fr.fr-fa .m-art-holo{display:none}
-body .mcard.fr.fr-fa.holo-image .art-full::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--holo-image-img,none);opacity:var(--holo-image-a,0);mix-blend-mode:var(--holo-image-blend,screen)}
-body .mcard.fr.fr-fa.holo-fx-image-glitch .art-full::after{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
-body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-glitch .m-bg-holo{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
-body .mcard.fr.fr.holo-pin.holo-fx-pin-glitch .m-pin-holo{background-size:320% 100%;animation:mHoloGlitch 1.7s steps(1,end) infinite}
-body .mcard.fr.fr-fa.holo-fx-image-transcendent .art-full::after{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
-body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-transcendent .m-bg-holo{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
-body .mcard.fr.fr.holo-pin.holo-fx-pin-transcendent .m-pin-holo{background-size:280% 100%;animation:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
-body .mcard.fr.fr-fa.holo-fx-image-mythic .art-full::after{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
-body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-mythic .m-bg-holo{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
-body .mcard.fr.fr.holo-pin.holo-fx-pin-mythic .m-pin-holo{background-size:300% 100%;animation:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
+body .mcard.fr.fr-fa.holo-image .art-full::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--holo-image-img,none);background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);opacity:var(--holo-image-a,0);mix-blend-mode:var(--holo-image-blend,screen)}
+body .mcard.fr.fr-fa.holo-fx-image-glitch .art-full::after{background-size:calc(var(--hl-w,100%) * 3.2) var(--hl-h,100%);--fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
+body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-glitch .m-bg-holo{background-size:calc(var(--hl-w,100%) * 3.2) var(--hl-h,100%);--fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-glitch .m-pin-holo{background-size:calc(var(--hl-w,100%) * 3.2) var(--hl-h,100%);--fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
+body .mcard.fr.fr-fa.holo-fx-image-transcendent .art-full::after{background-size:calc(var(--hl-w,100%) * 2.8) var(--hl-h,100%);--fx-anim:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
+body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-transcendent .m-bg-holo{background-size:calc(var(--hl-w,100%) * 2.8) var(--hl-h,100%);--fx-anim:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-transcendent .m-pin-holo{background-size:calc(var(--hl-w,100%) * 2.8) var(--hl-h,100%);--fx-anim:mHoloTransRamp 5.9s ease-in-out infinite,mHoloTransFade 3.7s ease-in-out infinite}
+body .mcard.fr.fr-fa.holo-fx-image-mythic .art-full::after{background-size:calc(var(--hl-w,100%) * 3) var(--hl-h,100%);--fx-anim:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
+body .mcard.fr.fr:not(.fr-upl).holo-fx-bg-mythic .m-bg-holo{background-size:calc(var(--hl-w,100%) * 3) var(--hl-h,100%);--fx-anim:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
+body .mcard.fr.fr.holo-pin.holo-fx-pin-mythic .m-pin-holo{background-size:calc(var(--hl-w,100%) * 3) var(--hl-h,100%);--fx-anim:mHoloMythRamp 8.2s linear infinite,mHoloMythBlip 9s steps(1,end) infinite}
 /* a stat icon: its layers stacked in one slot, on a face and on the Templates page */
 body .mcard.fr.fr .m-orb-slot,body .tpp-icons .m-orb-slot{position:relative;--orbS:3px}
 body .mcard.fr.fr .m-orb-slot svg,body .tpp-icons .m-orb-slot svg{position:absolute;left:0;top:0;width:100%;height:100%}

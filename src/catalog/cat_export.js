@@ -260,7 +260,8 @@ function _rasterise(xml, W, H, scale, type, quality, bg){
   return new Promise(function(resolve, reject){
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'">'
       + '<foreignObject width="100%" height="100%">'
-      + '<body xmlns="http://www.w3.org/1999/xhtml" class="' + (document.body.className||'') + '"'
+      /* fx-still: a picture is a still card, so the highlight gradients' own effects stay off (mcard_classic.css) */
+      + '<body xmlns="http://www.w3.org/1999/xhtml" class="' + (document.body.className||'') + ' fx-still"'
       +      ' style="margin:0;width:'+W+'px;height:'+H+'px">'
       + '<style><![CDATA[' + _faceCss() + ']]></style>' + xml
       + '</body></foreignObject></svg>';
@@ -300,8 +301,8 @@ function faceToBlob(card, scale, type, quality, bg){
     if(!face){ cleanup(); reject(new Error('no face element')); return; }
 
     /* The host is the face at 340px, so `scale` output pixels a CSS pixel; why[] is each missing picture's reason. */
-    var missing = 0, why = [];
-    _inlineArt(host, scale, false).then(function(r){ missing = r.missing; why = r.why; finish(); },
+    var missing = 0, why = [], pics = 0;
+    _inlineArt(host, scale, false).then(function(r){ missing = r.missing; why = r.why; pics = r.pics ? r.pics.length : 0; finish(); },
                                        function(err){ cleanup(); reject(err); });
     function finish(){
       /* The .mcard-fit wrapper, not the bare .mcard, which has no size of its own; and inside a <body> with the page's classes,
@@ -311,7 +312,7 @@ function faceToBlob(card, scale, type, quality, bg){
       try{ xml = new XMLSerializer().serializeToString(wrap); }
       catch(err){ cleanup(); reject(err); return; }
       _rasterise(xml, W, H, scale, type, quality, bg).then(function(b){
-        cleanup(); resolve({blob:b, missingArt:missing, why:why});
+        cleanup(); resolve({blob:b, missingArt:missing, why:why, pics:pics});
       }, function(err){ cleanup(); reject(err); });
     }
   });

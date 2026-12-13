@@ -61,6 +61,7 @@ function rulesAreaHTML(c,rulesAlign,rules,flavor){
     +(flavor?' has-flavor':'')+" "+rulesAlign+"'>"
     +frBoxHTML('rules')
     +markLayerHTML(c)
+    +armSlotHTML(c)
     +(choice?("<div class='m-choice'"+(cRows?" data-rows='"+cRows+"'":"")+">"
       +(choiceHTML||'&nbsp;')+"</div>"):'')
     +"<div class='m-rsecs'>"+body+"</div>"
@@ -769,6 +770,7 @@ function rulesEditorHTML(c){
       +"<button type='button' class='ed2-fmtbtn ed2-symbtn' title='Type a symbol at the cursor' "
         +"aria-haspopup='dialog' aria-expanded='false' onmousedown='edSymHold(event)' "
         +"onclick='edOpenSymbols(this,0,event)'>Symbols <span class='ed2-caret' aria-hidden='true'>&#9662;</span></button>"
+      +armSlotPickHTML(c)
     +"</span></label>";
   if(!n){
     return "<div class='ed2-field' style='flex:1;display:flex;flex-direction:column'>"
@@ -921,6 +923,31 @@ window.edToggleTesting=function(on){
   toast(want?'Test card - Publish leaves it out of the catalogue':'No longer a Test card');
 };
 /* Typed into: no renderFields(), which would take the caret out of the field on every key. */
+/* Beside Symbols, in Rebirth; shown only while the card is an Armament (edSyncArmSlot, as its super-types change). */
+function armSlotPickHTML(c){
+  if(!window.REBIRTH)return '';
+  var cur=armSlotOf(c)||'';
+  return "<select class='ed2-in tiny ed2-armslot' id='f-armslot' aria-label='Armament' "
+    +"title='How this Armament is carried: printed at the top of the rules box' "
+    +"onchange='edSetArmSlot(this.value)'"+(isArmamentCard(c)?'':" style='display:none'")+">"
+    +"<option value=''"+(cur?'':' selected')+">Armament: none</option>"
+    +ARM_SLOTS.map(function(s){ return "<option value='"+s+"'"+(cur===s?' selected':'')+">"+s+"</option>"; }).join('')
+    +"</select>";
+}
+window.edSetArmSlot=function(v){
+  var c=curCard(); if(!c)return;
+  var s=String(v||'');
+  if(ARM_SLOTS.indexOf(s)>=0)c.armSlot=s; else delete c.armSlot;
+  markDirty(c);
+  renderPreview(c);
+};
+function edSyncArmSlot(){
+  var sel=document.getElementById('f-armslot'), c=curCard();
+  if(!sel||!c)return;
+  var on=isArmamentCard(c);
+  sel.style.display=on?'':'none';
+  sel.value=on?(armSlotOf(c)||''):'';
+}
 window.edSetChoiceText=function(v){
   var c=curCard(); if(!c)return;
   var s=String(v||'');
@@ -1031,7 +1058,7 @@ function artPutBackHTML(c){
 window.edHoloSectionHTML=function(c){ return holoSectionHTML(c); };
 function holoSectionHTML(c){
   var live=holoLive(c);
-  var setOpts=['none'].concat(Object.keys(KW_HLSETS).filter(function(k){return k!=='none'&&KW_HLSETS[k];}));
+  var setOpts=['none'].concat(kwHlOrder().filter(function(k){return k!=='none'&&KW_HLSETS[k];}));
   var rows=HOLO_SLOTS.map(function(k){
     var v=live[k];
     var opts=setOpts.map(function(o){ return "<option value='"+o+"'"+(v.set===o?' selected':'')+">"
@@ -1273,6 +1300,8 @@ function alignFrameGradients(root){
   cards.forEach(function(card){
     var cw=card.offsetWidth, ch=card.offsetHeight;
     if(!cw||!ch)return;
+    /* the Pinlines set's own layer, under the frame's, where the boxes carry it (a face with no frame layers of its own) */
+    var pinLayer=card.classList.contains('holo-pin')&&(!card.classList.contains('fr')||card.classList.contains('fr-upl'));
     /* .m-namebox and .m-typebox are hidden leftovers: with a null offsetParent they cost nothing here. */
     card.querySelectorAll('.m-nameline,.m-typeline,.m-rules,.m-namebox,.m-typebox').forEach(function(el){
       var x=0,y=0,n=el;
@@ -1282,6 +1311,7 @@ function alignFrameGradients(root){
       var sz=[],ps=[];
       for(var i=0;i<layers-1;i++){ sz.push('auto'); ps.push('0 0'); }
       sz.push(cw+'px '+ch+'px'); ps.push((-x)+'px '+(-y)+'px');
+      if(pinLayer&&layers>=3&&!el.classList.contains('m-typeline')){ sz[layers-2]=cw+'px '+ch+'px'; ps[layers-2]=(-x)+'px '+(-y)+'px'; }
       el.style.backgroundSize=sz.join(', ');
       el.style.backgroundPosition=ps.join(', ');
       // For the pseudo-elements, which inherit custom properties: the type line's ::after needs the same offsets.
@@ -1302,7 +1332,21 @@ function alignFrameGradients(root){
       if(art)art.style.marginTop='';
       if(orbs)orbs.style.top='';
     }
+    /* One card-wide sheet for the highlight slots (the author, session 100): each is the card's size and placed minus where
+       its box sits, so every box shows its part of the gradient the outline shows (mcard_classic.css, frames.css). The frame
+       code places the sheen and the Pinlines overlays itself (frDecorateCard). After the lift, which moves the art. */
+    card.style.setProperty('--hl-w',cw+'px'); card.style.setProperty('--hl-h',ch+'px');
+    card.style.setProperty('--hl-x','0px'); card.style.setProperty('--hl-y','0px');
+    card.querySelectorAll('.mcard-inner,.m-art-holo,.art-full').forEach(function(el){ hlPlace(el,card); });
   });
+}
+/* A highlight layer's place on the card's sheet: minus its padding box's offset in the card (a ::before or ::after at inset 0
+   sits there too). Pass bx for a layer drawn from the border box (the Pinlines overlays). */
+function hlPlace(el,card,bx){
+  var x=0,y=0,n=el;
+  while(n&&n!==card){ x+=n.offsetLeft; y+=n.offsetTop; n=n.offsetParent; }
+  if(!bx){ x+=el.clientLeft; y+=el.clientTop; }
+  el.style.setProperty('--hl-x',(-x)+'px'); el.style.setProperty('--hl-y',(-y)+'px');
 }
 /* A binary search, as every probe forces a layout; hi is tried first, as most text fits at full size (one probe).
    fits() must be monotonic: if a size fits, every smaller one does. */
@@ -1407,6 +1451,9 @@ function fitFace(root){
     var bodies=[].slice.call(box.querySelectorAll('.m-rsec .m-rules-body'));
     bodies.forEach(function(b){ b.style.fontSize=RMAX+'px'; });
 
+    /* the Armament line, one row, above the Choice line */
+    var am=ownRow(box,'m-armslot');
+    if(am)fitRowBlock(am, 1, CBASE, CMIN, CBASE);
     var ch=ownRow(box,'m-choice');
     if(ch){
       /* Blank means one row, not automatic: the line is fitted into it and shrinks rather than being cut off. */
@@ -2018,6 +2065,7 @@ function renderTypeToks(){
     sub.innerHTML=(c.subTypes||[]).map(function(t,i){return typeTokHTML('sub',t,i);}).join('')||none;
     edBindTypeDrag(sub);
   }
+  edSyncArmSlot();
 }
 
 /* The chips are moved, not re-rendered, mid-drag (that would destroy the captured element); bound to the row, which survives. */
@@ -2110,9 +2158,8 @@ function detectKeywords(txt){
     /* A Damage Type has no reminder to offer. */
     if(k.mode==='damage')return;
     var pat=k.match.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    /* The trailing value is captured as pillifyRules does it, so kwReminderFor can fill {value}; these are strings for RegExp, so escapes are doubled. */
-    var takes=(k.param===undefined)||(k.param&&k.param!=='none');
-    var tail=takes?'(?:\\s+(?:\\d+|X))?':'';
+    /* The values are captured as pillifyRules does it (kwTailPat), so kwReminderFor can fill them in; these are strings for RegExp, so escapes are doubled. */
+    var tail=kwTailPat(k);
     var re; try{ re=new RegExp('(?<![\\w-])('+pat+tail+')(?![\\w-])','i'); }
     catch(_){ re=new RegExp('\\b'+pat+tail+'\\b','i'); }
     var m=re.exec(txt);
@@ -2124,12 +2171,21 @@ function renderKwBar(){
   var c=curCard(); var bar=document.getElementById('f-kwbar'); if(!bar)return;
   if(!c){ bar.innerHTML=''; return; }
   var kws=detectKeywords(c.ruleText||'');
+  /* A reminder left on with its keyword gone from the rules keeps its button, as the reminder still shows on the card;
+     turned off, it goes (the author, session 100). */
+  var seen={}; kws.forEach(function(k){ seen[k.name]=1; });
+  kwRemindersOf(edFieldSource(c)).forEach(function(name){
+    if(seen[name])return;
+    var k=(kwMatchesList()).filter(function(x){ return x&&x.name===name; })[0];
+    if(!k||!kwReminderFor(name,name,k.mode||'keyword'))return;
+    seen[name]=1; kws.push(Object.assign({},k,{__matched:name,__gone:true}));
+  });
   if(!kws.length){ bar.innerHTML="<div class='ed2-kwbar-title'>Keyword Reminders</div><div class='ed2-kwbar-empty'>No keywords detected in the rule text.</div>"; return; }
   bar.innerHTML="<div class='ed2-kwbar-title'>Toggle Reminder Text</div>"
     +"<div class='ed2-kwbtns'>"+kws.map(function(k){
       var on=(kwRemindersOf(edFieldSource(c)).indexOf(k.name)>=0)?' on':'';
       var label=(k.mode==='keyword'&&PILLS_ON)?kwPill(k.name,e(k.name)):e(k.name);
-      return "<button class='ed2-kwbtn"+on+(k.mode==='keyword'?' ed2-kwbtn-pill':'')
+      return "<button class='ed2-kwbtn"+on+(k.mode==='keyword'?' ed2-kwbtn-pill':'')+(k.__gone?' ed2-kwbtn-gone':'')
         /* The name as data, so the handler is the same text on every button. */
         +"' data-kw='"+e(k.name)+"' onclick='edToggleKw(this.dataset.kw)' title='"
         +e(kwReminderFor(k.name,k.__matched,k.mode||'keyword'))+"'>"+label+"</button>";
@@ -2436,7 +2492,9 @@ function currentPackBody(){
     kwStyles:JSON.parse(JSON.stringify(KWSTYLE)), pillsOn:PILLS_ON,
     kwCustom:JSON.parse(JSON.stringify(KWCUSTOM)),
     /* the frame, stat icon set and card back (ed2_frames.js): published with the look, so a fresh visitor starts with them */
-    cardLook:frLookBody()};
+    cardLook:frLookBody(),
+    /* Rebirth's Armament types (ed2_core.js), a rule of the game, so a visitor takes the published list */
+    gearTypes:RB_GEAR.slice()};
 }
 /* A pack plus the display settings that are no part of a pack but must survive a backup (kwHover). */
 function currentSettingsBody(){
@@ -2462,6 +2520,7 @@ function applyPackBody(pk){
   var nDefaults=tplNormDefaults(pk.tplDefaults?pk.tplDefaults
     :{h:{fit:pk.fitMode||'contain'},v:{fit:pk.fitMode||'contain'}});
   var nKw=(pk.kwStyles&&typeof pk.kwStyles==='object')?kwStylesClean(pk.kwStyles):null;
+  var nGear=gearTypesClean(pk.gearTypes);
   /* a pack's black or white edge, and its pinMode, from before session 91 are read as the outline on */
   var edge=(EDGE_MODES.indexOf(pk.edgeMode)>=0)?pk.edgeMode:'gradient';
   /* Entries the pack lacks are deleted from the store too, as boot reads the store, which is never cleared whole. ghApplyDefaultLook
@@ -2493,6 +2552,7 @@ function applyPackBody(pk){
       meta('edgeMode',edge);
       meta('customTemplate',Object.keys(slots).length>0);
       if(pk.cardLook&&typeof pk.cardLook==='object')meta('cardLook',frLookClean(pk.cardLook));
+      if(nGear)meta('gearTypes',nGear);
       if(nCustom){
         gone.forEach(function(x){ K.delete(x.id); });
         nCustom.forEach(function(x){ K.put(x); });
@@ -2510,6 +2570,7 @@ function applyPackBody(pk){
     if(nKw)KWSTYLE=nKw;
     if(pk.pillsOn!=null)PILLS_ON=!!pk.pillsOn;
     if(pk.kwHover!=null)KW_HOVER=!!pk.kwHover;
+    if(nGear)RB_GEAR=nGear;
     edApplyEdge(edge);
     if(nCustom){ KWCUSTOM=nCustom; edApplyCustomEntries(); }
     if(pk.cardLook&&typeof pk.cardLook==='object'){ window.edApplyLook(pk.cardLook,false); window.edLookSaved(true); }

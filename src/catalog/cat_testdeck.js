@@ -368,6 +368,9 @@ window.tdZoneFrame = tdZoneFrame;
 function tdPointerAt(x, y){
   /* At a Rebirth table, only over the shared Field. */
   if(typeof tdRbOn === 'function' && tdRbOn()) return tdRbPointerAt(x, y);
+  /* Over ConJure's 3D table, what it draws there, sent in the same fractions (cat_table3d.js). */
+  var t3 = (typeof t3dPointerAt === 'function') ? t3dPointerAt(x, y) : void 0;
+  if(t3 !== void 0) return t3;
   var hit = document.elementFromPoint(x, y);
   var half = hit && hit.closest ? hit.closest('#tdBoard .td-half') : null;
   if(!half) return null;
@@ -389,6 +392,8 @@ function tdPointerPoint(p){
   var host = document.getElementById('tdBoard');
   if(!host || !p) return null;
   if(typeof tdRbOn === 'function' && tdRbOn()) return tdRbPointerPoint(p);
+  var t3 = (typeof t3dPointerPoint === 'function') ? t3dPointerPoint(p) : void 0;
+  if(t3 !== void 0) return t3;
   /* A card there but not shown (a compact half's folded Grave) has no size, so its zone takes the cursor. */
   if(p.uid){
     var card = host.querySelector('.td-card' + tdSel(p.uid));
@@ -1139,12 +1144,12 @@ function tdDmZoneFor(toId){
   if(toId === 'deck') return 'dmdeck';
   return (toId === 'field' || TD_DM_ZONES[toId]) ? toId : '';
 }
-/* Background, Ongoing, Armament: the lowest of a card's super-types, else of its sub-types (Rebirth's cards are typed by
-   hand); a card of none of the three after them. */
-var TD_GEAR_RANK = {background:0, ongoing:1, armament:2};
+/* Background, Ongoing, Armament, Consumable: the lowest of a card's super-types, else of its sub-types (Rebirth's cards are
+   typed by hand); a card of none of them after them. */
+var TD_GEAR_RANK = {background:0, ongoing:1, armament:2, consumable:3};
 function tdGearRank(c){
   var rank = function(list){
-    var best = 3;
+    var best = 4;
     _catArr(list).forEach(function(t){
       var r = TD_GEAR_RANK[String(t).toLowerCase()];
       if(r != null && r < best) best = r;
@@ -1152,7 +1157,7 @@ function tdGearRank(c){
     return best;
   };
   var r = rank(c && c.superTypes);
-  return r < 3 ? r : rank(c && c.subTypes);
+  return r < 4 ? r : rank(c && c.subTypes);
 }
 function tdGearOrder(a, b){
   var d = tdGearRank(a.card) - tdGearRank(b.card);
@@ -1700,17 +1705,21 @@ function tdFitTitles(root){
   [].forEach.call(host.querySelectorAll('.td-zname'), tdFitRail);
 }
 /* A zone's name sets no height of its own (contain:inline-size, testdeck.css): it shrinks to what the rail has, down
-   to a floor, then the ellipsis. It runs vertical-rl, so its length is its height. */
+   to a floor, then the ellipsis. Down a rail (vertical-rl) its length is its height; across a zone's top left, as the
+   main board's areas have it (ConJure's lane label, session 101), its width. A folded zone's bar is left as it is. */
 var TD_RAIL_FLOOR = 0.6;
 function tdFitRail(el){
   if(!el) return;
   el.style.fontSize = '';
   var max = parseFloat(getComputedStyle(el).fontSize);
-  if(!(max > 0) || !el.clientHeight) return;
-  if(!/^vertical/.test(getComputedStyle(el).writingMode)) return;   /* a folded zone's bar */
-  if(el.scrollHeight <= el.clientHeight + 0.5) return;
+  if(!(max > 0)) return;
+  var down = /^vertical/.test(getComputedStyle(el).writingMode);
+  if(!down && el.closest('.td-fold')) return;
+  var over = down ? function(){ return el.scrollHeight > el.clientHeight + 0.5; }
+                  : function(){ return el.scrollWidth > el.clientWidth + 0.5; };
+  if(!(down ? el.clientHeight : el.clientWidth) || !over()) return;
   var min = Math.max(6.5, max * TD_RAIL_FLOOR), size = max, guard = 0;
-  while(size > min && el.scrollHeight > el.clientHeight + 0.5 && guard++ < 60){
+  while(size > min && over() && guard++ < 60){
     size -= 0.5;
     el.style.fontSize = size + 'px';
   }
@@ -1743,6 +1752,14 @@ function tdRewardsHTML(){
 
 
 var TD_ADJ = [-10, -1, 1, 10];
+/* A stat's adjusters, in the order they are drawn. Rebirth's ATK steps by one alone, its +1 and -1 each the row's whole
+   width, one over the other; its HP and MP by one, five and ten, +1 +5 +10 over -1 -5 -10 (the author). Every other stat
+   as it always was: TD_ADJ, +10 +1 over -1 -10, laid in the panel's own order (testdeck.css). */
+function tdAdjFor(id){
+  if(REBIRTH && id === 'atk') return {list:[1, -1], cls:'td-adj-2'};
+  if(REBIRTH && (id === 'hp' || id === 'mp')) return {list:[1, 5, 10, -1, -5, -10], cls:'td-adj-6'};
+  return {list:TD_ADJ.slice().reverse(), cls:''};
+}
 
 /* Starting Life is read from the deck type's own rules text ('<n> Life', GAME_MODES in cat_deck.js), so the counter
    and the Deck Rules cannot disagree. */
@@ -2302,11 +2319,12 @@ function tdRenderCounters(){
       /* The buttons wear their stat's colour from ORB_FILL, the map edOrbSvg paints from. */
       var tint = tdStatTint(d.id);
       /* data-ctr names the stat, so a rule for Life's adjusters does not also grow Rebirth's three. */
+      var adj = tdAdjFor(d.id);
       return "<div class='td-ctr td-ctr-stat' data-ctr='" + e(d.id) + "'"
         + (tint ? " style='--stat-fill:" + tint.fill + ";--stat-ink:" + tint.ink + "'" : '')
         + (d.hint ? " title='" + e(d.hint) + "'" : '') + ">"
-        + "<span class='td-ctr-btns'>"
-        + TD_ADJ.slice().reverse().map(function(n){
+        + "<span class='td-ctr-btns" + (adj.cls ? ' ' + adj.cls : '') + "'>"
+        + adj.list.map(function(n){
             /* aria-label: "+10" alone does not say what goes up. */
             return "<button class='td-ctr-b" + (n > 0 ? ' up' : ' dn')
               + (tint ? ' td-ctr-b-tint' : '') + "'"
@@ -2323,7 +2341,8 @@ function tdRenderCounters(){
           + " onfocus='this.select()'"
           + " onkeydown=\"tdCtrKey(event,'" + d.id + "')\">"
         + "</span>"
-        + "<span class='td-ctr-valbox'>" + orb
+        /* .td-ctr-n: the number alone, which ConJure's 3D table shows in place of the orb (testdeck.css, cat_table3d.js) */
+        + "<span class='td-ctr-valbox'>" + orb + "<span class='td-ctr-n'>" + e(String(v)) + "</span>"
         + (d.hint ? "<span class='td-ctr-warn'>!</span>" : '') + "</span>"
         + "</div>";
     }).join('');
@@ -2399,6 +2418,9 @@ function tdRenderCounters(){
     + "<div id='tdTurn' class='td-turn-host'></div>"
     + (mkHost ? '' : mkBox) + tokenBox + "</div>";
   if(mkHost) mkHost.innerHTML = mkBox;
+  /* ConJure's 3D table: Keyword, Special, Color and the Dice Tray stand in the top row, left of Record Log, before
+     anything finds them by their ids (cat_table3d.js) */
+  if(typeof t3dPlaceMk === 'function') t3dPlaceMk(host);
   tdRenderTurn();
   /* After the markup, which it fills; tdRender fills the bar itself only when this returns false. */
   var barDone = false;
@@ -2564,8 +2586,34 @@ function tdDiceShapes(){
   });
   return _tdDiceP2D;
 }
+/* A die in the stat icon set the viewer's template uses (edDieSvg, the author, session 100), as a picture per die and set,
+   drawn again once it has decoded; null where the editor's half is not loaded, and the tray draws its own metal die. */
+var _tdDieLooks = {};
+var TD_DIE_MID = {4:2.6, 12:0.41};
+function tdDieLook(n, own){
+  if(typeof window.edDieSvg !== 'function') return null;
+  var col = own || tdColorFill(TD_DIE_COLOR[n]), mode = '';
+  try{ mode = (typeof window.edOrbMode === 'function') ? String(window.edOrbMode() || '') : ''; }catch(_){}
+  var key = n + '|' + mode + '|' + col;
+  if(_tdDieLooks[key]) return _tdDieLooks[key];
+  var r = window.edDieSvg(n, col);
+  if(!r || !r.svg) return null;
+  var img = new Image();
+  img.onload = function(){ tdDiceDraw(); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg);
+  return (_tdDieLooks[key] = {img:img, ink:r.ink, svg:r.svg});
+}
 function tdDiceDrawOne(cx, d, S){
   var R = d.R, base = tdColorFill(TD_DIE_COLOR[d.n]), ink = tdColorInk(TD_DIE_COLOR[d.n]);
+  var hc = d.hc ? TD_HC[d.hc] : null;
+  if(hc){ base = hc.body; ink = hc.ink; }
+  var look = tdDieLook(d.n, hc ? hc.body : '');
+  if(look && !(look.img.complete && look.img.naturalWidth)) look = null;
+  if(hc && d.rest){
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if(!d.restAt) d.restAt = now;
+    tdHcGlow(cx, d, now);
+  }
   if(d.flash > 0){
     var g = cx.createRadialGradient(d.x, d.y, 0, d.x, d.y, R * 2.6);
     g.addColorStop(0, 'rgba(255,246,216,' + (0.72 * d.flash) + ')');
@@ -2581,13 +2629,25 @@ function tdDiceDrawOne(cx, d, S){
   }
   cx.save();
   cx.translate(d.x, d.y); cx.rotate(d.a);
+  /* the picture's 38-unit box is the 24-unit die scaled 1.7, in a 46-unit view */
+  if(look){ var u = (R * 2) / 24 / 1.7; cx.drawImage(look.img, -23 * u, -23 * u, 46 * u, 46 * u); }
   var s = (R * 2) / 24; cx.scale(s, s); cx.translate(-12, -12);
   cx.lineJoin = 'round';
-  cx.fillStyle = ink; cx.globalAlpha = .82;
-  cx.fill(S[d.n][0]); cx.globalAlpha = 1;
-  cx.lineWidth = 2.3;
-  cx.strokeStyle = tdDiceMetal(cx, base, ink, 0, 24);
-  cx.stroke(S[d.n][0]);
+  if(!look){
+    cx.fillStyle = ink; cx.globalAlpha = .82;
+    cx.fill(S[d.n][0]); cx.globalAlpha = 1;
+    cx.lineWidth = 2.3;
+    cx.strokeStyle = tdDiceMetal(cx, base, ink, 0, 24);
+    cx.stroke(S[d.n][0]);
+  }
+  /* a Handling Check die wears its highlight set over the body: Holy on the added one, Demonic on the one taken away */
+  if(hc){
+    cx.save(); cx.clip(S[d.n][0]);
+    var hg = cx.createLinearGradient(0, 0, 24, 24);
+    hc.grad.forEach(function(c, i){ hg.addColorStop(i / (hc.grad.length - 1), c); });
+    cx.globalAlpha = .5; cx.fillStyle = hg; cx.fillRect(0, 0, 24, 24);
+    cx.restore();
+  }
   if(S[d.n][1]){
     /* Faded once landed: on a D4 the inner line and the numeral want the same pixels. */
     cx.globalAlpha = d.rest ? .22 : .6; cx.lineWidth = 1.4;
@@ -2597,17 +2657,198 @@ function tdDiceDrawOne(cx, d, S){
   cx.restore();
   if(d.rest){
     cx.font = '700 ' + Math.round(R * 0.86) + 'px Cinzel, serif';
-    cx.fillStyle = base; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillStyle = base; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
     cx.shadowColor = 'rgba(0,0,0,.9)'; cx.shadowBlur = 3;
-    /* a triangle's mass is low, so its numeral sits low with it */
-    cx.fillText(d.v, d.x, d.y + (d.n === 4 ? R * 0.30 : 0));
+    /* Centred on the shape's centre of area (a D4's and a D12's are low, TD_DIE_MID in the die's 24 units) by the digits' own
+       ink: Cinzel's 'middle' baseline sat them high (the author, session 100). */
+    var tm = cx.measureText(String(d.v)), asc = tm.actualBoundingBoxAscent, dsc = tm.actualBoundingBoxDescent;
+    var ty = d.y + (TD_DIE_MID[d.n] || 0) * R / 12 + ((asc && isFinite(asc)) ? (asc - (dsc || 0)) / 2 : R * 0.3);
+    /* on a stat icon die, the icon's own numeral: white, in its ink */
+    if(look){
+      cx.fillStyle = '#fff'; cx.strokeStyle = look.ink; cx.lineJoin = 'round';
+      cx.lineWidth = Math.max(2, Math.min(8, R * 0.16)); cx.strokeText(d.v, d.x, ty);
+    }
+    cx.fillText(d.v, d.x, ty);
     cx.shadowBlur = 0;
+    /* over the die, what it adds or takes away */
+    if(hc){
+      cx.font = '800 30px Cinzel, serif';
+      var lab = hc.sign + d.v, ly = d.y - R * (12 - 2.6) / 12 - 16;
+      cx.lineJoin = 'round'; cx.lineWidth = 5; cx.strokeStyle = hc.labInk; cx.strokeText(lab, d.x, ly);
+      cx.fillStyle = hc.lab; cx.fillText(lab, d.x, ly);
+    }
   }
 }
+/* ── The Handling Check (the author, session 100): two D4 at three times the size, one added and one taken away,
+   -3 to +3. The added die is yellow under the Holy highlight set with a pastel iridescent halo and a soft white ring; the
+   other dark red under Demonic, in a black smoke ring that pulses with a red one inside it. The sets' colours are
+   KW_HLSETS's (ed2_core.js), copied, as the board runs without the editor's half too. */
+var TD_HC = {
+  pos:{sign:'+', body:'#f2cf5b', ink:'#6b4d10', lab:'#fff3c4', labInk:'#5a4210',
+       grad:['#e8d9ff', '#ffd9ec', '#ffffff', '#f6e3a3', '#d8b055']},
+  neg:{sign:'\u2212', body:'#8a0a14', ink:'#1a0002', lab:'#ff5a5a', labInk:'#1a0002',
+       grad:['#2a0004', '#7a0010', '#ff5252', '#c40018', '#3a0006']}
+};
+var TD_HC_IRID = ['#ffc6e3', '#ffefb5', '#ffffff', '#b8f7e2', '#c6d3ff', '#e6c8ff', '#ffc6e3'];
+var TD_HC_GOLD = ['#e6c473', '#f7e3a1', '#fffdf0', '#ffeec2', '#d8ad57'];
+var TD_HC_IRON = ['#2a2d31', '#4a4f55', '#b9bec6', '#3d4147', '#23262a'];
+var _tdHcOff = null;
+function tdHcGlow(cx, d, now){
+  var R = d.R, k = Math.min(1, (now - d.restAt) / 900), t = now / 1000;
+  var p = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 3.6);
+  if(k <= 0) return;
+  cx.save();
+  if(d.hc === 'pos'){
+    /* the colours turn slowly round a conic gradient, seen through a soft ring */
+    var S = Math.ceil(R * 3.6), C = S / 2;
+    var oc = _tdHcOff || (_tdHcOff = document.createElement('canvas'));
+    if(oc.width !== S){ oc.width = S; oc.height = S; }
+    var o = oc.getContext('2d');
+    o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, S, S);
+    var g;
+    if(typeof o.createConicGradient === 'function'){
+      g = o.createConicGradient(t * 0.35, C, C);
+      TD_HC_IRID.forEach(function(c, i){ g.addColorStop(i / (TD_HC_IRID.length - 1), c); });
+    } else {
+      g = o.createLinearGradient(0, 0, S, S);
+      TD_HC_IRID.forEach(function(c, i){ g.addColorStop(i / (TD_HC_IRID.length - 1), c); });
+    }
+    o.fillStyle = g; o.fillRect(0, 0, S, S);
+    o.globalCompositeOperation = 'destination-in';
+    var m = o.createRadialGradient(C, C, R * 0.55, C, C, R * 1.75);
+    m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(0.3, 'rgba(0,0,0,.9)');
+    m.addColorStop(0.62, 'rgba(0,0,0,.45)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+    o.fillStyle = m; o.fillRect(0, 0, S, S);
+    cx.globalAlpha = k * (0.32 + 0.18 * p);
+    cx.drawImage(oc, d.x - C, d.y - C);
+    /* the outer white ring, blending into the halo */
+    var w = cx.createRadialGradient(d.x, d.y, R * 1.15, d.x, d.y, R * 1.6);
+    w.addColorStop(0, 'rgba(255,255,255,0)'); w.addColorStop(0.45, 'rgba(255,255,255,' + (0.22 + 0.14 * p) + ')');
+    w.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.globalAlpha = k; cx.fillStyle = w;
+    cx.beginPath(); cx.arc(d.x, d.y, R * 1.6, 0, 7); cx.fill();
+  } else {
+    /* smoke: soft blobs drifting round the die, black outside, red within */
+    var puff = function(n, rr, rb, col, a0, spin, wob){
+      for(var i = 0; i < n; i++){
+        var an = i / n * Math.PI * 2 + t * spin;
+        var r = R * (rr + wob * Math.sin(t * 1.3 + i * 1.7));
+        var x = d.x + Math.cos(an) * r, y = d.y + Math.sin(an) * r;
+        var br = R * (rb + 0.06 * Math.sin(t * 0.9 + i * 2.3));
+        var b = cx.createRadialGradient(x, y, 0, x, y, br);
+        b.addColorStop(0, 'rgba(' + col + ',' + a0 + ')'); b.addColorStop(1, 'rgba(' + col + ',0)');
+        cx.fillStyle = b; cx.beginPath(); cx.arc(x, y, br, 0, 7); cx.fill();
+      }
+    };
+    cx.globalAlpha = k * (0.5 + 0.35 * p);
+    puff(14, 1.28, 0.38, '0,0,0', 0.55, 0.16, 0.09);
+    cx.globalAlpha = k * (0.4 + 0.3 * (1 - p));
+    puff(11, 1.0, 0.24, '196,0,24', 0.5, -0.22, 0.06);
+  }
+  cx.restore();
+}
+/* The result between the two dice: 0 white in black; above it gold (Gold), below it dim iron (Iron), stronger with each
+   step, +2 nearer +1 than +3. */
+function tdHcTotal(cx){
+  var ds = _tdDice.dice;
+  if(!_tdDice.hc || ds.length !== 2 || !ds[0].rest || !ds[1].rest) return;
+  var sum = _tdDice.hc.sum, a = Math.min(3, Math.abs(sum));
+  var now = (window.performance && performance.now) ? performance.now() : Date.now(), t = now / 1000;
+  var p = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 2.6);
+  var x = _tdDice.W / 2, cy = (ds[0].y + ds[1].y) / 2;
+  var txt = sum > 0 ? '+' + sum : sum < 0 ? '\u2212' + a : '0';
+  var size = [56, 58, 61, 70][a];
+  cx.save();
+  cx.font = '800 ' + size + 'px Cinzel, serif'; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+  var tm = cx.measureText(txt), asc = tm.actualBoundingBoxAscent || size * 0.7, dsc = tm.actualBoundingBoxDescent || 0;
+  var y = cy + (asc - dsc) / 2;
+  cx.lineJoin = 'round';
+  if(!sum){
+    cx.lineWidth = 6; cx.strokeStyle = '#000'; cx.strokeText(txt, x, y);
+    cx.fillStyle = '#fff'; cx.fillText(txt, x, y);
+    cx.restore(); return;
+  }
+  var up = sum > 0, stops = up ? TD_HC_GOLD : TD_HC_IRON;
+  /* +3 / -3: a halo behind the number as well */
+  if(a === 3){
+    var h = cx.createRadialGradient(x, cy, 0, x, cy, 78);
+    h.addColorStop(0, up ? 'rgba(255,214,102,' + (0.42 + 0.2 * p) + ')' : 'rgba(0,0,0,' + (0.6 + 0.2 * p) + ')');
+    h.addColorStop(1, up ? 'rgba(255,214,102,0)' : 'rgba(0,0,0,0)');
+    cx.fillStyle = h; cx.beginPath(); cx.arc(x, cy, 78, 0, 7); cx.fill();
+  }
+  var g = cx.createLinearGradient(x - tm.width / 2, y - asc, x + tm.width / 2, y);
+  stops.forEach(function(c, i){ g.addColorStop(i / (stops.length - 1), c); });
+  cx.lineWidth = 3 + a; cx.strokeStyle = up ? '#4a3408' : '#000';
+  cx.shadowColor = up ? 'rgba(255,214,102,' + [0, 0.4, 0.55, 0.95][a] + ')' : 'rgba(0,0,0,' + [0, 0.55, 0.7, 1][a] + ')';
+  cx.shadowBlur = [0, 5, 10, 24 + 10 * p][a];
+  cx.strokeText(txt, x, y);
+  if(a === 3) cx.strokeText(txt, x, y);
+  cx.shadowBlur = 0;
+  cx.fillStyle = g;
+  /* the iron is dimmed a step further with each point taken away */
+  if(!up) cx.globalAlpha = [1, 0.95, 0.86, 0.74][a];
+  cx.fillText(txt, x, y);
+  cx.restore();
+}
+function tdHcLine(pos, neg){
+  var s = pos - neg;
+  return 'rolled a Handling Check: +' + pos + ' and -' + neg + ' = ' + (s > 0 ? '+' + s : String(s));
+}
+/* held: the title bar's text, empty for your own */
+function tdHcThrow(pos, neg, held){
+  pos = Math.min(4, Math.max(1, pos | 0)); neg = Math.min(4, Math.max(1, neg | 0));
+  if(_tdDice.raf){ cancelAnimationFrame(_tdDice.raf); _tdDice.raf = null; }
+  _tdDice.sparks = []; _tdDice.coin = null;
+  tdDice3Clear();
+  var R = 78, W = _tdDice.W;
+  var die = function(kind, v, x){
+    return {n:4, v:v, R:R, hc:kind, restAt:0,
+      x:x, y:R + 10, vx:(Math.random() - .5) * 1.6, vy:-1.2 - Math.random() * 1.4,
+      a:Math.random() * 6, va:(Math.random() - .5) * 0.3, rest:false, flash:0, ring:0};
+  };
+  _tdDice.dice = [die('pos', pos, W / 2 - 140), die('neg', neg, W / 2 + 140)];
+  _tdDice.hc = {pos:pos, neg:neg, sum:pos - neg};
+  var tot = document.getElementById('tdDiceTotal');
+  var parts = document.getElementById('tdDiceParts');
+  var hEl = document.getElementById('tdDiceHeld');
+  /* the result is drawn between the dice (tdHcTotal), so the disc is put away */
+  if(tot){ tot.classList.remove('on'); tot.textContent = '\u2014'; }
+  if(parts){ parts.textContent = 'Handling Check'; parts.classList.add('on'); }
+  if(hEl) hEl.textContent = held || '';
+  _tdDice.raf = requestAnimationFrame(tdDiceStep);
+  return pos - neg;
+}
+window.tdDiceHC = function(){
+  if(!tdDiceEl()) return;
+  var pos = Math.floor(Math.random() * 4) + 1, neg = Math.floor(Math.random() * 4) + 1;
+  tdHcThrow(pos, neg, '');
+  var line = tdHcLine(pos, neg);
+  try{ tdFeedPush('me', line); }catch(_){}
+  try{
+    if(typeof tblShareRoll === 'function') tblShareRoll(line, {kind:'hc', pos:pos, neg:neg});
+  }catch(_){}
+};
 /* A flip is drawn: the coin is an ellipse whose height is cos(th) of its width, and the sign of that cosine picks
    the face, so face and squash cannot disagree. */
+/* The coin's face is the set's Arcane circle in gold (edCoinSvg, the author, session 100), its edge the same as before. */
+var TD_COIN_COL = '#d9b04a';
+function tdCoinLook(){
+  if(typeof window.edCoinSvg !== 'function') return null;
+  var mode = '';
+  try{ mode = (typeof window.edOrbMode === 'function') ? String(window.edOrbMode() || '') : ''; }catch(_){}
+  var key = 'coin|' + mode;
+  if(_tdDieLooks[key]) return _tdDieLooks[key];
+  var r = window.edCoinSvg(TD_COIN_COL);
+  if(!r || !r.svg) return null;
+  var img = new Image();
+  img.onload = function(){ tdDiceDraw(); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg);
+  return (_tdDieLooks[key] = {img:img, ink:r.ink, svg:r.svg});
+}
 function tdCoinDraw(cx, c){
   var R = c.R, s = Math.cos(c.th), h = Math.abs(s) * R, TH = 8;
+  var look = tdCoinLook();
+  if(look && !(look.img.complete && look.img.naturalWidth)) look = null;
   if(c.flash > 0){
     var fg = cx.createRadialGradient(c.x, c.y, 0, c.x, c.y, R * 1.9);
     fg.addColorStop(0, 'rgba(255,246,216,' + (0.62 * c.flash) + ')');
@@ -2629,6 +2870,12 @@ function tdCoinDraw(cx, c){
   cx.fillStyle = eg;
   cx.beginPath(); cx.ellipse(0, TH, R, Math.max(h, 0.8), 0, 0, 7); cx.fill();
   cx.beginPath(); cx.rect(-R, 0, R * 2, TH); cx.fill();
+  if(look){
+    /* the circle's outline, r 17 of the icon's 38 units, on the rim; squashed with the face */
+    cx.scale(1, Math.max(Math.abs(s), 0.0015));
+    var u = R / 17.6;
+    cx.drawImage(look.img, (-4 - 19) * u, (-4 - 19) * u, 46 * u, 46 * u);
+  } else {
   var g = cx.createLinearGradient(0, -h, 0, h);
   for(var i = 0; i < TD_COIN_GOLD.length; i++)
     g.addColorStop(TD_COIN_GOLD[i][0], TD_COIN_GOLD[i][1]);
@@ -2650,13 +2897,16 @@ function tdCoinDraw(cx, c){
     cx.arc(Math.cos(a2) * R * 0.895, Math.sin(a2) * R * 0.895, R * 0.026, 0, 7);
     cx.fill();
   }
+  }
   var word = (s >= 0) ? 'Heads' : 'Tails';
   cx.font = '700 ' + Math.round(R * 0.40) + "px Cinzel, serif";
-  cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+  var wm = cx.measureText(word), wy = (wm.actualBoundingBoxAscent && isFinite(wm.actualBoundingBoxAscent))
+    ? (wm.actualBoundingBoxAscent - (wm.actualBoundingBoxDescent || 0)) / 2 : R * 0.14;
   try{ cx.letterSpacing = Math.round(R * 0.03) + 'px'; }catch(_){}
   cx.lineWidth = Math.max(2.5, R * 0.05); cx.lineJoin = 'round';
-  cx.strokeStyle = '#3a2a0e'; cx.strokeText(word, 0, 0);
-  cx.fillStyle = '#fff6d8'; cx.fillText(word, 0, 0);
+  cx.strokeStyle = look ? look.ink : '#3a2a0e'; cx.strokeText(word, 0, wy);
+  cx.fillStyle = '#fff6d8'; cx.fillText(word, 0, wy);
   try{ cx.letterSpacing = '0px'; }catch(_){}
   cx.restore();
 }
@@ -2671,7 +2921,9 @@ function tdDiceDraw(){
   cx.beginPath(); cx.moveTo(8, _tdDice.H - 12); cx.lineTo(_tdDice.W - 8, _tdDice.H - 12);
   cx.stroke();
   if(_tdDice.coin) tdCoinDraw(cx, _tdDice.coin);
-  _tdDice.dice.forEach(function(d){ tdDiceDrawOne(cx, d, S); });
+  /* ConJure's dice draw themselves (tdDice3Throw); these are the flat ones, where there is no WebGL */
+  if(!_tdDice.three) _tdDice.dice.forEach(function(d){ tdDiceDrawOne(cx, d, S); });
+  tdHcTotal(cx);
   _tdDice.sparks.forEach(function(s){
     cx.globalAlpha = Math.max(0, s.life);
     cx.fillStyle = s.col;
@@ -2747,6 +2999,8 @@ function tdDiceStep(){
     return sp.life > 0;
   });
   if(_tdDice.sparks.length) moving = true;
+  /* A Handling Check's glows breathe while it stays on the floor; rolled up, nothing is drawn. */
+  if(_tdDice.hc && !_tdDice.min) moving = true;
   if(_tdDice.dice.some(function(d){ return d.flash > 0 || (d.ring > 0 && d.ring < 1); }))
     moving = true;
   tdDiceDraw();
@@ -2759,9 +3013,10 @@ function tdDiceStep(){
 function tdDiceThrow(parsed, pick, opts){
   opts = opts || {};
   if(_tdDice.raf){ cancelAnimationFrame(_tdDice.raf); _tdDice.raf = null; }
-  _tdDice.dice = []; _tdDice.sparks = [];
+  _tdDice.dice = []; _tdDice.sparks = []; _tdDice.hc = null;
   /* Dice clear the coin, as a flip clears the dice (tdCoinLand). */
   _tdDice.coin = null;
+  tdDice3Clear();
 
   var rolled = [], k = 0;
   var shown = Math.min(parsed.n, TD_DICE_SHOWN);
@@ -2803,17 +3058,41 @@ function tdDiceThrow(parsed, pick, opts){
     : (parsed.n > TD_DICE_SHOWN)
       ? ('rolling all ' + parsed.n + ' - showing the first ' + TD_DICE_SHOWN) : '';
 
-  if(REDUCED_MOTION_DICE()){
-    _tdDice.dice.forEach(function(d, i){
-      d.rest = true; d.a = 0;
-      d.x = Math.min(W - 8 - d.R, Math.max(8 + d.R, 30 + i * (d.R * 2.3)));
-      d.y = _tdDice.H - 14 - d.R;
-    });
-    tdDiceDraw();
-  } else {
-    _tdDice.raf = requestAnimationFrame(tdDiceStep);
-  }
+  if(tdDice3Throw(parsed, rolled, sum)) return {rolled:rolled, sum:sum};
+  /* Thrown with the system's animations off too (the author, session 100). */
+  _tdDice.raf = requestAnimationFrame(tdDiceStep);
   return {rolled:rolled, sum:sum};
+}
+
+/* ConJure's own dice in the tray (cat_dice3d.js, session 101): the roll's first kind of die, at most twelve, thrown in
+   the tray's box in the look picked on the Templates page; every die is still rolled, counted and listed above (the
+   author). False where there is no WebGL, and the flat dice are thrown. _tdDice.dice keeps a body for each die thrown,
+   at rest once they land. */
+var TD_DICE3_MAX = 12;
+function tdDice3Throw(parsed, rolled, sum){
+  var box = document.querySelector('#tdDiceTray .td-dice-box');
+  if(!box || typeof cjDiceIn !== 'function') return false;
+  if(!_tdDice.d3 || _tdDice.d3box !== box){
+    if(_tdDice.d3) _tdDice.d3.stop();
+    _tdDice.d3 = cjDiceIn(box); _tdDice.d3box = box;
+  }
+  if(!_tdDice.d3) return false;
+  var t = parsed.terms[0], n = Math.min(t.count, TD_DICE3_MAX), gen = ++_tdDice.gen;
+  _tdDice.three = true;
+  var tray = tdDiceEl(); if(tray) tray.classList.add('td-dice-three');
+  _tdDice.dice = _tdDice.dice.slice(0, n);
+  _tdDice.dice.forEach(function(d){ d.rest = false; });
+  var landed = function(){ if(gen === _tdDice.gen) _tdDice.dice.forEach(function(d){ d.rest = true; }); };
+  _tdDice.d3.roll(t.n, rolled.slice(0, n), {result:sum}).then(landed, landed);
+  tdDiceDraw();
+  return true;
+}
+/* The coin and a Handling Check are drawn flat: they put ConJure's dice away. */
+function tdDice3Clear(){
+  _tdDice.gen = (_tdDice.gen || 0) + 1;
+  _tdDice.three = false;
+  var tray = tdDiceEl(); if(tray) tray.classList.remove('td-dice-three');
+  if(_tdDice.d3){ _tdDice.d3.stop(); _tdDice.d3 = null; _tdDice.d3box = null; }
 }
 
 /* Values a shared roll carries: enough for the thirty drawn and a list; the total always travels whole. */
@@ -2858,6 +3137,10 @@ window.tdDiceReplay = function(p, who){
     tdCoinThrow(p.res === 'Tails' ? 'Tails' : 'Heads', name + ' flipped a coin');
     return true;
   }
+  if(p.kind === 'hc'){
+    tdHcThrow(p.pos, p.neg, name + ' rolled a Handling Check');
+    return true;
+  }
   /* No more than a roll ever sends, each a pair. */
   var dice = Array.isArray(p.dice)
     ? p.dice.slice(0, TD_DICE_SEND).filter(function(d){ return Array.isArray(d); }) : [];
@@ -2893,7 +3176,8 @@ function tdCoinThrow(res, held){
   if(errEl) errEl.textContent = '';
   if(inp) inp.classList.remove('bad');
   if(_tdDice.raf){ cancelAnimationFrame(_tdDice.raf); _tdDice.raf = null; }
-  _tdDice.dice = []; _tdDice.sparks = [];
+  _tdDice.dice = []; _tdDice.sparks = []; _tdDice.hc = null;
+  tdDice3Clear();
 
   var heads = (res === 'Heads');
   /* The result is decided first and the spin's parity matches it, four spins of each, so the tumble says nothing. */
@@ -2913,13 +3197,6 @@ function tdCoinThrow(res, held){
   if(parts){ parts.innerHTML = ''; parts.classList.remove('on'); }
   if(hEl) hEl.textContent = held || '';
 
-  if(REDUCED_MOTION_DICE()){
-    var c = _tdDice.coin;
-    c.rest = true; c.th = heads ? 0 : Math.PI; c.vy = 0;
-    tdCoinLand(c);
-    tdDiceDraw();
-    return;
-  }
   _tdDice.raf = requestAnimationFrame(tdDiceStep);
 }
 window.tdCoinFlip = function(){
@@ -2933,10 +3210,6 @@ window.tdCoinFlip = function(){
   }catch(_){}
 };
 
-function REDUCED_MOTION_DICE(){
-  try{ return matchMedia('(prefers-reduced-motion:reduce)').matches; }
-  catch(_){ return false; }
-}
 window.tdDiceRoll = tdDiceRoll;
 window.tdDiceKey = function(ev){
   var inp = document.getElementById('tdDiceIn');
@@ -2953,6 +3226,8 @@ window.tdDiceKey = function(ev){
 function tdDiceFaceSVG(n){
   var P = tdDicePaths();
   if(!P || !P[n]) return '';
+  var look = tdDieLook(n);
+  if(look) return look.svg.replace(' width="184" height="184"', ' aria-hidden="true"').replace('viewBox="-4 -4 46 46"', 'viewBox="-1 -1 40 40"');
   var base = tdColorFill(TD_DIE_COLOR[n]), ink = tdColorInk(TD_DIE_COLOR[n]);
   /* A fixed id is fine here, with one tray and one button per die; card faces use random uids, as url(#id) takes the
      first match in the document. */
@@ -2978,6 +3253,8 @@ function tdDiceFaceSVG(n){
 }
 /* The same seven gold stops as the canvas coin. */
 function tdCoinFaceSVG(){
+  var look = tdCoinLook();
+  if(look) return look.svg.replace(' width="184" height="184"', ' aria-hidden="true"').replace('viewBox="-4 -4 46 46"', 'viewBox="-1 -1 40 40"');
   var s = "<svg viewBox='0 0 24 24' aria-hidden='true'>"
     + "<defs><linearGradient id='tdCoinFace' x1='0' y1='0' x2='0' y2='24'"
     +   " gradientUnits='userSpaceOnUse'>";
@@ -2995,7 +3272,7 @@ function tdDiceQuickRow(){
   return "<div class='td-dice-quick'>"
     + "<button class='td-dice-q td-dice-coin' id='tdCoinBtn'"
       + " onclick='tdCoinFlip()' title='Flip a coin - heads or tails'>"
-      + tdCoinFaceSVG() + "<span class='td-dice-qn'>Flip Coin</span></button>"
+      + tdCoinFaceSVG() + "<span class='td-dice-qn'>Coin</span></button>"
     + TD_DICE_SIDES.map(function(n){
     /* n is from TD_DICE_SIDES, a fixed list, so this inline onclick carries no user text (HANDOFF §24.2). */
     return "<button class='td-dice-q' onclick='tdDiceAdd(" + n + ")'"
@@ -3003,7 +3280,15 @@ function tdDiceQuickRow(){
         + ";--dq-ink:" + tdColorInk(TD_DIE_COLOR[n]) + "'"
       + " title='Add a D" + n + " to the formula'>"
       + tdDiceFaceSVG(n) + "<span class='td-dice-qn'>D" + n + "</span></button>";
-  }).join('') + "</div>";
+  }).join('')
+    /* Right of the six, auto like the coin; not a .td-dice-q, as it adds nothing to the formula. */
+    + "<button class='td-dice-hcb' id='tdHcBtn' onclick='tdDiceHC()'"
+      + " title='Handling Check - a holy D4 minus a demonic D4, -3 to +3'>"
+      + "<svg viewBox='0 0 24 24' aria-hidden='true'>"
+      + "<path d='M12 2.5 L2.5 20.5 H12 Z' fill='#f2cf5b' stroke='#fff6d8' stroke-width='1.2' stroke-linejoin='round'/>"
+      + "<path d='M12 2.5 L21.5 20.5 H12 Z' fill='#8a0a14' stroke='#12030a' stroke-width='1.2' stroke-linejoin='round'/>"
+      + "</svg><span class='td-dice-qn'>HC</span></button>"
+    + "</div>";
 }
 /* It edits the formula: D20 on 2D6 gives 2D6+D20, then 2D6+2D20. Every other term is left as typed; only an empty
    bit ("2D6+") is tidied. */
@@ -3073,12 +3358,16 @@ window.tdDiceMin = function(){
   el.classList.toggle('td-dice-mini', _tdDice.min);
   var b = document.getElementById('tdDiceMin');
   if(b){
-    b.innerHTML = _tdDice.min ? 'Expand &#9662;' : 'Minimize &#9652;';
+    /* Maximize is green; Minimize stays plain (the author, session 100) */
+    b.innerHTML = _tdDice.min ? 'Maximize &#9662;' : 'Minimize &#9652;';
+    b.classList.toggle('nb-green', _tdDice.min);
+    b.classList.toggle('nb-plain', !_tdDice.min);
     b.title = _tdDice.min ? 'Open the tray back up'
                           : 'Roll the tray up into its title bar';
   }
   /* Redrawn on the way back: a tab the browser discarded may have cleared the store. */
   if(!_tdDice.min) tdDiceDraw();
+  if(!_tdDice.min && _tdDice.hc && !_tdDice.raf) _tdDice.raf = requestAnimationFrame(tdDiceStep);
 };
 
 function tdDiceSyncBtn(){
@@ -3089,6 +3378,7 @@ function tdDiceSyncBtn(){
 }
 function tdDiceClose(){
   if(_tdDice.raf){ cancelAnimationFrame(_tdDice.raf); _tdDice.raf = null; }
+  tdDice3Clear();
   /* The formula is saved here, not in the toggle: the button and the tray's own close button both close through this. */
   var inp = document.getElementById('tdDiceIn');
   if(inp && inp.value.trim()) _tdDice.last = inp.value;
@@ -3174,6 +3464,7 @@ function tdDiceOpen(){
   _tdDice.open = true;
   tdDiceSyncBtn();
   tdDiceDraw();
+  if(_tdDice.hc && !_tdDice.raf) _tdDice.raf = requestAnimationFrame(tdDiceStep);
 }
 window.tdToggleDiceTray = function(){
   if(_tdDice.open) tdDiceClose();          /* which is what remembers the field */
@@ -3218,6 +3509,9 @@ function tdAddToken(kind, name){
 function tdNewTokenSpot(){
   var n = (TD.board && TD.board.tokens && TD.board.tokens.length) || 0;
   var dx = ((n % 5) - 2) * 3.4, dy = ((Math.floor(n / 5) % 5) - 2) * 4.2;
+  /* On ConJure's 3D table, the middle of your Field lane there (cat_table3d.js): its place is a place on your mat. */
+  var s3 = (typeof t3dTokenSpot === 'function') ? t3dTokenSpot(dx, dy) : null;
+  if(s3) return s3;
   var layer = document.getElementById('tdTokens');
   var field = document.querySelector(
     "#tdBoard .td-half-mine .td-zone[data-zone='field'] .td-zbody")
@@ -3516,7 +3810,8 @@ function tdTokensOn(uid, board){
 var TD_BACK_STORE = 'conjure_card_back' + (window.REBIRTH ? '_rebirth' : '');   /* each game its own (session 92): their default backs differ */
 var _tdBackKind = null;
 function tdBackKnown(k){
-  return CB_LIST.some(function(b){ return b.key === k; });
+  /* a sleeve's key too (cat_sleeves.js, session 101) */
+  return CB_LIST.some(function(b){ return b.key === k; }) || !!(typeof cjSleeveOf === 'function' && cjSleeveOf(k));
 }
 function tdBackKind(){
   if(_tdBackKind) return _tdBackKind;
@@ -3528,7 +3823,9 @@ function tdBackKind(){
 }
 /* One still picture per face-down card; Alt over it draws the whole moving card (tdAltShowBack). */
 function tdBackHTML(title){
-  return "<div class='td-back cbk-tok cbk-tok-" + tdBackKind() + "'"
+  var k = tdBackKind();
+  if(typeof cjSleeveOf === 'function' && cjSleeveOf(k)) cjSleeveCss(k);
+  return "<div class='td-back cbk-tok cbk-tok-" + k + "'"
     + (title ? " title='" + e(title) + "'" : '') + "></div>";
 }
 /* The back is picked on the Templates page (edSetBack, ed2_frames.js), which writes the store and _tdBackKind, then redraws the board. */
@@ -4244,7 +4541,9 @@ var TD_TOP_ICONS = {
   resume:"<path d='M9 14L4 9l5-5'/><path d='M20 20v-7a4 4 0 0 0-4-4H4'/>",
   save:"<path d='M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z'/><path d='M17 21v-8H7v8M7 3v5h8'/>",
   del:"<path d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6'/>",
-  log:"<path d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/>"
+  log:"<path d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/>",
+  /* (session 101) the 3D table's switch (cat_table3d.js): a table in perspective */
+  table3d:"<path d='M2 19l4-12h12l4 12z'/><path d='M4.7 13h14.6'/><path d='M12 7v12'/>"
 };
 function tdTopSvg(icon){
   return "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'"
@@ -4308,6 +4607,7 @@ function tdRenderBar(){
         : '')
     + tdTopBtn('keys', 'tdToggleKeySheet()', 'Shortcuts', 'The keys this page answers to')
     + tdTopBtn('reset', 'tdResetCounters()', 'Reset Counters', 'Clears counters and values')
+    + (typeof t3dBtnHTML === 'function' ? t3dBtnHTML() : '')
     + tdResumeBtnHTML()
     + tdMoreMenuHTML()
     + tdForgetBtnHTML());
@@ -4373,9 +4673,14 @@ function tdTopRowFitKey(row){
 function tdTopRowFit(){
   var row = document.getElementById('tdTable');
   if(row && row.offsetWidth && tdTopRowFitKey(row) !== _tdRowFitKey){
+    /* Measured at the widths the buttons settle at: their padding eases (.ed2-btn transition), and read mid-way a row
+       about to wrap reads as one that does not. */
+    row.classList.add('td-fitting');
     TD_ROW_STAGES.forEach(function(c){ row.classList.remove(c); });
     for(var i = 0; i < TD_ROW_STAGES.length && tdTopRowWraps(row); i++)
       row.classList.add(TD_ROW_STAGES[i]);
+    void row.offsetWidth;
+    row.classList.remove('td-fitting');
     _tdRowFitKey = tdTopRowFitKey(row);
   }
   /* The Encounter page's counter strip pins under the row and needs its height, written only when it changed: a new
@@ -5492,9 +5797,13 @@ function tdBindDrag(){
     if(!TD.board) return;
     /* The Resolve button under an Action or Spell must not pick the card up. */
     if(ev.target.closest && ev.target.closest('.td-resolve')) return;
+    /* On ConJure's 3D table (cat_table3d.js) a loose counter is moved over the table by the table, and the card a gesture
+       starts on is the one the table draws under the pointer (its canvas is the target). */
+    if(typeof t3dTakesPress === 'function' && t3dTakesPress(ev)) return;
+    var tgt = (typeof t3dPressTarget === 'function') ? t3dPressTarget(ev) : ev.target;
     /* Nothing on another player's half moves, checked first so no gesture can start there; Alt-zoom is bound apart and
        is not gated. */
-    if(tdSideOfEl(ev.target) === 'foe'){
+    if(tdSideOfEl(tgt) === 'foe'){
       /* Except a card on a Rebirth table's shared Field, moved by asking its owner (cat_rbtable.js). */
       if(typeof tdRbPointerDown === 'function' && tdRbPointerDown(ev, board)) return;
       if(_tdConnectFrom) tdCancelConnect();
@@ -5505,14 +5814,14 @@ function tdBindDrag(){
 
     /* The picks come before the drag, so they are not read as one. */
     if(_tdTokConnectFrom){
-      var tpick = ev.target.closest && ev.target.closest('.td-card');
+      var tpick = tgt.closest && tgt.closest('.td-card');
       ev.preventDefault();
       if(tpick) tdTokenConnectTo(tpick.dataset.uid); else tdCancelTokenConnect();
       return;
     }
 
     if(_tdConnectFrom){
-      var pick = ev.target.closest && ev.target.closest('.td-card');
+      var pick = tgt.closest && tgt.closest('.td-card');
       ev.preventDefault();
       if(pick) tdConnectTo(pick.dataset.uid); else tdCancelConnect();
       return;
@@ -5531,7 +5840,7 @@ function tdBindDrag(){
         try{ board.setPointerCapture(ev.pointerId); }catch(_){}
         return;
       }
-      var ccard = ev.target.closest && ev.target.closest('.td-card');
+      var ccard = tgt.closest && tgt.closest('.td-card');
       /* At Declare Blockers Ctrl+drag draws a block line from your Field Character to the attacker; in every other phase
          it is Connect. */
       if(ccard && !ccard.closest('.td-half-foe') && ccard.dataset.zone === 'field'
@@ -5558,7 +5867,7 @@ function tdBindDrag(){
     /* Shift+drag draws an arrow, at a table only (tblArrowAdd), checked before the drag; it starts on your half and may
        end on any card. */
     if(ev.shiftKey && typeof tblOn === 'function' && tblOn()){
-      var acard = ev.target.closest && ev.target.closest('.td-card');
+      var acard = tgt.closest && tgt.closest('.td-card');
       if(acard){
         ev.preventDefault();
         _tdArrowFrom = acard.dataset.uid;
@@ -5614,6 +5923,8 @@ function tdBindDrag(){
     ghost.style.top = gy + 'px';
     document.body.appendChild(ghost);
     _tdDrag.ghost = ghost;
+    /* On ConJure's 3D table a card on Rebirth's map is carried there itself, its ghost unseen over the table (cat_table3d.js). */
+    if(typeof t3dCarryBoard === 'function') t3dCarryBoard(_tdDrag, card, ev);
     card.classList.add('td-dragging');
     try{ card.setPointerCapture(ev.pointerId); }catch(_){}
   });
@@ -5639,6 +5950,7 @@ function tdBindDrag(){
     _tdDrag.ghost.style.left = (ev.clientX - _tdDrag.dx) + 'px';
     _tdDrag.ghost.style.top  = (ev.clientY - _tdDrag.dy) + 'px';
     tdWobble(_tdDrag, ev);
+    if(_tdDrag.carryAt && typeof t3dCarryMove === 'function') t3dCarryMove(_tdDrag, ev);
     var over = document.elementFromPoint(ev.clientX, ev.clientY);
     var zoneEl = over && over.closest && over.closest('.td-zone');
     var prev = board.querySelector('.td-zone.td-over');
@@ -5651,7 +5963,8 @@ function tdBindDrag(){
       var what = _tdConnectDrag;
       _tdConnectDrag = false;
       board.classList.remove('td-connecting');
-      var over = document.elementFromPoint(ev.clientX, ev.clientY);
+      /* tdElAt: over the 3D table, the card it draws there */
+      var over = tdElAt(ev.clientX, ev.clientY);
       var onto = over && over.closest && over.closest('.td-card');
       /* Abandoned, not left waiting for a second click as the menu's Connect is. */
       if(what === 'token'){
@@ -5666,13 +5979,13 @@ function tdBindDrag(){
       var from = _tdBlockFrom; _tdBlockFrom = null;
       board.classList.remove('td-blocking');
       tdBlockLive(null);
-      var bover = document.elementFromPoint(ev.clientX, ev.clientY);
+      var bover = tdElAt(ev.clientX, ev.clientY);
       var bhit = bover && bover.closest && bover.closest('.td-card');
       if(bhit && bhit.dataset.uid !== from) tdBlockOnto(from, bhit.dataset.uid);
       return;
     }
     if(_tdArrowFrom){
-      var over = document.elementFromPoint(ev.clientX, ev.clientY);
+      var over = tdElAt(ev.clientX, ev.clientY);
       var hit = over && over.closest && over.closest('.td-card');
       board.classList.remove('td-arrowing');
       if(hit && hit.dataset.uid !== _tdArrowFrom && typeof tblArrowAdd === 'function')
@@ -5697,6 +6010,7 @@ function tdBindDrag(){
       return;
     }
     if(d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+    if(d.carry && typeof t3dCarryDone === 'function') t3dCarryDone(d);
     d.el.classList.remove('td-dragging');
     var over = board.querySelector('.td-zone.td-over');
     if(over) over.classList.remove('td-over');
@@ -5706,6 +6020,9 @@ function tdBindDrag(){
     }
     /* Another player's card on the shared Field (cat_rbtable.js). */
     if(d.foe){ tdRbFoeDrop(d, ev); return; }
+    /* Let go over ConJure's 3D table (a card carried off Rebirth's map on it): the lane, the pile or your hand the table
+       draws there (cat_table3d_rb.js). */
+    if(typeof t3dBoardDrop === 'function' && t3dBoardDrop(d, ev)) return;
 
     var el = document.elementFromPoint(ev.clientX, ev.clientY);
     /* A Rebirth DM's card given to a player, or let go on the DM Tools (cat_rbdm.js). */
@@ -6422,8 +6739,9 @@ function tdTokenDisconnect(uid){
   var mineHalf = el && el.closest ? el.closest('.td-half-mine') : null;
   var board = (mineHalf && mineHalf.querySelector(':scope > .td-tokens'))
            || document.getElementById('tdTokens') || document.getElementById('tdBoard');
-  var p = null;
-  if(el && board){
+  /* On ConJure's 3D table, where it is drawn on the card, as a place on your mat (cat_table3d.js). */
+  var p = (el && typeof t3dTokenSpotOf === 'function') ? t3dTokenSpotOf(el) : null;
+  if(!p && el && board){
     var r = el.getBoundingClientRect(), br = board.getBoundingClientRect();
     if(br.width && br.height)
       p = {x:((r.left - br.left) / br.width) * 100,
@@ -6686,7 +7004,7 @@ function tdBindMenu(){
   /* The card under the pointer (elementFromPoint: a card can move out from under a still pointer), on your half only.
      tdBindAlt's mousemove keeps the coordinates live. */
   function tdHoverCard(){
-    var el = document.elementFromPoint(_tdAlt.x, _tdAlt.y);
+    var el = tdElAt(_tdAlt.x, _tdAlt.y);
     var card = el && el.closest && el.closest('.td-card, .td-scard');
     if(!card) return null;
     if(card.closest('.td-half-foe')) return null;
@@ -6886,6 +7204,7 @@ function tdAltKey(el){
 }
 function tdAltHide(){
   var el = document.getElementById('tdZoom');
+  if(typeof cjSleeveLiveStop === 'function') cjSleeveLiveStop();
   if(el) el.remove();
   _tdAlt.uid = null;
 }
@@ -7020,8 +7339,11 @@ function tdAltShowBack(){
   _tdAlt.uid = 'back|' + k;
   var z = document.createElement('div');
   z.id = 'tdZoom'; z.className = 'td-zoom td-zoom-back';
-  z.innerHTML = "<div class='td-zoom-face'><div class='cbk cbk-" + k + "'>" + CB_MARKUP[k] + "</div></div>";
+  /* a sleeve is drawn live here, and only here (cat_sleeves.js) */
+  var sl = typeof cjSleeveOf === 'function' && cjSleeveOf(k);
+  z.innerHTML = "<div class='td-zoom-face'><div class='cbk " + (sl ? 'cbk-sleeve' : 'cbk-' + k) + "'>" + (sl ? '' : CB_MARKUP[k]) + "</div></div>";
   document.body.appendChild(z);
+  if(sl){ tdAltPlace(); cjSleeveLiveIn(z.querySelector('.cbk'), k); return; }
   tdBackHolo(z);
   tdAltPlace();
 }
@@ -7095,7 +7417,8 @@ function tdAltTilt(cardEl){
   var face = z.querySelector('.td-zoom-face, .td-ctrwin');
   if(!face) return;
   if(!cardEl){ face.style.transform = ''; return; }
-  var r = cardEl.getBoundingClientRect();
+  /* on the 3D table, the card as it is drawn there (cat_table3d.js) */
+  var r = (typeof window.t3dRectOf === 'function' && window.t3dRectOf(cardEl)) || cardEl.getBoundingClientRect();
   if(!r.width || !r.height) return;
   /* -1..1 from the token's centre, clamped: the pointer can be just outside the token, on its border. */
   var nx = Math.max(-1, Math.min(1, ((_tdAlt.x - r.left) / r.width  - 0.5) * 2));
@@ -7103,8 +7426,14 @@ function tdAltTilt(cardEl){
   /* rotateX takes -ny, so the edge nearest the pointer comes towards you. */
   face.style.transform = 'rotateY(' + (nx * TD_TILT_MAX).toFixed(2) + 'deg)'
     + ' rotateX(' + (-ny * TD_TILT_MAX).toFixed(2) + 'deg)';
-  if(face.querySelector('.cbk')) tdBackHolo(face, nx / 2 + 0.5, ny / 2 + 0.5);
-  else tdAltHolo(face, nx, ny);
+  /* a sleeve's light follows this same tilt (cat_sleeves.js) */
+  if(face.querySelector('.cbk-sleeve')){ if(typeof cjSleeveTilt === 'function') cjSleeveTilt(nx, ny); }
+  else if(face.querySelector('.cbk')) tdBackHolo(face, nx / 2 + 0.5, ny / 2 + 0.5);
+  else {
+    tdAltHolo(face, nx, ny);
+    /* a frame's metal is lit with this same tilt (ed2_frmetal.js) */
+    if(typeof window.frMetalTilt === 'function') window.frMetalTilt(face, nx, ny);
+  }
 }
 
 /* Only ed2_face.js moves --holo-ang, and only for the preview and the popout, so the zoom moves its own, from the board
@@ -7155,13 +7484,19 @@ function tdBackHolo(root, px, py){
   if(sh) sh.style.background = rest ? '' : 'radial-gradient(ellipse at ' + ((1 - px) * 100).toFixed(0) + '% '
     + ((1 - py) * 100).toFixed(0) + '%,rgba(255,255,255,.16) 0%,transparent 60%)';
 }
+/* The element under a point: on the main board's 3D table (cat_table3d.js) the page's own card the table draws there,
+   unseen, or null; elsewhere the page's. */
+function tdElAt(x, y){
+  var t = typeof window.t3dElAt === 'function' ? window.t3dElAt(x, y) : void 0;
+  return t !== void 0 ? t : document.elementFromPoint(x, y);
+}
 function tdBindAlt(){
   if(document._tdAltBound) return;
   document._tdAltBound = true;
   document.addEventListener('keydown', function(ev){
     if(ev.key !== 'Alt' || _tdAlt.on) return;
     _tdAlt.on = true;
-    var el = document.elementFromPoint(_tdAlt.x, _tdAlt.y);
+    var el = tdElAt(_tdAlt.x, _tdAlt.y);
     var card = el && el.closest && el.closest(TD_ALT_SEL);
     tdAltShow(card);
     tdAltTilt(card);
@@ -7175,7 +7510,8 @@ function tdBindAlt(){
   document.addEventListener('mousemove', function(ev){
     _tdAlt.x = ev.clientX; _tdAlt.y = ev.clientY;
     if(!_tdAlt.on) return;
-    var el = ev.target.closest && ev.target.closest(TD_ALT_SEL);
+    var t3 = typeof window.t3dElAt === 'function' ? window.t3dElAt(ev.clientX, ev.clientY) : void 0;
+    var el = t3 !== void 0 ? (t3 && t3.closest(TD_ALT_SEL)) : (ev.target.closest && ev.target.closest(TD_ALT_SEL));
     if(el) { tdAltShow(el); tdAltPlace(); tdAltTilt(el); } else tdAltHide();
   });
 }

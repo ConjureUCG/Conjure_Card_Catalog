@@ -492,6 +492,9 @@ function tdGfDecorateOne(el, toks, item){
 window.tdGfAfterRender = tdGfAfterRender;
 /* Unmoved, the Record Log and the DM Tools go under the bar, not over everybody's tools at its right-hand end (HANDOFF §85.5). */
 function tdGfBarRect(){
+  /* on ConJure's 3D table at a Rebirth table, the bar and the others' strip under it (cat_table3d_rb.js) */
+  var t3 = (typeof t3dRbTopRect === 'function') ? t3dRbTopRect() : null;
+  if(t3) return t3;
   var bs = document.querySelectorAll('.td-gbar');
   for(var i = 0; i < bs.length; i++){ var r = bs[i].getBoundingClientRect(); if(r.height) return r; }
   return null;
@@ -607,13 +610,15 @@ window.tdGfFit = tdGfFit;
 
 /* tdReflowFree and tdPlaceCardTokens measure with getBoundingClientRect, which a zoom scales: outside a render they run in here, every pan unzoomed. */
 function tdGfUnscaled(fn){
-  if(GF.unscaling || !(GF.view.z > 1.0001)) return false;
+  /* on ConJure's 3D table the map lies in the table's perspective (cat_table3d_rb.js): unturned too while measured */
+  var laid = typeof t3dMapUnlay === 'function' && !!document.querySelector('#tdBoard .td-gview.td-t3d-map');
+  if(GF.unscaling || (!(GF.view.z > 1.0001) && !laid)) return false;
   var pans = document.querySelectorAll('#tdBoard .td-gpan');
   if(!pans.length) return false;
   var was = [], i;
   GF.unscaling = true;
   for(i = 0; i < pans.length; i++){ was.push(pans[i].style.transform); pans[i].style.transform = ''; }
-  try{ fn(); }
+  try{ if(laid) t3dMapUnlay(fn); else fn(); }
   finally {
     for(i = 0; i < pans.length; i++) pans[i].style.transform = was[i];
     GF.unscaling = false;
@@ -621,6 +626,20 @@ function tdGfUnscaled(fn){
   return true;
 }
 window.tdGfUnscaled = tdGfUnscaled;
+/* A point of the screen in the view's own pixels where the map lies on ConJure's 3D table, in its perspective
+   (cat_table3d_rb.js t3dMapLocal); null on the flat table, where the view's box on the screen is the view. */
+function tdGfLocal(view, x, y){
+  return (typeof t3dMapLocal === 'function') ? t3dMapLocal(view, x, y) : null;
+}
+/* That point in the pan's own pixels, through the map's zoom (tdGfXf), or null as tdGfLocal. */
+function tdGfPanPt(view, x, y){
+  var l = tdGfLocal(view, x, y), pan = l ? tdGfPanOf(view) : null;
+  if(!l || !pan) return null;
+  var W = pan.offsetWidth, H = pan.offsetHeight;
+  if(!W || !H) return null;
+  var f = tdGfXf(W, H);
+  return {x:(l.x - f.tx) / f.z, y:(l.y - f.ty) / f.z, lx:l.x, ly:l.y, W:W, H:H};
+}
 /* Read from the card's middle, where its ghost (drawn at the zoom round it) is at any zoom; null for anything but the map's body. */
 function tdGfPctIn(el, x, y, cardW, cardH){
   if(!el || !el.classList || !el.classList.contains('td-gview')) return null;
@@ -631,6 +650,12 @@ function tdGfPctIn(el, x, y, cardW, cardH){
   var mx = x + (cardW || 0) / 2, my = y + (cardH || 0) / 2;
   var px = (mx - r.left) / r.width * 100 - (cardW ? cardW / W * 50 : 0);
   var py = (my - r.top) / r.height * 100 - (cardH ? cardH / H * 50 : 0);
+  /* on the 3D table: the middle through the table's perspective, then the zoom */
+  var p3 = tdGfPanPt(el, mx, my);
+  if(p3){
+    px = p3.x / W * 100 - (cardW ? cardW / W * 50 : 0);
+    py = p3.y / H * 100 - (cardH ? cardH / H * 50 : 0);
+  }
   var maxX = cardW ? Math.max(0, (1 - cardW / W) * 100) : 94;
   var maxY = cardH ? Math.max(0, (1 - cardH / H) * 100) : 88;
   return {x:Math.max(0, Math.min(maxX, px)), y:Math.max(0, Math.min(maxY, py))};
@@ -643,6 +668,8 @@ function tdGfUnitAt(view, x, y){
   if(!r.width || !r.height || !W || !H) return null;
   var g = tdGfGrid(), bx = tdGfBox(g, W, H);
   var px = (x - r.left) / r.width * W, py = (y - r.top) / r.height * H;
+  var p3 = tdGfPanPt(view, x, y);
+  if(p3){ px = p3.x; py = p3.y; }
   return {ux:(px - bx.x) / bx.s, uy:(py - bx.y) / bx.s, fx:px / W, fy:py / H, g:g, bx:bx, W:W, H:H};
 }
 
@@ -696,6 +723,8 @@ function tdGfDraw(view, W, H, f){
   }
   if(typeof tdMapDrawAbove === 'function') tdMapDrawAbove(x, g, bx, f, cs);
   x.restore();
+  /* on ConJure's 3D table this canvas is the Field's picture under the cards (cat_table3d_rb.js) */
+  if(typeof t3dMapDrawn === 'function') t3dMapDrawn(view);
 }
 function tdGfLines(x, g, bx, f, W, H){
   var s = bx.s;
@@ -866,6 +895,8 @@ function tdGfWheel(ev){
   if(!r.width || !r.height) return;
   /* the spot under the pointer stays under it */
   var vx = (ev.clientX - r.left) / r.width, vy = (ev.clientY - r.top) / r.height;
+  var l3 = tdGfLocal(view, ev.clientX, ev.clientY);
+  if(l3){ vx = l3.x / l3.w; vy = l3.y / l3.h; }
   var nz = (z1 > 1.0001) ? z1 : 1;
   v.cx += (vx - 0.5) * (1 / z0 - 1 / nz);
   v.cy += (vy - 0.5) * (1 / z0 - 1 / nz);
@@ -874,11 +905,15 @@ function tdGfWheel(ev){
   tdGfApplySoon();
 }
 function tdGfPanStart(ev, view){
-  GF.pan = {view:view, x:ev.clientX, y:ev.clientY, cx:GF.view.cx, cy:GF.view.cy, moved:false};
+  GF.pan = {view:view, x:ev.clientX, y:ev.clientY, cx:GF.view.cx, cy:GF.view.cy, moved:false,
+            l:tdGfLocal(view, ev.clientX, ev.clientY)};
 }
 function tdGfPanMove(ev){
   var p = GF.pan, v = GF.view;
   var dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+  /* on the 3D table, how far it went on the map itself, through the table's perspective */
+  var l3 = p.l ? tdGfLocal(tdGfLiveView(p.view), ev.clientX, ev.clientY) : null;
+  if(l3){ dx = l3.x - p.l.x; dy = l3.y - p.l.y; }
   p.view = tdGfLiveView(p.view);
   if(!p.view) return;
   if(!p.moved){
@@ -927,7 +962,7 @@ function tdGfTokStart(ev, view, el){
   if(!u) return;
   var k = tdGfKeepOn(u.g, hit.t, hit.t.c, hit.t.r), m = tdGfMid(u.g, k.c, k.r);
   GF.drag = {uid:uid, hit:hit, el:el, view:view, x:ev.clientX, y:ev.clientY,
-             ox:u.ux - m.x, oy:u.uy - m.y, from:k, to:null, moved:false};
+             ox:u.ux - m.x, oy:u.uy - m.y, from:k, to:null, moved:false, l:tdGfLocal(view, ev.clientX, ev.clientY)};
 }
 function tdGfTokMove(ev){
   var d = GF.drag;
@@ -943,9 +978,10 @@ function tdGfTokMove(ev){
   }
   if(!d.view) return;
   if(d.el){
-    var z = (GF.view.z > 1.0001) ? GF.view.z : 1;
+    var z = (GF.view.z > 1.0001) ? GF.view.z : 1, l3 = d.l ? tdGfLocal(d.view, ev.clientX, ev.clientY) : null;
+    var tx = l3 ? l3.x - d.l.x : dx, ty = l3 ? l3.y - d.l.y : dy;
     d.el.classList.add('td-gdrag');
-    d.el.style.translate = (dx / z).toFixed(2) + 'px ' + (dy / z).toFixed(2) + 'px';
+    d.el.style.translate = (tx / z).toFixed(2) + 'px ' + (ty / z).toFixed(2) + 'px';
   }
   var u = tdGfUnitAt(d.view, ev.clientX, ev.clientY);
   if(!u) return;

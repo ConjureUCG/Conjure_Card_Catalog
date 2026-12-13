@@ -8,10 +8,9 @@ var TDFX_COL = {red:'#ff4d3d', orange:'#ff9a2e', yellow:'#ffe14a', green:'#3ddc8
 var TDFX_GREYS = ['#2f3238', '#4a4e57', '#6b707b', '#a9adb6', '#d3d6dc'];
 var TDFX_FLAME = ['#ff3b3b', '#ff7a1a', '#ffb347'];
 
-function tdFxReduced(){
-  try{ return matchMedia('(prefers-reduced-motion:reduce)').matches; }
-  catch(_){ return false; }
-}
+/* Never: every effect plays with the system's animations turned off too, as the card window's tilt does (the author,
+   session 100). Kept as the one switch every effect asks. */
+function tdFxReduced(){ return false; }
 function tdFxRnd(a, b){ return a + Math.random() * (b - a); }
 function tdFxPick(a){ return a[(Math.random() * a.length) | 0]; }
 function tdFxEaseOut(t){ return 1 - Math.pow(1 - t, 3); }
@@ -39,6 +38,9 @@ function tdFxEl(uid){
   return document.querySelector('#tdBoard .td-card' + tdSel(uid));
 }
 function tdFxRect(el){
+  /* a card on one of ConJure's 3D table's piles: the pile, as the table draws it (cat_table3d.js) */
+  var pile = (typeof t3dPileBoxOf === 'function') ? t3dPileBoxOf(el) : null;
+  if(pile) return pile;
   var r = el.getBoundingClientRect();
   return {x:r.left, y:r.top, w:r.width, h:r.height, cx:r.left + r.width / 2, cy:r.top + r.height / 2};
 }
@@ -975,8 +977,17 @@ function tdFxGhostOf(el, from){
   g.removeAttribute('data-uid');
   Array.prototype.forEach.call(g.querySelectorAll('[class*="td-fx-"]'), function(n){ n.remove(); });
   g.className = 'td-card td-fx-ghost';
-  g.style.left = from.x + 'px'; g.style.top = from.y + 'px'; g.style.width = from.w + 'px'; g.style.height = from.h + 'px';
   g.style.animation = 'none'; g.style.transform = 'none';
+  /* On ConJure's 3D table (cat_table3d.js), in a holder that carries the card's perspective: the ghost fills it, and
+     taking the ghost away takes the holder. */
+  var hold = (typeof t3dGhostHolder === 'function') ? t3dGhostHolder(el) : null;
+  if(hold){
+    g.style.left = '0px'; g.style.top = '0px'; g.style.width = '100%'; g.style.height = '100%';
+    hold.appendChild(g);
+    g.remove = function(){ hold.remove(); };
+    return g;
+  }
+  g.style.left = from.x + 'px'; g.style.top = from.y + 'px'; g.style.width = from.w + 'px'; g.style.height = from.h + 'px';
   document.body.appendChild(g);
   return g;
 }
@@ -1115,6 +1126,8 @@ function tdFxOngoing(uid){
   setTimeout(function(){ tdFxFinishes(uid, item, half, c, B.w / 132, 300); }, 380);
 }
 function tdFxFinishes(uid, item, half, c, sc, delay){
+  /* On ConJure's 3D table a Mythic, Unique or Absolute card arrives as ConJure's own (cat_table3d.js t3dFx) instead. */
+  if(typeof t3dActive === 'function' && t3dActive()) return;
   var abs = tdCardHasKw(item, 'Absolute', half), uni = tdCardHasKw(item, 'Unique', half), myth = tdFxHasSuper(c, 'mythic');
   setTimeout(function(){
     var now = tdFxEl(uid);
@@ -1374,6 +1387,8 @@ function tdFxBefore(board, a, before){
 function tdFxAction(board, a, before){
   try{
     if(!a || !board || (typeof tdIsPool === 'function' && tdIsPool())) return;
+    /* On ConJure's 3D table its own effects take a Character's arrival, a card's death and its banishing (cat_table3d.js t3dFx). */
+    if(typeof t3dFx === 'function' && t3dFx(board, a, before)) return;
     /* On another player's screen a card played from the Hand is an 'appear': their hand is hidden, so that is the play to slam. */
     var played = (a.t === 'move' && a.to === 'field' && before && before !== 'field')
               || (a.t === 'appear' && a.zone === 'field' && !a.anon);

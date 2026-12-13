@@ -978,7 +978,7 @@ function cardDiffers(ex,nc,o){
   if(Array.isArray(nc.orbs)&&nc.orbs.length){
     if(orbSig(ex.orbs)!==orbSig(nc.orbs))return true;
   }
-  var vis=['frame','rulesSplit','splitIdent','splitChoice','choiceText','choiceRows'];
+  var vis=['frame','rulesSplit','splitIdent','splitChoice','choiceText','choiceRows','armSlot'];
   for(var k=0;k<vis.length;k++){
     var vv=nc[vis[k]];
     if(vv===undefined||vv==='')continue;
@@ -2500,7 +2500,12 @@ window.edClearEssenceText=function(){
 };
 /* One function for both placements, the flex flow and inside an Essence's art, so they stay identical. */
 function rulesBoxHTML(c,rulesAlign,rules,flavor){
-  return "<div class='m-rules "+rulesAlign+"'>"+frBoxHTML('rules')+markLayerHTML(c)
+  return "<div class='m-rules "+rulesAlign+"'>"+frBoxHTML('rules')+markLayerHTML(c)+armSlotHTML(c)
     +"<div class='m-rules-body'>"+rules+"</div>"+flavor+"</div>";
+}
+/* The Armament line at the top of the rules box, in either box (armSlotOf); '' on any other card. */
+function armSlotHTML(c){
+  var v=armSlotOf(c);
+  return v?("<div class='m-armslot'>"+e(v)+"</div>"):'';
 }
 

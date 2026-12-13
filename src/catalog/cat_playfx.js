@@ -1142,7 +1142,8 @@ function pick3(pool){
 }
 function tdPfxNew(item, c, board, burst){
   var pool = tdPfxPool(c), keys = pick3(pool), kw = [], circle = tdFxCircleKind(c), pal = tdFxPalette(c);
-  if(!burst){
+  /* On ConJure's 3D table a Mythic, Unique or Absolute card arrives as ConJure's own instead (cat_table3d.js t3dFx). */
+  if(!burst && !(typeof t3dActive === 'function' && t3dActive())){
     if(tdCardHasKw(item, 'Unique', board)) kw.push('kw-unique');
     if(tdFxHasSuper(c, 'mythic')) kw.push('kw-mythic');
     if(tdCardHasKw(item, 'Absolute', board)) kw.push('kw-absolute');
@@ -1236,7 +1237,8 @@ window.tdPfxResolved = function(board, a){
   setTimeout(function(){
     var to = tdFxEl(a.uid);
     function done(){ ghost.remove(); delete TDFX.hold[a.uid]; var g = tdFxEl(a.uid); if(g) g.classList.remove('td-fx-hold'); }
-    if(!to || tdFxZoneOf(a.uid) !== 'grave' || !ghost.animate){
+    /* On ConJure's 3D table its Grave is the table's own pile, and the card flies there on the table: the ghost fades. */
+    if(!to || tdFxZoneOf(a.uid) !== 'grave' || !ghost.animate || (typeof t3dActive === 'function' && t3dActive())){
       if(ghost.animate) ghost.animate([{opacity:1}, {opacity:0}], {duration:300, fill:'forwards'}).finished.then(done); else done();
       return;
     }
@@ -1294,6 +1296,10 @@ window.tdPfxTick = function(dt){
     });
     /* Whatever lies over the card's face is 25% see-through. */
     if(!rec.burst) [co, gf].forEach(function(c){ if(!c) return; c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.25)'; rrect(c, R.x, R.y, R.w, R.h, 6); c.fill(); c.restore(); });
+    /* On ConJure's 3D table the card is drawn by the table, under these canvases: what lies behind it (the canvas under
+       its face, and an Action's ground) leaves the card's place empty, so the card shows through as it does over it on
+       the flat table (cat_table3d.js) */
+    if(d.el.closest('.td-3d')) [cu, gb].forEach(function(c){ if(!c) return; c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; rrect(c, R.x, R.y, R.w, R.h, 6); c.fill(); c.restore(); });
   });
   return n;
 };

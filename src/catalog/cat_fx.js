@@ -24,8 +24,6 @@
   });
   hdr.addEventListener('focusout', function(){ want(false); });
 
-  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
   var cv = document.createElement('canvas');
   cv.className = 'hdr-fx';
   cv.setAttribute('aria-hidden', 'true');
