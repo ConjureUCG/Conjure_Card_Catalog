@@ -699,6 +699,55 @@ function t3dRide(r){
   var m = q ? t3dHomography(w, h, q) : 'scale(0)';
   if(m !== r.m){ r.m = m; r.el.style.transform = m; }
   t3dHandCut(r.el, q, w, h);
+  /* the counters seen on it (its face is the table's) */
+  var toks = r.el.querySelectorAll('.td-cardtok');
+  for(var i = 0; i < toks.length; i++) t3dSvgFlat(toks[i]);
+}
+/* ---- an SVG's metal on a piece laid in perspective ----
+   Chrome paints an inline SVG's gradients as one flat colour under a perspective transform (every page piece laid on
+   the table is: t3dHomography): a stat's orb lost its metal and its shine (the author: "the rendering on the stat icons
+   fills seems to be glitch"; in the author's Chrome on playconjure.com the orbs were flat, while the same orb drawn as
+   a picture, or with a CSS gradient, under the same transform, was whole). So an SVG with a gradient on a laid piece is
+   drawn as a picture of itself (an SVG image, painted apart from the page and then laid), its words left as they are
+   (the page's fonts and styles are not a picture's), when it is new: a stat's orb is made new when it changes. */
+var T3D_SVG_PX = 6;                                            /* a picture's pixels to the drawing's unit */
+var T3D_SVG_PAD = 8;                                           /* its room past its box (an orb's outline and glow), in its units */
+function t3dSvgFlat(root){
+  if(!root || !root.querySelectorAll) return;
+  var list = root.querySelectorAll('svg:not([data-t3d-img])');
+  for(var i = 0; i < list.length; i++) t3dSvgPic(list[i]);
+}
+function t3dSvgPic(svg){
+  svg.setAttribute('data-t3d-img', '0');
+  /* one held in another is drawn with it; one with no gradient is drawn whole already */
+  if(svg.ownerSVGElement || !svg.querySelector('linearGradient, radialGradient')) return;
+  var vb = svg.viewBox && svg.viewBox.baseVal, W = vb && vb.width ? vb.width : (+svg.getAttribute('width') || 0);
+  var H = vb && vb.height ? vb.height : (+svg.getAttribute('height') || 0);
+  if(!(W > 0 && H > 0)) return;
+  var x0 = vb && vb.width ? vb.x : 0, y0 = vb && vb.height ? vb.y : 0, P = T3D_SVG_PAD, NS = 'http://www.w3.org/2000/svg';
+  var c = svg.cloneNode(true);
+  [].forEach.call(c.querySelectorAll('text'), function(t){ t.remove(); });
+  c.removeAttribute('class'); c.removeAttribute('style'); c.removeAttribute('data-t3d-img');
+  c.setAttribute('xmlns', NS);
+  c.setAttribute('viewBox', [x0 - P, y0 - P, W + 2 * P, H + 2 * P].join(' '));
+  c.setAttribute('width', String((W + 2 * P) * T3D_SVG_PX));
+  c.setAttribute('height', String((H + 2 * P) * T3D_SVG_PX));
+  var url;
+  try{ url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c)); }catch(_){ return; }
+  var im = document.createElementNS(NS, 'image');
+  im.setAttribute('href', url);
+  im.setAttribute('x', String(x0 - P)); im.setAttribute('y', String(y0 - P));
+  im.setAttribute('width', String(W + 2 * P)); im.setAttribute('height', String(H + 2 * P));
+  im.setAttribute('preserveAspectRatio', 'none');
+  im.setAttribute('class', 't3d-svgpic');
+  im.setAttribute('pointer-events', 'none');                   /* its room past the box is not the drawing's to take */
+  /* the drawing itself unseen once the picture is there (kept, as it is read; no frame with neither), its words over it */
+  var shapes = svg.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon, use, image');
+  im.addEventListener('load', function(){
+    [].forEach.call(shapes, function(k){ k.setAttribute('visibility', 'hidden'); });
+  }, { once: true });
+  svg.insertBefore(im, svg.firstChild);
+  svg.setAttribute('data-t3d-img', '1');
 }
 /* Every frame: laid as the table draws it (t3dMake's hook), else here, where the table did not draw this frame (it draws
    only what moved). */
@@ -994,12 +1043,16 @@ function t3dCols(board){
       T3D.cols[st.id] = el;
     }
     if(el.parentNode !== board) board.appendChild(el);
-    var orb = typeof tdStatOrbBox === 'function' ? tdStatOrbBox('life', st.life) : '';
     var fb = typeof tdFoeOf === 'function' ? tdFoeOf(st.id) : null;
-    var h = t3dWhoHTML(st) + "<div class='td-t3d-col-life' title='" + e(st.name + ': ' + st.life + ' life') + "'>" + orb + "</div>"
-      + (typeof t3dEyesHTML === 'function' ? t3dEyesHTML(fb, true) : '');
-    if(el._html !== h){
-      el._html = h; el.innerHTML = h;
+    var who = t3dWhoHTML(st), eyes = typeof t3dEyesHTML === 'function' ? t3dEyesHTML(fb, true) : '';
+    /* drawn again only when what it shows changed: its orb is made with names of its own each time it is made (its
+       gradients' ids), so compared whole it was new at every follow of the board, and drawn again, which the board's
+       watch took for the board drawing itself (cat_stage3d.js td3Watch), and the table followed again: every frame */
+    var key = who + '|' + st.name + '|' + st.life + '|' + eyes;
+    if(el._html !== key){
+      var orb = typeof tdStatOrbBox === 'function' ? tdStatOrbBox('life', st.life) : '';
+      el._html = key;
+      el.innerHTML = who + "<div class='td-t3d-col-life' title='" + e(st.name + ': ' + st.life + ' life') + "'>" + orb + "</div>" + eyes;
       var was = el._life;
       el._life = st.life;
       if(was != null && was !== st.life){
@@ -1023,6 +1076,7 @@ var T3D_HAND_ROOM = 6;                                        /* yours ends this
 function t3dColPlace(el, seat, mine){
   var S = T3D.scene, g = S.seats ? S.seats.get(seat) : null, d = g && g.geom;
   if(!d || !g.group.visible) return;
+  t3dSvgFlat(el);
   /* Rebirth's lies on its box, a little over the map (cat_table3d_rb.js t3dRbGeom: colZ) */
   var w = el.offsetWidth || T3D_COL_W, h = el.offsetHeight || 1, z = d.colZ != null ? d.colZ : .012, q;
   if(d.colX0 == null) return;
@@ -1096,6 +1150,7 @@ function t3dBarsFrame(){
     var m = q[0] && q[1] && q[2] && q[3] ? t3dHomography(w, h, q) : 'scale(0)';
     if(m !== r.m){ r.m = m; r.el.style.transform = m; }
     t3dHandCut(r.el, m === 'scale(0)' ? null : q, w, h);
+    t3dSvgFlat(r.el);
   });
 }
 

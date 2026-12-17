@@ -145,6 +145,20 @@ function td3Watch(){
   TD3.obs = new MutationObserver(function(recs){
     /* the 3D table's own changes to its part of the board are not the board drawing itself */
     if(typeof T3D !== 'undefined' && T3D.host && recs.every(function(m){ return T3D.host.contains(m.target); })) return;
+    /* nor is its picture of an SVG on a piece it lays (cat_table3d.js t3dSvgPic) */
+    if(recs.every(function(m){
+      return !m.removedNodes.length && m.addedNodes.length && [].every.call(m.addedNodes, function(n){ return n.classList && n.classList.contains('t3d-svgpic'); });
+    })) return;
+    /* the board drawn afresh took the 3D table out of it: it is put back now, before the page is painted, not in the next
+       frame (a frame of the flat board and its grey map under the table's place, at a table each time another player's
+       move was drawn: the author, "MAKES EVERYTHING break") */
+    if(!TD3.now && typeof T3D !== 'undefined' && T3D.host && !T3D.host.isConnected && T3D.scene && typeof t3dActive === 'function' && t3dActive()){
+      /* once a frame: a sync that leaves it out (the table dropped) is not run again and again */
+      TD3.now = true;
+      requestAnimationFrame(function(){ TD3.now = false; });
+      td3Sync();
+      return;
+    }
     if(TD3.due) return;
     TD3.due = true;
     requestAnimationFrame(td3Sync);

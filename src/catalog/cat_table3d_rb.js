@@ -239,6 +239,30 @@ function t3dRbCardH0(f){
 }
 /* The map's own zoom (cat_rbgrid.js GF.view: yours alone). */
 function t3dRbZoom(){ return (typeof GF !== 'undefined' && GF.view && GF.view.z > 1.0001) ? GF.view.z : 1; }
+/* The map's cards lie under the box, zoomed in or not (make_conjure3d.py ADAPT: a card's zs, the share of its depth it
+   keeps): ConJure grows a card alike in all three ways, so one zoomed in four times stood four times as tall and was
+   drawn over the box laid on the table, the Essence in it and your Hand (the author: "the card image gets rendered over
+   TOP the cards in your hand, essence, and the black background fill"); and even unzoomed its face, its glow and the
+   counters on it stood a little over the box (T3D_RB_PANEL_Z). Each is as deep as T3D_RB_FLAT_Z at most (its face, its
+   glow and its counters under the box, the box's cards and piles over them), whatever its size. Off Rebirth's table, as
+   ConJure has it. */
+var T3D_RB_FLAT_Z = .7;                                       /* a map card's depth, in its own units, at most */
+function t3dRbFlat(off){
+  var S = T3D.scene, vm = T3D.vm;
+  if(!S || !S.seats) return;
+  var on = {};
+  if(!off && vm && vm.seats) vm.seats.forEach(function(s){
+    ((s.lanes && s.lanes.creatures) || []).forEach(function(c){ on['c|' + c.uid] = 1; });
+  });
+  S.seats.forEach(function(g){
+    if(!g.cards) return;
+    g.cards.forEach(function(e, k){
+      var sx = e.obj && e.obj.scale ? e.obj.scale.x : 0;
+      var want = (on[k] && sx > T3D_RB_FLAT_Z) ? Math.round(T3D_RB_FLAT_Z / sx * 1000) / 1000 : 0;
+      if((e.zs || 0) !== want){ e.zs = want; S.dirty = true; }
+    });
+  });
+}
 
 /* Called as the table follows the board (t3dSync). */
 function t3dRbSync(board){
@@ -292,6 +316,7 @@ function t3dRbDrop(){
   }
   if(globalThis.__cjHandBox){ globalThis.__cjHandBox = null; if(T3D.scene && T3D.scene.invalidate) T3D.scene.invalidate(); }
   t3dRbMatBack();
+  t3dRbFlat(true);
   T3D.mapMesh = null; T3D.mapTex = null; T3D.mapCan = null; T3D.mapTexWH = ''; T3D.mapM = null; T3D.mapZ = 1; T3D.gbar = null; T3D.others = null;
   T3D.panel = null; T3D.colRect = null;
 }
@@ -511,11 +536,26 @@ function t3dRbHoles(view, r, w, h){
     y0 = Math.max(0, Math.min(h, y0)); y1 = Math.max(0, Math.min(h, y1));
     if(x1 - x0 > .5 && y1 - y0 > .5) out.push([x0, y0, x1, y1]);
   };
-  var world = function(q){ if(q) add(X(q.x0), Y(q.y0), X(q.x1), Y(q.y1)); };
-  /* the column and the bottom of the L, side by side (the column's part cut at the bottom's start) */
+  /* a part of the box where it is seen: at its own height over the map (T3D_RB_PANEL_Z), through the table's perspective,
+     onto the map's page (laid just over the map), and a pixel round; cut at the map's plane it fell short of the box's
+     edges, and the map's page (a card's glow and its effects, its Resolve) was seen over the box there */
+  var me = TD.side || 'a';
+  var world = function(q){
+    if(!q) return;
+    var pts = [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]].map(function(p){
+      var s = t3dWorldScr(me, p[0], p[1], T3D_RB_PANEL_Z);
+      return s ? t3dMapLocal(view, s.x, s.y) : null;
+    });
+    if(pts.every(function(p){ return !!p; })){
+      var xs = pts.map(function(p){ return p.x; }), ys = pts.map(function(p){ return p.y; });
+      add(Math.min.apply(null, xs) - 1, Math.min.apply(null, ys) - 1, Math.max.apply(null, xs) + 1, Math.max.apply(null, ys) + 1);
+    } else add(X(q.x0), Y(q.y0), X(q.x1), Y(q.y1));
+  };
+  /* the column's part and the bottom of the L, side by side, as the box is drawn (t3dRbPanels) */
   var bar = d.rbBox.bar, c = T3D.colRect;
-  if(c) world({ x0: c.x0, x1: Math.min(c.x1, bar.x0), y0: c.y0, y1: c.y1 });
-  world(bar);
+  var Lx0 = c ? Math.min(c.x0, bar.x0) : bar.x0, Ltop = c ? Math.max(c.y0, bar.y0) : bar.y0, foot = Math.min(bar.y1, c ? c.y1 : bar.y1);
+  if(c && Ltop > bar.y0 + .01) world({ x0: Lx0, x1: bar.x0, y0: Ltop, y1: foot });
+  world({ x0: (c && Ltop > bar.y0 + .01) ? bar.x0 : Lx0, x1: bar.x1, y0: bar.y0, y1: foot });
   var hb = t3dRbHandRect();
   if(hb){
     var c = [t3dMapLocal(view, hb.l, hb.t), t3dMapLocal(view, hb.r, hb.t), t3dMapLocal(view, hb.r, hb.b), t3dMapLocal(view, hb.l, hb.b)];
@@ -869,8 +909,11 @@ function t3dRbMapFrame(){
   t3dRbPanels();
   t3dRbDecor();
   t3dRbHandBox();
+  t3dRbFlat();
   if(!view || !r) return;
   t3dRbMatPlace();
+  /* the map's tokens and the counters on its cards, in their metal (cat_table3d.js t3dSvgFlat) */
+  [].forEach.call(view.querySelectorAll('.td-gtok, .td-cardtok'), t3dSvgFlat);
   var w = view.offsetWidth || 1, h = view.offsetHeight || 1, z = .004;
   var q = [t3dWorldScr(me, r.x0, r.y0, z), t3dWorldScr(me, r.x1, r.y0, z), t3dWorldScr(me, r.x1, r.y1, z), t3dWorldScr(me, r.x0, r.y1, z)];
   if(!q[0] || !q[1] || !q[2] || !q[3]) return;
