@@ -18,7 +18,8 @@
      Main Deck, Essence Deck, Wish Deck -> face-down piles (deck, essdeck, wish), Grave, Suspended and Banished -> face-up
      piles (its graveyard, a pile of the site's, its exile), and in Kingdoms the Lord -> its command pile.
    Always the full 3D: no performance mode (the author), no "lite" scene, the perspective camera.
-   Rebirth's board and an Encounter keep the page's own board for now. Where there is no WebGL the page's board shows. */
+   Rebirth's board is laid by cat_table3d_rb.js; an Encounter's or a Rewards page's board, a spectator's and a phone's keep
+   the page's own (t3dWanted). Where there is no WebGL the page's board shows. */
 var T3D = { scene: null, lib: null, host: null, piles: '', unhand: null, failed: false, faces: new Map(), due: false,
             down: null, drag: null, hover: null, hoverPile: '', sized: 0, riders: [], mats: [], rideRaf: 0, skin: null,
             skinFor: null, gh: 0, meDown: 0, fitN: 0, near: false, railEl: null, lifeWas: null, cols: {},
@@ -209,8 +210,9 @@ function t3dVm(){
 function t3dAccents(vm){
   var out = {}, skin = t3dSkin();
   vm.seats.forEach(function(s){
-    var t = s.me ? null : (typeof tdFoeTint === 'function' ? tdFoeTint(s.id) : 'blue');
-    out[s.id] = { accent: s.me ? t3dMineRgb() : (T3D_TINT[t] || T3D_TINT.blue), sleeveMode: 0 };
+    /* each seat in its player's colour, yours too (cat_testdeck.js tdSeatColor: the author's sixteen) */
+    var k = typeof tdSeatColor === 'function' ? tdSeatColor(s.id) : '';
+    out[s.id] = { accent: k && typeof tdPcolRgb === 'function' ? tdPcolRgb(k) : (s.me ? t3dMineRgb() : T3D_TINT.blue), sleeveMode: 0, col: k };
     if(skin) out[s.id].skin = skin;
   });
   T3D.acc = out;                                      /* the columns' name discs wear the same colours (t3dWhoHTML) */
@@ -963,11 +965,26 @@ function t3dGeom(d, ctx){
    always are), your name and hand put in it; another player's is drawn here, turned over with their board. */
 var T3D_COL_W = 134;                                          /* the column's own width, in pixels, before it is scaled */
 function t3dInitials(name){ return String(name || '?').trim().charAt(0) || '?'; }
+/* A seat's disc: its player's colour (T3D.acc), their initial in a dark or a white ink as the colour needs; on Rebirth their
+   icon's letters (cat_rbgrid.js). Yours is a button that opens your colour's picker (the author: "when the player clicks
+   on their icon"; cat_testdeck.js tdColorPopOpen, Rebirth's icon picker on Rebirth). */
 function t3dWhoHTML(seat){
-  var acc = T3D.acc && T3D.acc[seat.id] ? T3D.acc[seat.id].accent : null;
+  var A = T3D.acc && T3D.acc[seat.id], acc = A ? A.accent : null;
   var bg = acc ? 'rgb(' + acc.join(',') + ')' : 'var(--go)';
+  var ink = A && A.col && typeof tdPcolInk === 'function' ? tdPcolInk(A.col) : '#12100a';
+  var txt = t3dInitials(seat.name);
+  if(REBIRTH && typeof tdGfIconNow === 'function' && typeof tdGfIconOf === 'function'){
+    var ic = seat.me ? tdGfIconNow() : tdGfIconOf(seat.id, seat.name);
+    if(ic && ic.txt) txt = ic.txt;
+  }
+  var st = " style='--av:" + bg + ";--avi:" + ink + "'";
+  var av = seat.me && !TD.watching
+    ? "<button type='button' class='td-t3d-av td-t3d-avme' data-pcolpick='1'" + st
+      + " title='" + e(REBIRTH ? 'Your icon and colour: press to change them' : 'Your colour: press to change it') + "'"
+      + " aria-label='" + e((REBIRTH ? 'Your icon and colour' : 'Your colour') + ': press to change') + "'>" + e(txt) + "</button>"
+    : "<span class='td-t3d-av'" + st + ">" + e(txt) + "</span>";
   /* the name over the life, the hand's size at its right on the same row (the author) */
-  return "<div class='td-t3d-who'><span class='td-t3d-av' style='--av:" + bg + "'>" + e(t3dInitials(seat.name)) + "</span>"
+  return "<div class='td-t3d-who'>" + av
     + "<span class='td-t3d-nm'>" + e(seat.name) + "</span>"
     + "<span class='td-t3d-hand' title='" + e('Cards in hand') + "'><span aria-hidden='true'>&#9995;</span> " + seat.hand + "</span></div>";
 }
@@ -1027,6 +1044,8 @@ function t3dCols(board){
       if(!who){ who = document.createElement('div'); who.className = 'td-t3d-mine'; row.appendChild(who); }
       var html = t3dWhoHTML(st);
       if(who._html !== html){ who._html = html; who.innerHTML = html; }
+      /* your colour's window, if open, kept under your disc as the column is drawn again (cat_testdeck.js) */
+      if(typeof tdColorPopKeep === 'function') tdColorPopKeep(who.querySelector('[data-pcolpick]'));
       t3dHandSelEl(row);
       t3dLifeIn(row);
       if(typeof t3dStatsIn === 'function') t3dStatsIn(row);
@@ -1319,7 +1338,7 @@ function t3dFlatCw(board){
    on the flat table, following the pointer and leaning as it does. Not while a button is held or a menu is open; Alt
    still opens it at once. A pile that shows its back (a Deck, the Essence Deck, the Wish, the DM Deck) opens the card
    back's own zoom (tdAltShowBack, the back or sleeve picked on the Templates page), as a face-down card does (the
-   author). */
+   author), leaning with the pointer over the pile as a card's zoom leans over the card (t3dBackRect; the author). */
 var T3D_ZOOM_MS = 160;                                        /* the rest before it opens */
 function t3dZoomMove(ev){
   if(!t3dActive() || typeof tdAltShow !== 'function' || (typeof _tdAlt !== 'undefined' && _tdAlt.on)) return;
@@ -1336,16 +1355,34 @@ function t3dZoomMove(ev){
   }
   if(typeof _tdAlt !== 'undefined'){ _tdAlt.x = ev.clientX; _tdAlt.y = ev.clientY; }
   if(!el){ t3dZoomOff(); return; }
-  if(T3D.zoomEl === el && T3D.zoomBack === back && T3D.zoomOn){ tdAltPlace(); if(!back) tdAltTilt(el); return; }
+  if(T3D.zoomEl === el && T3D.zoomBack === back && T3D.zoomOn){ tdAltPlace(); t3dZoomTilt(el, back); return; }
   T3D.zoomEl = el; T3D.zoomBack = back;
   clearTimeout(T3D.zoomT);
   var open = function(){
     if(T3D.zoomEl !== el || T3D.zoomBack !== back || !el.isConnected || (typeof _tdAlt !== 'undefined' && _tdAlt.on)) return;
     if(back) tdAltShowBack(); else tdAltShow(el);
     T3D.zoomOn = !!document.getElementById('tdZoom');
-    if(T3D.zoomOn){ tdAltPlace(); if(!back) tdAltTilt(el); }
+    if(T3D.zoomOn){ tdAltPlace(); t3dZoomTilt(el, back); }
   };
   if(T3D.zoomOn) open(); else T3D.zoomT = setTimeout(open, T3D_ZOOM_MS);
+}
+/* The zoom leans by the card pointed at, or for a back by its pile's box on the screen. */
+function t3dZoomTilt(el, back){
+  if(!back){ tdAltTilt(el); return; }
+  var r = t3dBackRect(back);
+  if(r) tdAltTilt(el, r);
+}
+/* A pile's box on the screen (back: its seat and zone, as t3dBackKey gives them), or null. */
+function t3dBackRect(back){
+  var i = back ? back.lastIndexOf('|') : -1;
+  if(i < 0 || !T3D.scene) return null;
+  var seat = back.slice(0, i), p = t3dPileRect(seat, back.slice(i + 1));
+  if(!p) return null;
+  var q = [t3dWorldScr(seat, p.x0, p.y0), t3dWorldScr(seat, p.x1, p.y0), t3dWorldScr(seat, p.x1, p.y1), t3dWorldScr(seat, p.x0, p.y1)];
+  if(q.some(function(c){ return !c; })) return null;
+  var xs = q.map(function(c){ return c.x; }), ys = q.map(function(c){ return c.y; });
+  var l = Math.min.apply(null, xs), t = Math.min.apply(null, ys);
+  return { left: l, top: t, width: Math.max.apply(null, xs) - l, height: Math.max.apply(null, ys) - t };
 }
 /* The pile under a point that shows its back, with cards in it (its seat and zone), or null. */
 function t3dBackKey(x, y){
@@ -1564,34 +1601,87 @@ function t3dTokenSpotOf(el){
 }
 window.t3dTokenSpotOf = t3dTokenSpotOf;
 
-/* ---- the +1, -1 and Color counters are dice on the table (the author; cat_ctrdice3d.js) ----
-   Each is ConJure's Glass D6 with the counter's mark on its top face, a quarter as tall as it is wide (the author): a +1
-   (any counter of a number over nought) green as an emerald, a -1 red as a ruby, a Color counter its colour with its
-   symbol, glowing faintly. Only a loose one is a die, lying in the table's scene at its place on the mat (or on
+/* ---- the +1, -1, Color and Copy counters are glass on the table (the author; cat_ctrdice3d.js) ----
+   Each is ConJure's Glass with the counter's mark on its top, a quarter as tall as it is wide (the author): a +1 (any
+   counter of a number over nought) a D6 green as an emerald, a -1 a D6 red as a ruby, a Color counter a disc as wide and
+   as tall in its colour with its symbol, a Copy counter a rounded rectangle in its purple with its sign and word, each
+   glowing faintly. Only a loose one is a die, lying in the table's scene at its place on the mat (or on
    Rebirth's map); one on a card stays the board's own mark on the card, as the zoomed card shows it (the author). The
    counter itself stays where it is, unseen (testdeck.css .td-t3d-gem), laid over its die so a press anywhere on the
    die takes it (t3dMatRide, t3dGemHit), and keeps everything it does: a drag moves it and its die with it, picked up
    off the table, leaning with the pointer as the board's counters do (tdWobble) and set down at the drop; its menu,
-   its Alt window, Ctrl+drag onto a card. A new one drops onto the table. */
-var T3D_GEM_KINDS = { plus: 1, minus: 1, color: 1 };
+   its Alt window, Ctrl+drag onto a card. A new one drops onto the table.
+   A loose Keyword or Special counter is one too (the author: the Keyword Counters 3D Demo's flipped Enamel), no glass
+   but its own pill made a slab of enamel, its letters floating over it (cat_ctrdice3d.js makeKw), as tall on the table
+   as its pill was laid there; where the board drew it no pill (the editor's styles not loaded) it stays its page piece. */
+var T3D_GEM_KINDS = { plus: 1, minus: 1, color: 1, emblem: 1, kw: 1 };
 var T3D_GEM_OF_CARD = .26;            /* a loose die's width: that share of a card's height */
 var T3D_GEM_FLAT = .25;               /* its height: that share of its width */
 var T3D_GEM_HIT = 1.15;               /* its counter laid over it, that much wider (a press near its edge takes it) */
+var T3D_GEM_COPY = { k: .75, aspect: 2 }; /* a Copy counter: its short side that share of a die's width, its length aspect times it */
 function t3dGemSpec(t, el){
+  if(t.kind === 'kw') return t3dKwSpec(t, el);
   var font = '';
   try{ font = getComputedStyle(el).fontFamily; }catch(_){}
   if(t.kind === 'color'){
     var img = tdColorOf(window.CICO, t.name) || '';
-    return { kind: tdColorFill(t.name), img: img, text: img ? '' : String(t.name || '').charAt(0), font: font, flat: T3D_GEM_FLAT };
+    return { kind: tdColorFill(t.name), img: img, text: img ? '' : String(t.name || '').charAt(0), font: font, flat: T3D_GEM_FLAT,
+             shape: 'round' };
   }
+  if(t.kind === 'emblem')
+    return { kind: 'copy', text: 'Copy', icon: 'copy', font: font, flat: T3D_GEM_FLAT / T3D_GEM_COPY.k, shape: 'rect',
+             aspect: T3D_GEM_COPY.aspect };
   var v = tdNum(t.value);
   return { kind: v < 0 ? 'minus' : 'plus', text: v < 0 ? '−' + Math.abs(v) : '+' + v, font: font, flat: T3D_GEM_FLAT };
 }
-function t3dGemSig(t){ return t.kind + '|' + (t.kind === 'color' ? t.name : tdNum(t.value)); }
+/* A Keyword or Special counter's slab: its pill as the board drew it (cat_testdeck.js tdPillLook: its letters) in the
+   editor's style for its name (edKwStyle, edKwGrad), or null where the board drew no pill. Its letters in the cards' own
+   font (mcard_classic.css --card-font), as a keyword's pill is in a card's text and as the demo drew it (the author's
+   pick; the board's pieces on the 3D table take Cinzel), their weight and size the pill's off the table, read from a
+   copy of it laid out unseen. */
+var T3D_KW_FONT = '"Book Antiqua", Georgia, serif';
+function t3dKwSpec(t, el){
+  var pill = el.querySelector('.kw-pill');
+  if(!pill || typeof window.edKwStyle !== 'function' || typeof window.edKwGrad !== 'function') return null;
+  var st = window.edKwStyle(t.name);
+  if(!st) return null;
+  var box = document.createElement('div'), cp = pill.cloneNode(true), cs;
+  box.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none';
+  box.appendChild(cp); document.body.appendChild(box);
+  cs = getComputedStyle(cp);
+  var mc = document.querySelector('.mcard'), fam = mc ? getComputedStyle(mc).getPropertyValue('--card-font').trim() : '';
+  var spec = { kind: 'kw', text: String(pill.textContent || '').trim(), style: st, out: window.edKwGrad(st.o, st.oh, st.hl),
+               fill: window.edKwGrad(st.f, st.fh, st.hl), family: fam || T3D_KW_FONT, weight: cs.fontWeight,
+               px: parseFloat(cs.fontSize) || 15, anim: /\bkw-(gx|fx)-/.test(pill.className) };
+  box.remove();
+  return spec;
+}
+/* drawn before its font had loaded: drawn again once it has */
+function t3dKwFontWait(spec, key){
+  var f = spec.weight + ' 20px ' + spec.family;
+  if(!document.fonts || !document.fonts.load || document.fonts.check(f)) return;
+  document.fonts.load(f).then(function(){
+    var g = T3D.gems && T3D.gems[key];
+    if(g && g.kw && T3D.gemBoard && T3D.gemBoard.isConnected){ g.sig = ''; t3dGems(T3D.gemBoard); }
+  }, function(){});
+}
+function t3dGemSig(t){
+  if(t.kind === 'kw'){
+    var st = typeof window.edKwStyle === 'function' ? window.edKwStyle(t.name) : null;
+    return 'kw|' + t.name + '|' + (st ? JSON.stringify(st) : '');
+  }
+  return t.kind + '|' + (t.kind === 'color' ? t.name : t.kind === 'emblem' ? '' : tdNum(t.value));
+}
+/* a die's width on the table, a Copy counter's short side; a Keyword counter's height, its pill's laid there */
+function t3dGemW(g){
+  if(g.kw) return T3D_TOK_OF_CARD * (T3D.gh || 3.5) * (g.el.offsetHeight || T3D_TOK_H) / T3D_TOK_H;
+  return T3D_GEM_OF_CARD * t3dCardHOf(g.seat) * (g.gem.aspect > 1 ? T3D_GEM_COPY.k : 1);
+}
 function t3dGems(board){
   var lib = T3D.lib, S = T3D.scene;
   if(!S || !S.scene || !lib || !lib.three || typeof CJCtrDice === 'undefined') return;
   if(!T3D.gems) T3D.gems = {};
+  T3D.gemBoard = board;
   if(!T3D.gemLayer){ T3D.gemLayer = new lib.three.Group(); S.scene.add(T3D.gemLayer); }
   var seen = {}, list = [];
   board.querySelectorAll('.td-token[data-tok]').forEach(function(el){
@@ -1607,9 +1697,12 @@ function t3dGems(board){
     var key = seat + '|' + uid, sig = t3dGemSig(t), g = T3D.gems[key];
     if(g && g.sig !== sig){ g.gem.dispose(); g = null; }
     if(!g){
-      var gem = CJCtrDice.make(lib.three, t3dGemSpec(t, el), function(){ if(T3D.scene) T3D.scene.dirty = true; });
-      if(!gem) return;
-      g = { sig: sig, gem: gem, z: .9, vz: 0, wig: 0, vw: 0 };
+      var spec = t3dGemSpec(t, el), paint = function(){ if(T3D.scene) T3D.scene.dirty = true; };
+      var gem = !spec ? null : spec.kind === 'kw' ? (CJCtrDice.makeKw ? CJCtrDice.makeKw(lib.three, spec) : null)
+                : CJCtrDice.make(lib.three, spec, paint);
+      if(!gem) return gone();
+      g = { sig: sig, gem: gem, z: .9, vz: 0, wig: 0, vw: 0, kw: spec.kind === 'kw' };
+      if(g.kw) t3dKwFontWait(spec, key);
       g.gem.obj.visible = false;
       T3D.gemLayer.add(g.gem.obj);
       T3D.gems[key] = g;
@@ -1627,6 +1720,7 @@ function t3dGemsDrop(){
   Object.keys(T3D.gems || {}).forEach(function(k){ T3D.gems[k].gem.dispose(); });
   T3D.gems = {}; T3D.gemList = [];
   if(T3D.gemLayer){ T3D.gemLayer.removeFromParent(); T3D.gemLayer = null; }
+  T3D.gemBoard = null;
   document.querySelectorAll('#tdBoard .td-t3d-gem').forEach(function(el){ el.classList.remove('td-t3d-gem'); el.style.scale = ''; });
 }
 /* A card's height on a seat's table: its Field's (the flat table's size, half again: t3dGeom), else ConJure's. */
@@ -1643,14 +1737,14 @@ function t3dGemPlace(g){
   if(g.onMap){
     var br = g.el.getBoundingClientRect(), mw = S.seatWorld(g.seat), sp = br.width ? t3dSeatXY(g.seat, br.left + br.width / 2, br.top + br.height / 2) : null;
     if(!sp || !mw) return null;
-    return { x: mw.x + sp.X, y: mw.y + sp.Y, z: (mw.z || 0) + .006, s: T3D_GEM_OF_CARD * t3dCardHOf(g.seat), rz: 0,
+    return { x: mw.x + sp.X, y: mw.y + sp.Y, z: (mw.z || 0) + .006, s: t3dGemW(g), rz: 0,
              lift: g.el.classList.contains('td-tok-drag') };
   }
   var t = t3dTokOf({ board: g.board, uid: g.uid }), w = S.seatWorld(g.seat);
   if(!t || !w || t.on) return null;
   var bw = g.el.offsetWidth || 36, bh = g.el.offsetHeight || T3D_TOK_H, k = T3D_TOK_OF_CARD * gh / T3D_TOK_H;
   return { x: w.x - w.w / 2 + tdNum(t.x) / 100 * w.w + bw * k / 2, y: w.y + w.h / 2 - tdNum(t.y) / 100 * w.h - bh * k / 2,
-           z: (w.z || 0), s: T3D_GEM_OF_CARD * t3dCardHOf(g.seat), rz: 0, lift: g.el.classList.contains('td-tok-drag') };
+           z: (w.z || 0), s: t3dGemW(g), rz: 0, lift: g.el.classList.contains('td-tok-drag') };
 }
 /* A loose counter's die on your mat: the screen's corners of the die's top face, a little wider (T3D_GEM_HIT), for its
    unseen counter to be laid over (t3dMatRide), or null where it has no die. */
@@ -1659,8 +1753,10 @@ function t3dGemHit(seat, uid){
   if(!g || g.onMap || !g.gem.obj.visible) return null;
   var p = t3dGemPlace(g), w = T3D.scene.seatWorld(seat);
   if(!p || !w) return null;
-  var r = p.s * T3D_GEM_HIT / 2, x = p.x - w.x, y = p.y - w.y, z = p.z - (w.z || 0) + p.s * (T3D_GEM_FLAT + Math.max(0, g.z));
-  var q = [t3dWorldScr(seat, x - r, y + r, z), t3dWorldScr(seat, x + r, y + r, z), t3dWorldScr(seat, x + r, y - r, z), t3dWorldScr(seat, x - r, y - r, z)];
+  var r = p.s * T3D_GEM_HIT / 2, rx = r * (g.gem.aspect || 1), x = p.x - w.x, y = p.y - w.y;
+  var flat = g.gem.flat != null ? g.gem.flat : T3D_GEM_FLAT / (g.gem.aspect > 1 ? T3D_GEM_COPY.k : 1);
+  var z = p.z - (w.z || 0) + p.s * (flat + Math.max(0, g.z));
+  var q = [t3dWorldScr(seat, x - rx, y + r, z), t3dWorldScr(seat, x + rx, y + r, z), t3dWorldScr(seat, x + rx, y - r, z), t3dWorldScr(seat, x - rx, y - r, z)];
   return q[0] && q[1] && q[2] && q[3] ? q : null;
 }
 /* A counter on Rebirth's map, sized on its page to its die's width (a little wider) so a press anywhere on the die takes
@@ -1669,8 +1765,8 @@ function t3dGemMapHit(g){
   var r = typeof t3dRbMapRect === 'function' ? t3dRbMapRect() : null, view = T3D.mapWH;
   var bw = g.el.offsetWidth, bh = g.el.offsetHeight, sc = '';
   if(r && view && bw && bh && r.x1 !== r.x0){
-    var px = T3D_GEM_OF_CARD * t3dCardHOf(g.seat) * T3D_GEM_HIT * view.w / Math.abs(r.x1 - r.x0);
-    sc = (px / Math.max(bw, bh)).toFixed(3);
+    var px = t3dGemW(g) * T3D_GEM_HIT * view.w / Math.abs(r.x1 - r.x0);
+    sc = (g.gem.aspect > 1 ? Math.min(px * g.gem.aspect / bw, px / bh) : px / Math.max(bw, bh)).toFixed(3);
   }
   if(g.el.style.scale !== sc) g.el.style.scale = sc;
 }
@@ -1682,14 +1778,17 @@ function t3dGemLeanOf(el){
   return m ? +m[1] : 0;
 }
 /* Every frame: each die to its counter's place; a picked up one rises, a set down one settles, and a dragged one leans
-   with the pointer and springs back upright (springs). */
+   with the pointer and springs back upright (springs). An animated Keyword counter's colours flow (not while the page's
+   effects are stilled: body.fx-still). */
 function t3dGemFrame(){
   var list = T3D.gemList;
   if(!list || !list.length || !T3D.scene) return;
   var moved = false, dt = t3dDt(T3D.gemClock || (T3D.gemClock = {}));
+  var now = performance.now() / 1000, still = document.body.classList.contains('fx-still');
   list.forEach(function(g){
     var o = g.gem.obj, p = t3dGemPlace(g);
     if(!p){ if(o.visible){ o.visible = false; moved = true; } return; }
+    if(g.gem.anim && !still){ g.gem.step(now); moved = true; }
     var aim = p.lift ? .55 : 0;
     g.vz = (g.vz + (aim - g.z) * .16) * .74;
     g.z += g.vz;

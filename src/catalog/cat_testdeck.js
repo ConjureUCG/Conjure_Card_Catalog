@@ -426,7 +426,8 @@ function tdRenderPointer(){
       el.innerHTML = "<span></span>";
       host.appendChild(el);
     }
-    el.style.setProperty('--ptr', 'var(--seat-' + String(from).replace(/[^a-z0-9_-]/gi, '') + ', var(--ac))');
+    var pk = String(from).replace(/[^a-z0-9_-]/gi, '');
+    el.style.setProperty('--ptr', 'var(--pc-' + pk + ', var(--seat-' + pk + ', var(--ac)))');
     el.querySelector('span').textContent = (typeof tblSeatName === 'function') ? tblSeatName(from) : '';
     el.style.left = Math.round(pt.x - hr.left) + 'px';
     el.style.top  = Math.round(pt.y - hr.top) + 'px';
@@ -2794,12 +2795,15 @@ function tdHcLine(pos, neg){
   var s = pos - neg;
   return 'rolled a Handling Check: +' + pos + ' and -' + neg + ' = ' + (s > 0 ? '+' + s : String(s));
 }
-/* held: the title bar's text, empty for your own */
+/* held: the title bar's text, empty for your own. Thrown as ConJure's dice where there is WebGL (cat_dice3d.js cjDiceHC,
+   the author: the Handling Check Demo's), else drawn flat as before. */
 function tdHcThrow(pos, neg, held){
   pos = Math.min(4, Math.max(1, pos | 0)); neg = Math.min(4, Math.max(1, neg | 0));
   if(_tdDice.raf){ cancelAnimationFrame(_tdDice.raf); _tdDice.raf = null; }
   _tdDice.sparks = []; _tdDice.coin = null;
-  tdDice3Clear();
+  tdDice3Clear(true);
+  if(tdHc3Throw(pos, neg, held)) return pos - neg;
+  if(_tdDice.hc3){ _tdDice.hc3.stop(); _tdDice.hc3 = null; _tdDice.hc3box = null; }
   var R = 78, W = _tdDice.W;
   var die = function(kind, v, x){
     return {n:4, v:v, R:R, hc:kind, restAt:0,
@@ -3064,10 +3068,11 @@ function tdDiceThrow(parsed, pick, opts){
   return {rolled:rolled, sum:sum};
 }
 
-/* ConJure's own dice in the tray (cat_dice3d.js, session 101): the roll's first kind of die, at most twelve, thrown in
-   the tray's box in the look picked on the Templates page; every die is still rolled, counted and listed above (the
-   author). False where there is no WebGL, and the flat dice are thrown. _tdDice.dice keeps a body for each die thrown,
-   at rest once they land. */
+/* ConJure's own dice in the tray (cat_dice3d.js, session 101): the roll's first twelve dice, each its own kind in the
+   order typed (the author: "I want the ACTUAL dice to roll"), thrown in the tray's box in the look picked on the
+   Templates page, none a crit or a high roll (the author); every die is still rolled, counted and listed above. False
+   where there is no WebGL, and the flat dice are thrown. _tdDice.dice keeps a body for each die thrown, at rest once
+   they land. */
 var TD_DICE3_MAX = 12;
 function tdDice3Throw(parsed, rolled, sum){
   var box = document.querySelector('#tdDiceTray .td-dice-box');
@@ -3077,22 +3082,50 @@ function tdDice3Throw(parsed, rolled, sum){
     _tdDice.d3 = cjDiceIn(box); _tdDice.d3box = box;
   }
   if(!_tdDice.d3) return false;
-  var t = parsed.terms[0], n = Math.min(t.count, TD_DICE3_MAX), gen = ++_tdDice.gen;
+  var kinds = [];
+  parsed.terms.forEach(function(t){ for(var i = 0; i < t.count && kinds.length < TD_DICE3_MAX; i++) kinds.push(t.n); });
+  var n = kinds.length, gen = ++_tdDice.gen;
   _tdDice.three = true;
   var tray = tdDiceEl(); if(tray) tray.classList.add('td-dice-three');
   _tdDice.dice = _tdDice.dice.slice(0, n);
   _tdDice.dice.forEach(function(d){ d.rest = false; });
   var landed = function(){ if(gen === _tdDice.gen) _tdDice.dice.forEach(function(d){ d.rest = true; }); };
-  _tdDice.d3.roll(t.n, rolled.slice(0, n), {result:sum}).then(landed, landed);
+  /* under "Default", each kind in its own colour, its button's (cat_dice3d.js cjDiceLooksFor) */
+  var opts = {result:sum, plain:true}, looks = typeof cjDiceLooksFor === 'function' ? cjDiceLooksFor(kinds, cjDiceKey()) : null;
+  if(looks) opts.looks = looks;
+  _tdDice.d3.roll(kinds, rolled.slice(0, n), opts).then(landed, landed);
   tdDiceDraw();
   return true;
 }
-/* The coin and a Handling Check are drawn flat: they put ConJure's dice away. */
-function tdDice3Clear(){
+/* The coin is drawn flat: it puts ConJure's dice away, as any throw puts a 3D Handling Check away (keepHc: the check's
+   own throw, which puts the tray's other dice away). */
+function tdDice3Clear(keepHc){
   _tdDice.gen = (_tdDice.gen || 0) + 1;
   _tdDice.three = false;
   var tray = tdDiceEl(); if(tray) tray.classList.remove('td-dice-three');
   if(_tdDice.d3){ _tdDice.d3.stop(); _tdDice.d3 = null; _tdDice.d3box = null; }
+  if(!keepHc && _tdDice.hc3){ _tdDice.hc3.stop(); _tdDice.hc3 = null; _tdDice.hc3box = null; }
+}
+/* A Handling Check thrown as ConJure's dice (cat_dice3d.js cjDiceHC), its own engine with the check's looks; false where
+   there is no WebGL. The flat dice and the flat result are put away. */
+function tdHc3Throw(pos, neg, held){
+  var box = document.querySelector('#tdDiceTray .td-dice-box');
+  if(!box || typeof cjDiceHC !== 'function') return false;
+  if(!_tdDice.hc3 || _tdDice.hc3box !== box){
+    if(_tdDice.hc3) _tdDice.hc3.stop();
+    _tdDice.hc3 = cjDiceHC(box); _tdDice.hc3box = box;
+  }
+  if(!_tdDice.hc3) return false;
+  _tdDice.dice = []; _tdDice.hc = null;
+  _tdDice.three = true;
+  var tray = tdDiceEl(); if(tray) tray.classList.add('td-dice-three');
+  var tot = document.getElementById('tdDiceTotal'), parts = document.getElementById('tdDiceParts'), hEl = document.getElementById('tdDiceHeld');
+  if(tot){ tot.classList.remove('on'); tot.textContent = '\u2014'; }
+  if(parts){ parts.textContent = 'Handling Check'; parts.classList.add('on'); }
+  if(hEl) hEl.textContent = held || '';
+  _tdDice.hc3.roll(pos, neg);
+  tdDiceDraw();
+  return true;
 }
 
 /* Values a shared roll carries: enough for the thirty drawn and a list; the total always travels whole. */
@@ -4502,20 +4535,258 @@ function tdExpandFoe(side){
   TD.expandedFoe = (TD.expandedFoe === side) ? '' : side;
   tdRender();
 }
-/* Kept for as long as you sit at the table, so a colour stays a way to tell whose area is whose. */
-var TD_TINTS = ['red', 'yellow', 'green', 'blue', 'violet'];
+/* ---- the players' colours (the author's sixteen, session 101) ----
+   Each player has one, which everyone at the table sees: their icon, their seat on the 3D table, their half's tint, their
+   dot, name and pointer at a table. Yours travels with your board (cat_table.js tblRedactedState, as your name does) and
+   theirs arrives with theirs (cat_tdtable.js tdFoeSet; cat_guard.js keeps only these names). A new player is given one no
+   one at the table has; the one you pick (your icon: tdColorPopOpen, Rebirth's icon picker) is kept in this browser and
+   taken again where it is free. Two with one colour (both sat down at once): the later seat takes another (tdColorCheck).
+   A player whose copy of the site sends none is given one here, free of the others, on this screen alone. */
+var TD_PCOLS = [['black', 'Black', '#000000'], ['navy', 'Navy', '#1c2b53'], ['plum', 'Plum', '#7f2454'], ['green', 'Green', '#00843c'],
+                ['violet', 'Violet', '#c02ddf'], ['blue', 'Blue', '#3c6be8'], ['silver', 'Silver', '#c3c3c6'], ['cream', 'Cream', '#fff1e9'],
+                ['red', 'Red', '#ed1b51'], ['orange', 'Orange', '#faa21b'], ['yellow', 'Yellow', '#f7ec2f'], ['mint', 'Mint', '#93d187'],
+                ['sky', 'Sky', '#40beee'], ['indigo', 'Indigo', '#6840d2'], ['pink', 'Pink', '#f176a6'], ['copper', 'Copper', '#c16520']];
+var TD_PCOL_PREF = 'conjure-seat-color';
+function tdPcolOf(k){
+  for(var i = 0; i < TD_PCOLS.length; i++) if(TD_PCOLS[i][0] === k) return TD_PCOLS[i];
+  return null;
+}
+function tdPcolHex(k){ var c = tdPcolOf(k); return c ? c[2] : ''; }
+function tdPcolName(k){ var c = tdPcolOf(k); return c ? c[1] : ''; }
+/* light enough for dark letters (Cream, Yellow, Silver, Mint, Sky, Orange, Pink), else white ones */
+function tdPcolLight(k){
+  var h = tdPcolHex(k);
+  if(!h) return false;
+  var n = parseInt(h.slice(1), 16), f = function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+  return .2126 * f((n >> 16) & 255) + .7152 * f((n >> 8) & 255) + .0722 * f(n & 255) > .3;
+}
+function tdPcolInk(k){ return tdPcolLight(k) ? '#14110c' : '#ffffff'; }
+/* the map's older five names (cat_guard.js TG_GCOLS) as their nearest of the sixteen */
+var TD_PCOL_OLD = {gold:'yellow', teal:'sky', white:'cream', brown:'copper', lime:'mint'};
+function tdPcolKey(k){ return tdPcolOf(k) ? k : (TD_PCOL_OLD[k] || ''); }
+function tdPcolRgb(k){
+  var n = parseInt((tdPcolHex(k) || '#e8c96a').slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/* A seat's own colour as its board tells it: the one sent with it, else (an older copy of the site, on Rebirth) its icon's,
+   which was its colour there; '' where it tells none. */
+function tdBoardColor(b){
+  if(!b) return '';
+  if(tdPcolOf(b.color)) return b.color;
+  return b.icon && b.icon.col ? tdPcolKey(b.icon.col) : '';
+}
+/* the other seats' own colours, sent with their boards: { colour: seat }; in a Rebirth waiting room, before there are
+   boards, their icons' (sent with each seat: cat_online.js tboSendSeat), so none is picked twice there */
+function tdColorsSent(){
+  var out = {};
+  (typeof tdFoeList === 'function' ? tdFoeList() : []).forEach(function(b){
+    var k = tdBoardColor(b);
+    if(b && b.side && k && b.side !== TD.side) out[k] = b.side;
+  });
+  if(typeof TBL !== 'undefined' && TBL.phase === 'waiting' && typeof TBO !== 'undefined' && TBO.seatInfo){
+    Object.keys(TBO.seatInfo).forEach(function(s){
+      var i = TBO.seatInfo[s], k = i && i.icon ? tdPcolKey(i.icon.col) : '';
+      if(s !== TD.side && tdPcolOf(k) && !out[k]) out[k] = s;
+    });
+  }
+  return out;
+}
+/* the colours you cannot take: the others', sent or given here */
+function tdColorsTaken(){
+  var out = {}, sent = tdColorsSent();
+  Object.keys(sent).forEach(function(k){ out[k] = sent[k]; });
+  (typeof tdFoeList === 'function' ? tdFoeList() : []).forEach(function(b){
+    if(b && b.side && b.side !== TD.side && !tdBoardColor(b)) out[tdFoeTint(b.side)] = b.side;
+  });
+  return out;
+}
+function tdColorFree(taken){
+  var free = TD_PCOLS.map(function(c){ return c[0]; }).filter(function(k){ return !taken[k]; });
+  var pool = free.length ? free : TD_PCOLS.map(function(c){ return c[0]; });
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+/* Yours: the one you picked, where no one else has it, else one no one has, kept for as long as this page is open. */
+function tdMyColor(){
+  if(tdPcolOf(TD.myColor)) return TD.myColor;
+  var pref = '';
+  try{ pref = localStorage.getItem(TD_PCOL_PREF) || ''; }catch(_){}
+  /* on Rebirth, before there were these, a player's icon's colour was their colour there (cat_rbgrid.js TD_GF_ICON_KEY) */
+  if(!tdPcolOf(pref) && REBIRTH){ try{ var ic = JSON.parse(localStorage.getItem('conjure_rb_icon') || 'null'); pref = tdPcolKey(ic && ic.col); }catch(_){} }
+  var sent = tdColorsSent();
+  TD.myColor = (tdPcolOf(pref) && !sent[pref]) ? pref : tdColorFree(tdColorsTaken());
+  return TD.myColor;
+}
+window.tdMyColor = tdMyColor;
+/* Two seats with one colour: the earlier seat (TD_SEATS' order) keeps it and the later takes one free of everyone's.
+   Called when a board arrives; true when yours changed (and was sent again). */
+function tdColorCheck(){
+  if(TD.watching || !TD.board) return false;
+  var mine = tdMyColor(), sent = tdColorsSent(), at = sent[mine];
+  if(!at || typeof TD_SEATS === 'undefined' || TD_SEATS.indexOf(at) > TD_SEATS.indexOf(TD.side)) return false;
+  TD.myColor = tdColorFree(tdColorsTaken());
+  if(typeof tblSendState === 'function' && typeof tblOn === 'function' && tblOn()){ try{ tblSendState(); }catch(_){} }
+  /* on Rebirth your colour is your icon's and your token's (the author): they take the new one too, once this board's
+     arrival is done */
+  if(REBIRTH && typeof tdGfIconSet === 'function' && typeof tdGfIconNow === 'function'){
+    var txt = tdGfIconNow().txt;
+    setTimeout(function(){ if(TD.board && !TD.watching) tdGfIconSet({col: tdMyColor(), txt: txt}); }, 0);
+  }
+  return true;
+}
+/* Picked (your icon): kept in this browser, sent to the table. A colour someone else has is refused. */
+function tdColorPick(k){
+  if(!tdPcolOf(k) || tdColorsTaken()[k]) return false;
+  TD.myColor = k;
+  try{ localStorage.setItem(TD_PCOL_PREF, k); }catch(_){}
+  if(typeof tblSendState === 'function' && typeof tblOn === 'function' && tblOn()){ try{ tblSendState(); }catch(_){} }
+  if(typeof tblRenderPanel === 'function'){ try{ tblRenderPanel(); }catch(_){} }
+  tdRender();
+  return true;
+}
+window.tdColorPick = tdColorPick;
+/* A seat's colour: yours, the one their board sent, else one given it here, free of the others' and yours (kept for as long
+   as you sit at that table, so a colour stays a way to tell whose area is whose). */
+var TD_TINTS = TD_PCOLS.map(function(c){ return c[0]; });
 function tdFoeTint(seat){
   var room = (typeof TBL !== 'undefined' && TBL.room) || '';
   if(!TD.tints || TD.tints._room !== room) TD.tints = {_room:room};
   if(Object.prototype.hasOwnProperty.call(TD.tints, seat) && TD_TINTS.indexOf(TD.tints[seat]) >= 0)
     return TD.tints[seat];
-  var used = Object.keys(TD.tints).map(function(k){ return TD.tints[k]; });
+  var used = Object.keys(TD.tints).filter(function(k){ return k !== '_room'; }).map(function(k){ return TD.tints[k]; });
+  var sent = tdColorsSent();
+  Object.keys(sent).forEach(function(k){ used.push(k); });
+  if(tdPcolOf(TD.myColor)) used.push(TD.myColor);
   var free = TD_TINTS.filter(function(c){ return used.indexOf(c) < 0; });
   var pool = free.length ? free : TD_TINTS;
   TD.tints[seat] = pool[Math.floor(Math.random() * pool.length)];
   return TD.tints[seat];
 }
 window.tdFoeTint = tdFoeTint;
+function tdSeatColor(seat){
+  if(seat && seat === TD.side && !TD.watching) return tdMyColor();
+  var b = typeof tdFoeOf === 'function' ? tdFoeOf(seat) : null;
+  return tdBoardColor(b) || tdSeatInfoColor(seat) || tdFoeTint(seat);
+}
+/* before a seat's board arrives (a Rebirth waiting room), the colour of the icon it sent with its seat */
+function tdSeatInfoColor(seat){
+  var i = (typeof TBO !== 'undefined' && TBO.seatInfo) ? TBO.seatInfo[seat] : null, k = i && i.icon ? tdPcolKey(i.icon.col) : '';
+  return tdPcolOf(k) ? k : '';
+}
+window.tdSeatColor = tdSeatColor;
+function tdSeatHex(seat){ return tdPcolHex(tdSeatColor(seat)); }
+window.tdSeatHex = tdSeatHex;
+/* The seats' colours as --pc-<seat> (with --pci-<seat>, its ink for a name on the page, and --pck-<seat>, the ink for a
+   letter on it) on the body, which the table's dots, avatars, names and pointers read before their seat letter's own
+   (testdeck.css .tbl-seat-*, .tbl-ink-*); set only when changed. */
+function tdSeatColorsSync(){
+  var b = document.body;
+  if(!b || typeof TD_SEATS === 'undefined') return;
+  var seats = {};
+  if(TD.board && !TD.watching && TD.side) seats[TD.side] = 1;
+  (typeof tdFoeList === 'function' ? tdFoeList() : []).forEach(function(f){ if(f && f.side) seats[f.side] = 1; });
+  var key = TD_SEATS.map(function(s){ return seats[s] ? s + tdSeatColor(s) : ''; }).join(',');
+  if(TD._pcKey === key) return;
+  TD._pcKey = key;
+  TD_SEATS.forEach(function(s){
+    if(seats[s]){
+      var h = tdSeatHex(s);
+      b.style.setProperty('--pc-' + s, h);
+      b.style.setProperty('--pci-' + s, 'color-mix(in srgb,' + h + ' 70%,var(--tx))');
+      b.style.setProperty('--pck-' + s, tdPcolInk(tdSeatColor(s)));
+    } else { ['--pc-', '--pci-', '--pck-'].forEach(function(v){ b.style.removeProperty(v + s); }); }
+  });
+}
+window.tdSeatColorsSync = tdSeatColorsSync;
+
+/* ---- your colour's picker (the author): opened from your icon, the sixteen in a little window, the others' greyed and
+   crossed out with a black X; Rebirth's icon picker has the same row (cat_rbgrid.js tdGfPickOpen) ---- */
+function tdColorSwatchesHTML(cur, attr){
+  var taken = tdColorsTaken();
+  return TD_PCOLS.map(function(c){
+    var k = c[0], gone = !!taken[k] && k !== cur;
+    var who = gone ? (typeof tblSeatName === 'function' ? tblSeatName(taken[k]) : '') : '';
+    var tip = c[1] + (gone ? ' (' + (who ? who + ' has it' : 'taken') + ')' : '');
+    return "<button type='button' class='td-pcol" + (gone ? ' td-pcol-gone' : '') + "' " + attr + "='" + k + "'"
+      + " style='--pc:" + c[2] + "' title='" + e(tip) + "' aria-label='" + e(tip) + "'"
+      + " aria-pressed='" + (k === cur ? 'true' : 'false') + "'" + (gone ? " disabled aria-disabled='true'" : '') + "></button>";
+  }).join('');
+}
+window.tdColorSwatchesHTML = tdColorSwatchesHTML;
+var _tdPcolPop = null;
+/* On the 3D table, your column (the board's play panel, which the table lays in its tilt: cat_table3d.js t3dColPlace):
+   the window opens in it, leaning with it, and is pressed there (the author); elsewhere it opens over the page. */
+function tdColorPopHost(anchor){
+  return anchor && anchor.closest ? anchor.closest('#tdBoard.td-3d .td-half-mine > .td-play') : null;
+}
+function tdColorPopPlace(p, anchor){
+  var host = tdColorPopHost(anchor);
+  if(host){
+    p.classList.add('td-pcolpop-in');
+    if(p.parentNode !== host) host.appendChild(p);
+    /* under your disc, measured in the column's own layout (an element's offsets are untouched by the tilt) */
+    var x = 0, y = 0, n = anchor;
+    while(n && n !== host){ x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    if(n !== host){ x = 6; y = 6; }
+    p.style.left = Math.max(0, x - 4) + 'px';
+    p.style.top = (y + anchor.offsetHeight + 6) + 'px';
+    return;
+  }
+  p.classList.remove('td-pcolpop-in');
+  if(p.parentNode !== document.body) document.body.appendChild(p);
+  var r = anchor.getBoundingClientRect(), pr = p.getBoundingClientRect();
+  p.style.left = Math.max(4, Math.min(r.left, window.innerWidth - pr.width - 6)) + 'px';
+  p.style.top = Math.max(4, Math.min(r.bottom + 6, window.innerHeight - pr.height - 6)) + 'px';
+}
+/* The board draws your column again as it changes (a move at a table): the open window goes back under your disc there, its
+   colours as they now stand. cat_table3d.js t3dCols asks, with the disc. */
+function tdColorPopKeep(anchor){
+  var p = _tdPcolPop;
+  if(!p || !anchor) return;
+  var key = tdMyColor() + '|' + Object.keys(tdColorsTaken()).sort().join(',');
+  if(p._key !== key){ p._key = key; p.querySelector('.td-pcolpop-grid').innerHTML = tdColorSwatchesHTML(tdMyColor(), 'data-pcol'); }
+  if(!p.isConnected || p.parentNode !== tdColorPopHost(anchor)) tdColorPopPlace(p, anchor);
+}
+window.tdColorPopKeep = tdColorPopKeep;
+function tdColorPopClose(){
+  var p = _tdPcolPop || document.getElementById('tdColorPop');
+  _tdPcolPop = null;
+  if(p) p.remove();
+  document.removeEventListener('pointerdown', tdColorPopOutside, true);
+  document.removeEventListener('keydown', tdColorPopKey, true);
+}
+function tdColorPopOutside(ev){
+  if(ev.target.closest && (ev.target.closest('#tdColorPop') || ev.target.closest('[data-pcolpick]'))) return;
+  tdColorPopClose();
+}
+function tdColorPopKey(ev){ if(ev.key === 'Escape'){ ev.stopPropagation(); tdColorPopClose(); } }
+function tdColorPopOpen(anchor){
+  if(_tdPcolPop || document.getElementById('tdColorPop')){ tdColorPopClose(); return; }
+  var p = document.createElement('div');
+  p.id = 'tdColorPop';
+  p.className = 'td-pcolpop';
+  p.setAttribute('role', 'dialog');
+  p.setAttribute('aria-label', 'Your colour');
+  p.innerHTML = "<div class='td-pcolpop-h'>Your colour</div><div class='td-pcolpop-grid'>" + tdColorSwatchesHTML(tdMyColor(), 'data-pcol') + "</div>";
+  _tdPcolPop = p;
+  p.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('[data-pcol]');
+    if(!b || b.disabled) return;
+    tdColorPick(b.getAttribute('data-pcol'));
+    tdColorPopClose();
+  });
+  tdColorPopPlace(p, anchor);
+  document.addEventListener('pointerdown', tdColorPopOutside, true);
+  document.addEventListener('keydown', tdColorPopKey, true);
+  try{ var f = p.querySelector("[aria-pressed='true']") || p.querySelector('.td-pcol:not([disabled])'); if(f) f.focus(); }catch(_){}
+}
+window.tdColorPopOpen = tdColorPopOpen;
+/* any icon marked data-pcolpick opens it (Rebirth's own icon opens Rebirth's picker, which has the colours too) */
+document.addEventListener('click', function(ev){
+  var a = ev.target.closest && ev.target.closest('[data-pcolpick]');
+  if(!a) return;
+  ev.preventDefault();
+  if(REBIRTH && typeof tdGfPickOpen === 'function') tdGfPickOpen(a); else tdColorPopOpen(a);
+});
 function tdFoeBannerHTML(board, compact){
   if(!board) return '';
   var open = tdExpanded() === board.side;
@@ -4721,6 +4992,7 @@ function tdRender(){
   var host = document.getElementById('tdBoard');
   if(!host) return;
   tdFrameMark();
+  tdSeatColorsSync();
   /* Bound before the returns below (a spectator with no board, no deck, the deal, the pool pages), each guarded, so
      binding early costs a boolean read. */
   tdBindAlt();
@@ -4756,7 +5028,7 @@ function tdRender(){
       + " data-side='" + (isFoe ? 'foe' : 'mine') + "'"
       + (place ? " data-place='" + place + "'" : '')
       + (side ? " data-rot='90'" : '')
-      + ((isFoe && place !== 'near') ? " data-tint='" + tdFoeTint(seat) + "'" : '')
+      + ((isFoe && place !== 'near') ? " data-tint='" + tdSeatColor(seat) + "' style='--seat-tint:" + tdSeatHex(seat) + "'" : '')
       + " data-seat='" + e(seat) + "'>"
       /* The half across needs no banner, as the line under it names them; the side halves carry their names. */
       + ((isFoe && side) ? tdFoeBannerHTML(board, compact) : '')
@@ -6585,12 +6857,13 @@ function tdShowMenu(title, rows, subs, x, y){
             return "<button type='button' class='td-mfield-b' data-mi='" + i + "' data-mb='" + k + "'>" + e(bt.label) + "</button>";
           }).join('')
         : "<button type='button' class='td-mfield-b' data-mi='" + i + "'>" + e(r.btn || 'Set') + "</button>") + "</div>";
-    /* r.swatches: [{css, name, on}], one round button each; r.act gets the one pressed. */
+    /* r.swatches: [{css, name, on, gone}], one round button each; r.act gets the one pressed. A gone one (another
+       player's colour, cat_testdeck.js tdColorsTaken) is greyed, crossed out and cannot be pressed. */
     if(r.swatches) return "<div class='td-gip-cols td-mcols' role='group' aria-label='" + e(r.label || 'Colour') + "'>"
       + r.swatches.map(function(s, j){
-          return "<button type='button' class='td-gip-col' data-mi='" + i + "' data-mj='" + j + "'"
-            + " style='--gt:" + s.css + "' title='" + e(s.name) + "' aria-label='" + e(s.name) + "'"
-            + " aria-pressed='" + (s.on ? 'true' : 'false') + "'></button>";
+          return "<button type='button' class='td-gip-col" + (s.gone ? ' td-pcol td-pcol-gone' : '') + "' data-mi='" + i + "' data-mj='" + j + "'"
+            + " style='--gt:" + s.css + (s.hex ? ';--pc:' + s.hex : '') + "' title='" + e(s.name) + "' aria-label='" + e(s.name) + "'"
+            + " aria-pressed='" + (s.on ? 'true' : 'false') + "'" + (s.gone ? " disabled aria-disabled='true'" : '') + "></button>";
         }).join('') + "</div>";
     if(r.field) return "<div class='td-mfield'>"
       + "<input type='number' class='td-mfield-in' id='tdMField'"
@@ -6624,7 +6897,7 @@ function tdShowMenu(title, rows, subs, x, y){
       else r.act(fv);
       return;
     }
-    if(r.swatches){ r.act(r.swatches[+b.getAttribute('data-mj') || 0]); return; }
+    if(r.swatches){ var sw = r.swatches[+b.getAttribute('data-mj') || 0]; if(sw && !sw.gone) r.act(sw); return; }
     if(typeof r.act === 'function') r.act(ev);
   });
   m.addEventListener('keydown', function(ev){
@@ -7419,7 +7692,8 @@ function tdAltPlace(){
 /* Angles come from the pointer's place on the board token. The tilt goes on .td-zoom-face, as .mcard-scale and .mcard
    carry the zoom's scale and the frame's perspective. */
 var TD_TILT_MAX = 18;          /* degrees */
-function tdAltTilt(cardEl){
+/* rect: the box to lean by, where the card has none of its own (a pile's back on the 3D table: cat_table3d.js t3dBackRect) */
+function tdAltTilt(cardEl, rect){
   var z = document.getElementById('tdZoom');
   if(!z) return;
   /* The counter window leans too; .td-zoom carries the perspective for both. */
@@ -7427,7 +7701,7 @@ function tdAltTilt(cardEl){
   if(!face) return;
   if(!cardEl){ face.style.transform = ''; return; }
   /* on the 3D table, the card as it is drawn there (cat_table3d.js) */
-  var r = (typeof window.t3dRectOf === 'function' && window.t3dRectOf(cardEl)) || cardEl.getBoundingClientRect();
+  var r = rect || (typeof window.t3dRectOf === 'function' && window.t3dRectOf(cardEl)) || cardEl.getBoundingClientRect();
   if(!r.width || !r.height) return;
   /* -1..1 from the token's centre, clamped: the pointer can be just outside the token, on its border. */
   var nx = Math.max(-1, Math.min(1, ((_tdAlt.x - r.left) / r.width  - 0.5) * 2));

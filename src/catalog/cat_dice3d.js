@@ -1,8 +1,10 @@
 /* ---------- THE DICE (session 101) ----------
    ConJure's own dice (src/conjure3d.html: its DiceEngine, looks and dice sounds, from Desktop\ConJure), in the look a
    player picks on the Templates page's Dice section, where they can be rolled to see them, and thrown in the Dice Tray
-   (the author). ConJure's engine throws one kind of die at a time, at most twelve: the tray throws the first kind of a
-   roll and counts and lists the rest (the author). The look is this browser's, one for each game, as the card back is. */
+   (the author). ConJure's engine throws at most twelve: the tray throws a roll's first twelve dice, each its own kind
+   (the author: "I want the ACTUAL dice to roll"), and counts and lists the rest; none is a crit or a high roll (the
+   author: the dice "DON'T need the crit or high roll effect"). The look is this browser's, one for each game, as the
+   card back is. */
 var CJ_DICE = [
   { key: 'default', name: 'Default' },
   { key: 'glass', name: 'Glass' },
@@ -28,6 +30,42 @@ function cjDiceKey(){
   var k = null;
   try{ k = localStorage.getItem(CJ_DICE_STORE); }catch(_){}
   return cjDiceOf(k) ? k : 'default';
+}
+/* "Default" (the author): each kind in its own colour, its Dice Tray button's (cat_testdeck.js TD_DIE_COLOR through the
+   game's colours, tdColorFill: D4 Red, D6 Orange, D8 Yellow, D10 Green, D12 Blue, D20 Indigo), as the flat dice were;
+   ConJure's Default glass coloured, glowing, edged and ringed in it. A look of its own for each kind and colour, made
+   once; ConJure's Default where the colours are not to hand. Not a Handling Check's, whose dice keep their own. */
+var _cjKindLooks = {};
+function cjDiceKindLook(n){
+  var L = cjDiceLib(), hex = null;
+  if(typeof tdColorFill === 'function' && typeof TD_DIE_COLOR !== 'undefined' && TD_DIE_COLOR[n]) hex = tdColorFill(TD_DIE_COLOR[n]);
+  if(!L || typeof L.addLook !== 'function' || !/^#[0-9a-f]{6}$/i.test(String(hex || ''))) return 'default';
+  var key = 'cj-kind-' + n + '-' + hex.slice(1).toLowerCase();
+  if(!_cjKindLooks[key]){
+    /* the game's fills are pastels, which clear glass washes out: the glass in the colour made richer, deeper within */
+    var body = cjHexHsl(hex, .78, .64), deep = cjHexHsl(hex, .85, .48);
+    L.addLook(key, 'default', { tint: body, attenColor: deep, attenDist: 3.2, bloomColor: deep, edgeColor: body, ringColor: body,
+                                massColor: body, fxColor: body });
+    _cjKindLooks[key] = 1;
+  }
+  return key;
+}
+/* a colour's hue at least this saturated, at this lightness */
+function cjHexHsl(hex, sMin, l){
+  var n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0, s0 = 0, l0 = (mx + mn) / 2;
+  if(d){
+    s0 = d / (1 - Math.abs(2 * l0 - 1));
+    h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60; if(h < 0) h += 360;
+  }
+  var s = Math.max(s0, sMin), c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  var q = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + q.map(function(v){ return ('0' + Math.round((v + m) * 255).toString(16)).slice(-2); }).join('');
+}
+/* each die's look for a throw of these kinds in the look picked: the kinds' own under "Default", else none (the throw's) */
+function cjDiceLooksFor(kinds, key){
+  return key === 'default' ? kinds.map(cjDiceKindLook) : null;
 }
 function cjDiceSet(k){
   if(!cjDiceOf(k)) return false;
@@ -88,8 +126,10 @@ function cjDiceLib(){
   return L;
 }
 /* Dice in a box: ConJure's engine made in its own layer over the box, on first use. Returns {roll, stop}, or null where
-   there is no WebGL. roll(die, values, opts) throws that many of one kind with those faces in the picked look (or
-   opts.look), and resolves when they have landed; opts.result is the number its readout shows. */
+   there is no WebGL. roll(die, values, opts) throws those faces in the picked look (or opts.look), die one kind for all
+   or a kind for each, and resolves when they have landed; opts.result is the number its readout shows, opts.plain no
+   crit and no high roll; the rest of opts goes to ConJure's dice as it is (tools/cjdice/source/cjdice_entry.js roll:
+   tiers, crit, looks, skins). */
 function cjDiceIn(box){
   var L = cjDiceLib();
   if(!box || !L) return null;
@@ -105,7 +145,7 @@ function cjDiceIn(box){
       opts = opts || {};
       return engine().then(function(e){
         if(!e || dead) return null;
-        return L.roll(e, die, values, opts.look || cjDiceKey(), { rect: box.getBoundingClientRect(), result: opts.result, reduced: !!opts.reduced });
+        return L.roll(e, die, values, opts.look || cjDiceKey(), Object.assign({}, opts, { rect: box.getBoundingClientRect(), reduced: !!opts.reduced }));
       });
     },
     stop: function(){
@@ -115,8 +155,8 @@ function cjDiceIn(box){
     }
   };
 }
-/* The Templates page's preview: dice of one kind (D20 at first) in the picked look; Roll throws two of them. Returns
-   {set, kind, roll, stop}, or null where there is no WebGL. */
+/* The Templates page's preview: dice of one kind (D20 at first) in the picked look; Roll throws two of them, plain as
+   the tray's. Returns {set, kind, roll, stop}, or null where there is no WebGL. */
 function cjDicePreview(box, k){
   var d = cjDiceIn(box);
   if(!d) return null;
@@ -126,8 +166,266 @@ function cjDicePreview(box, k){
     kind: function(n){ if(CJ_DICE_KINDS.indexOf(n) >= 0) kind = n; },
     roll: function(){
       var v = [1 + Math.floor(Math.random() * kind), 1 + Math.floor(Math.random() * kind)];
-      return d.roll(kind, v, { look: cur, result: v[0] + v[1] });
+      var o = { look: cur, result: v[0] + v[1], plain: true }, looks = cjDiceLooksFor([kind, kind], cur);
+      if(looks) o.looks = looks;
+      return d.roll(kind, v, o);
     },
     stop: d.stop
+  };
+}
+
+/* ---------- THE HANDLING CHECK in 3D (the author: the Handling Check Demo, tools/hc_demo, "add EVERYTHING") ----------
+   Rebirth's two D4, one added and one taken away, thrown as ConJure's dice in the tray: the added one Holy, gold with a
+   white cloud glowing in its middle under a pastel iridescent halo and a soft white ring; the other Demonic, dark red
+   with a red glow in it, in a black smoke ring that pulses with a red one inside it (the flat check's colours,
+   cat_testdeck.js TD_HC, TD_HC_IRID, TD_HC_GOLD, TD_HC_IRON). Each face's number is drawn over the glows (the author):
+   the Demonic die's black with a bright white outline going into a bright red one in a very red glow, the Holy die's
+   dark gold ink with the same white outline. Their signs and numbers over them, the result between them; a +3 is a High
+   Roll, a -3 a red Low Roll (the author), nothing else a crit. They stay on the floor until the next throw, as the flat
+   check's do. */
+var CJ_HC_LOOKS = {
+  'hc-holy': ['gilded', { tint: '#e3b12e', metalness: .7, roughness: .35, env: .8, iridescence: .35, irThick: 520,
+                          numeralColor: '#241802', heroColor: '#241802', heroStyle: 'same', numShadow: .7, numDarken: .9,
+                          edgeColor: '#fff6d8', edgeOpacity: .6, ringColor: '#fff6d8',
+                          mass: 'ember', massColor: '#fff8ea', massIntensity: .85, massScale: .6 }],
+  'hc-demonic': ['obsidian', { tint: '#5a0610', numeralColor: '#ffb0b0', heroColor: '#ffd0d0', numStyle: 'raised', numDarken: .2,
+                               numShadow: .6, numeralGlow: 1, edgeColor: '#ff2a3a', edgeOpacity: .55, ringColor: '#ff2a3a',
+                               mass: 'ember', massColor: '#c40018', massIntensity: 1.4, bloom: .35, bloomColor: '#c40018' }]
+};
+var CJ_HC_LOW = { title: 'LOW ROLL', ink: '#c4182c', emissive: '#4a0008', glow: 0xff3040 };
+/* the numbers' outlines and glow, in a face's width */
+var CJ_HC_NUM = {
+  neg: { fill: '#000000', white: .06, red: .105, glow: .06 },
+  pos: { fill: '#241802', white: .06, red: 0, glow: 0 }
+};
+var CJ_HC_ADDED = false;
+function cjHcNumTex(T, v, k){
+  var N = 256, c = document.createElement('canvas'), x = c.getContext('2d'), t = String(v), S = CJ_HC_NUM[k];
+  c.width = c.height = N;
+  x.font = '800 ' + Math.round(N * .5) + 'px Cinzel, serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  var cx = N / 2, cy = N * .54;
+  if(S.red){
+    x.save(); x.shadowColor = '#ff0010'; x.shadowBlur = N * S.glow; x.strokeStyle = '#ff1020'; x.lineWidth = N * S.red;
+    x.strokeText(t, cx, cy); x.strokeText(t, cx, cy); x.restore();
+    x.strokeStyle = '#ff1a24'; x.lineWidth = N * S.red; x.strokeText(t, cx, cy);
+  }
+  x.strokeStyle = '#ffffff'; x.lineWidth = N * S.white; x.strokeText(t, cx, cy);
+  x.fillStyle = S.fill; x.fillText(t, cx, cy);
+  var tex = new T.CanvasTexture(c);
+  tex.colorSpace = 'srgb';
+  return tex;
+}
+function cjHcNumClear(d){
+  if(!d) return;
+  (d.__dec || []).forEach(function(m){ if(m.parent) m.parent.remove(m); m.material.map.dispose(); m.material.dispose(); m.geometry.dispose(); });
+  d.__dec = [];
+}
+/* each face's number a picture of its own over the engine's, which then draw nothing; put on once the engine has readied
+   the throw's materials (its precompile, which a mesh added while it runs would trip), or at once with motion reduced */
+function cjHcNumDecals(T, d, k){
+  if(!T || !d || !d.rec || !d.rec.faceM || !d.glyphs || !d.glyphs[0]) return;
+  cjHcNumClear(d);
+  [d.numMat, d.numSide, d.heroMat].forEach(function(m){ if(m){ m.colorWrite = false; m.depthWrite = false; } });
+  var host = d.glyphs[0].parent, s = 2 * d.rec.inR2D * .95;
+  d.rec.faceM.forEach(function(M, i){
+    var v = d.arr ? d.arr[i] : null;
+    if(v == null) return;
+    var mat = new T.MeshBasicMaterial({ map: cjHcNumTex(T, v, k), transparent: true, depthWrite: false, toneMapped: false });
+    var mesh = new T.Mesh(new T.PlaneGeometry(s, s), mat);
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.copy(M).multiply(new M.constructor().makeTranslation(0, 0, .006));
+    mesh.renderOrder = 8;
+    host.add(mesh);
+    d.__dec.push(mesh);
+  });
+}
+/* a die's middle on the screen and its radius there */
+function cjHcOnScreen(e, d, W, H){
+  var p = d.group.position.clone().project(e.camera);
+  var right = d.group.position.clone().set(1, 0, 0).applyQuaternion(e.camera.quaternion);
+  var q = d.group.position.clone().addScaledVector(right, d.group.scale.x * .62).project(e.camera);
+  var x = (p.x * .5 + .5) * W, y = (-p.y * .5 + .5) * H, x2 = (q.x * .5 + .5) * W, y2 = (-q.y * .5 + .5) * H;
+  return { x: x, y: y, R: Math.max(4, Math.hypot(x2 - x, y2 - y)) };
+}
+var _cjHcIrid = null;
+function cjHcHalo(cx, d, k, t){
+  var R = d.R, p = .5 + .5 * Math.sin(t * Math.PI * 2 / 3.6), S = Math.ceil(R * 3.6), C = S / 2;
+  var oc = _cjHcIrid || (_cjHcIrid = document.createElement('canvas'));
+  if(oc.width !== S){ oc.width = S; oc.height = S; }
+  var o = oc.getContext('2d');
+  o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, S, S);
+  var g = typeof o.createConicGradient === 'function' ? o.createConicGradient(t * .35, C, C) : o.createLinearGradient(0, 0, S, S);
+  TD_HC_IRID.forEach(function(c, i){ g.addColorStop(i / (TD_HC_IRID.length - 1), c); });
+  o.fillStyle = g; o.fillRect(0, 0, S, S);
+  o.globalCompositeOperation = 'destination-in';
+  var m = o.createRadialGradient(C, C, R * .55, C, C, R * 1.75);
+  m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(.3, 'rgba(0,0,0,.9)'); m.addColorStop(.62, 'rgba(0,0,0,.45)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  o.fillStyle = m; o.fillRect(0, 0, S, S);
+  cx.save();
+  cx.globalAlpha = k * (.32 + .18 * p); cx.drawImage(oc, d.x - C, d.y - C);
+  var w = cx.createRadialGradient(d.x, d.y, R * 1.15, d.x, d.y, R * 1.6);
+  w.addColorStop(0, 'rgba(255,255,255,0)'); w.addColorStop(.45, 'rgba(255,255,255,' + (.22 + .14 * p) + ')'); w.addColorStop(1, 'rgba(255,255,255,0)');
+  cx.globalAlpha = k; cx.fillStyle = w; cx.beginPath(); cx.arc(d.x, d.y, R * 1.6, 0, 7); cx.fill();
+  cx.restore();
+}
+function cjHcSmoke(cx, d, k, t){
+  var R = d.R, p = .5 + .5 * Math.sin(t * Math.PI * 2 / 3.6);
+  var puff = function(n, rr, rb, col, a0, spin, wob){
+    for(var i = 0; i < n; i++){
+      var an = i / n * Math.PI * 2 + t * spin, r = R * (rr + wob * Math.sin(t * 1.3 + i * 1.7));
+      var x = d.x + Math.cos(an) * r, y = d.y + Math.sin(an) * r, br = R * (rb + .06 * Math.sin(t * .9 + i * 2.3));
+      var b = cx.createRadialGradient(x, y, 0, x, y, br);
+      b.addColorStop(0, 'rgba(' + col + ',' + a0 + ')'); b.addColorStop(1, 'rgba(' + col + ',0)');
+      cx.fillStyle = b; cx.beginPath(); cx.arc(x, y, br, 0, 7); cx.fill();
+    }
+  };
+  cx.save();
+  cx.globalAlpha = k * (.5 + .35 * p); puff(14, 1.28, .38, '0,0,0', .55, .16, .09);
+  cx.globalAlpha = k * (.4 + .3 * (1 - p)); puff(11, 1, .24, '196,0,24', .5, -.22, .06);
+  cx.restore();
+}
+function cjHcLabel(cx, d, h, v, k){
+  cx.save();
+  cx.globalAlpha = k;
+  cx.font = '800 ' + Math.round(Math.max(22, Math.min(40, d.R * .55))) + 'px Cinzel, serif';
+  cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+  var lab = h.sign + v, ly = d.y - d.R * 1.18 - 8;
+  cx.lineJoin = 'round'; cx.lineWidth = 5; cx.strokeStyle = h.labInk; cx.strokeText(lab, d.x, ly);
+  cx.fillStyle = h.lab; cx.fillText(lab, d.x, ly);
+  cx.restore();
+}
+/* the result between the dice, as the flat check's (tdHcTotal); where they leave no room, under them, or on a +3 or -3
+   (whose die grows over a banner at the foot of a small box: the tray's) beside the other die, away from the grown one */
+function cjHcTotal(cx, a, b, sum, k, t, W){
+  var n = Math.min(3, Math.abs(sum)), p = .5 + .5 * Math.sin(t * Math.PI * 2 / 2.6);
+  var x = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, txt = sum > 0 ? '+' + sum : sum < 0 ? '\u2212' + n : '0', size = [56, 58, 61, 70][n];
+  cx.save();
+  cx.globalAlpha = k;
+  cx.font = '800 ' + size + 'px Cinzel, serif'; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+  var tm = cx.measureText(txt), asc = tm.actualBoundingBoxAscent || size * .7, dsc = tm.actualBoundingBoxDescent || 0;
+  var l = a.x < b.x ? a : b, r = a.x < b.x ? b : a;
+  if((r.x - r.R) - (l.x + l.R) < tm.width + 12){
+    if(n === 3){
+      var sm = a.R <= b.R ? a : b, big = sm === a ? b : a, dir = sm.x >= big.x ? 1 : -1;
+      x = sm.x + dir * (sm.R + 12 + tm.width / 2);
+      if(W) x = Math.max(tm.width / 2 + 8, Math.min(W - tm.width / 2 - 8, x));
+      cy = sm.y;
+    } else cy = Math.max(a.y + a.R, b.y + b.R) + size * .55;
+  }
+  var y = cy + (asc - dsc) / 2;
+  cx.lineJoin = 'round';
+  if(!sum){
+    cx.lineWidth = 6; cx.strokeStyle = '#000'; cx.strokeText(txt, x, y);
+    cx.fillStyle = '#fff'; cx.fillText(txt, x, y);
+    cx.restore(); return;
+  }
+  var up = sum > 0, stops = up ? TD_HC_GOLD : TD_HC_IRON;
+  if(n === 3){
+    var hl = cx.createRadialGradient(x, cy, 0, x, cy, 78);
+    hl.addColorStop(0, up ? 'rgba(255,214,102,' + (.42 + .2 * p) + ')' : 'rgba(0,0,0,' + (.6 + .2 * p) + ')');
+    hl.addColorStop(1, up ? 'rgba(255,214,102,0)' : 'rgba(0,0,0,0)');
+    cx.fillStyle = hl; cx.beginPath(); cx.arc(x, cy, 78, 0, 7); cx.fill();
+  }
+  var g = cx.createLinearGradient(x - tm.width / 2, y - asc, x + tm.width / 2, y);
+  stops.forEach(function(c, i){ g.addColorStop(i / (stops.length - 1), c); });
+  cx.lineWidth = 3 + n; cx.strokeStyle = up ? '#4a3408' : '#000';
+  cx.shadowColor = up ? 'rgba(255,214,102,' + [0, .4, .55, .95][n] + ')' : 'rgba(0,0,0,' + [0, .55, .7, 1][n] + ')';
+  cx.shadowBlur = [0, 5, 10, 24 + 10 * p][n];
+  cx.strokeText(txt, x, y);
+  if(n === 3) cx.strokeText(txt, x, y);
+  cx.shadowBlur = 0;
+  cx.fillStyle = g;
+  if(!up) cx.globalAlpha = k * [1, .95, .86, .74][n];
+  cx.fillText(txt, x, y);
+  cx.restore();
+}
+function cjHcFit(cv){
+  var r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  var x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  return { x: x, w: r.width, h: r.height };
+}
+/* A Handling Check in a box: its own engine in its own layer over the box, on first use. Returns {roll(pos, neg),
+   engine, stop}, or null where there is no WebGL; roll resolves when the dice have landed. */
+function cjDiceHC(box){
+  var L = cjDiceLib();
+  if(!box || !L || typeof L.create !== 'function') return null;
+  if(!CJ_HC_ADDED && typeof L.addLook === 'function'){
+    CJ_HC_ADDED = true;
+    Object.keys(CJ_HC_LOOKS).forEach(function(k){ L.addLook(k, CJ_HC_LOOKS[k][0], CJ_HC_LOOKS[k][1]); });
+  }
+  var TL = typeof window.cjTableRun === 'function' ? window.cjTableRun() : null, T = TL && TL.three;
+  var layer = document.createElement('div'), eng = null, made = null, dead = false, back = null, front = null, cur = null, raf = 0;
+  /* ConJure's readout is put away: the result is drawn between the dice */
+  layer.className = 'cj-dice-layer cj-dice-hc';
+  box.appendChild(layer);
+  /* clear, over a box that paints its canvases (testdeck.css .td-dice-box canvas) */
+  var fx = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:none';
+  function decals(e){ cjHcNumDecals(T, e.dice[0], 'pos'); cjHcNumDecals(T, e.dice[1], 'neg'); }
+  function engine(){
+    if(made) return made;
+    made = L.create(layer, 'hc-holy').then(function(e){
+      if(dead){ try{ e.dispose(); }catch(_){} return null; }
+      eng = e;
+      back = document.createElement('canvas'); back.style.cssText = fx;
+      front = document.createElement('canvas'); front.style.cssText = fx + ';z-index:7';
+      var cv = e.renderer && e.renderer.domElement;
+      if(cv && cv.parentNode){ cv.parentNode.insertBefore(back, cv); cv.parentNode.insertBefore(front, cv.nextSibling); }
+      else { layer.appendChild(back); layer.appendChild(front); }
+      var pre = e.precompile;
+      if(typeof pre === 'function') e.precompile = function(){
+        return pre.call(e).then(function(){ if(cur && cur.dec){ cur.dec = false; decals(e); } });
+      };
+      return e;
+    });
+    return made;
+  }
+  /* the glows, the signs and the result, round the dice where they are on the screen; rolled up, nothing is drawn */
+  function frame(){
+    raf = 0;
+    var e = eng;
+    if(dead || !e || !back || !cur || !box.isConnected) return;
+    raf = requestAnimationFrame(frame);
+    if(!layer.offsetWidth || !layer.offsetHeight) return;
+    e.dice.forEach(function(dd){ if(dd && dd.__dec) dd.__dec.forEach(function(m){ m.material.opacity = dd.mat ? dd.mat.opacity : 1; }); });
+    var B = cjHcFit(back), F = cjHcFit(front), now = performance.now(), t = now / 1000;
+    var ph = e.phase, shown = ph === 'present' || ph === 'hold';
+    if(e.dice.length !== 2 || ph === 'rolling' || !e.root.classList.contains('is-active')){ cur.restAt = 0; return; }
+    if(!shown) return;
+    if(!cur.restAt) cur.restAt = now;
+    var k = Math.min(1, (now - cur.restAt) / 900);
+    var a = cjHcOnScreen(e, e.dice[0], B.w, B.h), b = cjHcOnScreen(e, e.dice[1], B.w, B.h);
+    cjHcHalo(B.x, a, k, t);
+    cjHcSmoke(B.x, b, k, t);
+    cjHcLabel(F.x, a, TD_HC.pos, cur.pos, k);
+    cjHcLabel(F.x, b, TD_HC.neg, cur.neg, k);
+    if(ph === 'hold') cjHcTotal(F.x, a, b, cur.sum, Math.min(1, (now - cur.restAt) / 500), t, F.w);
+  }
+  return {
+    roll: function(pos, neg, opts){
+      opts = opts || {};
+      return engine().then(function(e){
+        if(!e || dead) return null;
+        var sum = pos - neg, reduced = !!opts.reduced;
+        cur = { pos: pos, neg: neg, sum: sum, restAt: 0, dec: !reduced };
+        cjHcNumClear(e.dice[0]); cjHcNumClear(e.dice[1]);
+        var o = { result: sum, rect: box.getBoundingClientRect(), reduced: reduced, looks: ['hc-holy', 'hc-demonic'],
+                  tiers: [sum === 3 ? 3 : 0, sum === -3 ? 3 : 0], numFront: true, holdMs: Infinity };
+        if(sum === -3) o.crit = CJ_HC_LOW;
+        var done = L.roll(e, [4, 4], [pos, neg], 'hc-holy', o);
+        if(reduced) decals(e);
+        if(!raf) raf = requestAnimationFrame(frame);
+        return done;
+      });
+    },
+    /* its engine, once made (the suites read its phase and dice) */
+    engine: function(){ return eng; },
+    stop: function(){
+      dead = true;
+      if(raf){ cancelAnimationFrame(raf); raf = 0; }
+      if(eng){ try{ cjHcNumClear(eng.dice[0]); cjHcNumClear(eng.dice[1]); eng.dispose(); }catch(_){} eng = null; }
+      if(layer.parentNode) layer.parentNode.removeChild(layer);
+    }
   };
 }

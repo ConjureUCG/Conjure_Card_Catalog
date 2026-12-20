@@ -46,6 +46,6 @@ var CJ_DICE_LOOKS = [
     }
   }
 ];
-/* The 3D table's +1, -1 and Color counter dice (cat_ctrdice3d.js) as the Dice Workshop's "Counter dice" styles them:
-   in each part (plus, minus, color, face, glass) only what differs from the counters' own. Empty: as they are. */
+/* The 3D table's +1, -1, Color and Copy counters (cat_ctrdice3d.js) as the Dice Workshop's "Counter dice" styles them:
+   in each part (plus, minus, copy, color, face, glass) only what differs from the counters' own. Empty: as they are. */
 var CJ_CTR_DICE = {};

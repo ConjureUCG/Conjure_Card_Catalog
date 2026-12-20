@@ -896,6 +896,8 @@ function tblRedactedState(){
   delete d.dmDecks;
   if(typeof tdFogRedact === 'function') tdFogRedact(d);
   d.name = TBL.name;
+  /* your colour, as you picked it or were given it (cat_testdeck.js tdMyColor): everyone sees you in it */
+  if(typeof tdMyColor === 'function') d.color = tdMyColor();
   return d;
 }
 function tblSendState(){

@@ -118,7 +118,8 @@ function td3Sync(){
     var back = el.querySelector(':scope > .td-back');
     if(back){ td3Back(el, back); return; }
     if(!el.querySelector(':scope > .td-face')) return;
-    var at = typeof tdFind === 'function' ? tdFind(el.getAttribute('data-uid')) : null, c = at && at.item && at.item.card;
+    /* the watcher can run once the board is gone (a table left or handed over): no board, no card to find */
+    var at = (TD.board && typeof tdFind === 'function') ? tdFind(el.getAttribute('data-uid')) : null, c = at && at.item && at.item.card;
     if(!c) return;
     var rec = { h: null, spec: null };
     TD3.map.set(el, rec);

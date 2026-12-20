@@ -3,10 +3,12 @@ var TD_GF_NEW = {sh:'sq', c:24, r:16};
 var TD_GF_TOK_MOST = 10;
 var TD_GF_R3 = Math.sqrt(3);
 var TD_GF_FT = 5;
-/* Each name needs its --gi-<name> token in testdeck.css and its place in TG_GCOLS (cat_guard.js); '' is the seat's own colour. */
-var TD_GF_COLS = ['gold', 'blue', 'green', 'pink', 'orange', 'violet',
-                  'red', 'teal', 'white', 'silver', 'brown', 'lime'];
+/* Each name needs its --gi-<name> token in testdeck.css and its place in TG_GCOLS (cat_guard.js); '' is the seat's own colour.
+   (session 101) The players' sixteen (cat_testdeck.js TD_PCOLS, the author's); a saved map's older names are still drawn
+   (testdeck.css). The dark ones take white letters. */
+var TD_GF_COLS = TD_PCOLS.map(function(c){ return c[0]; });
 var TD_GF_LIGHT_INK = {brown:1};
+TD_GF_COLS.forEach(function(k){ if(!tdPcolLight(k)) TD_GF_LIGHT_INK[k] = 1; });
 var TD_GF_ICON_KEY = 'conjure_rb_icon';
 /* Under Cloudflare's message size, as a Saga's pieces are (sagapart). */
 var TD_GF_PART = 180000;
@@ -376,7 +378,8 @@ function tdGfTokRect(g, v, q, n){
   return {x:m.x - s - 0.02 + (k & 1) * (s + 0.04) + lay, y:m.y - s - 0.02 + (k >> 1) * (s + 0.04) + lay, w:s, h:s};
 }
 function tdGfColVar(col, seat){
-  return col ? 'var(--gi-' + col + ')' : 'var(--seat-' + tdRbSeat(seat) + ', var(--go))';
+  var s = tdRbSeat(seat);
+  return col ? 'var(--gi-' + col + ')' : 'var(--pc-' + s + ', var(--seat-' + s + ', var(--go)))';
 }
 /* The stat icon's gradients are mixed from a #rrggbb (edOrbTinted), so the colour is read off its token in testdeck.css. */
 function tdGfHexOf(v){
@@ -389,6 +392,8 @@ function tdGfHexOf(v){
   return '#' + [m[1], m[2], m[3]].map(function(n){ return ('0' + Math.min(255, +n).toString(16)).slice(-2); }).join('');
 }
 function tdGfHex(col, seat){
+  /* the seat's own: its player's colour (cat_testdeck.js), which changes, so it is not kept */
+  if(!col && typeof tdSeatHex === 'function'){ var sh = tdSeatHex(tdRbSeat(seat)); if(sh) return sh; }
   var name = col ? '--gi-' + col : '--seat-' + tdRbSeat(seat);
   var memo = GF.hex || (GF.hex = {});
   if(memo[name]) return memo[name];
@@ -1360,7 +1365,19 @@ function tdGfMenu(ev){
       if(w !== (t.w || 1) || h !== (t.h || 1)) tdGfTokSet(uid, {w:w, h:h}, 'gsize');
     }});
   if(dm && (t.w || 1) !== (t.h || 1)) rows.push({label:'Turn it', act:function(){ tdCloseMenu(); tdGfTurn(uid); }});
-  if(mine || dm) rows.push({label:'Colour', swatches:[''].concat(TD_GF_COLS).map(function(c){
+  /* (session 101) your own token's colour is your colour (the author): the sixteen, the others' crossed out, and a pick
+     is your colour's, your icon's and your token's at once (tdGfIconSet) */
+  if(mine && t.me){
+    var taken = typeof tdColorsTaken === 'function' ? tdColorsTaken() : {}, myc = tdGfIconNow().col;
+    rows.push({label:'Your colour', swatches:TD_GF_COLS.map(function(c){
+        var gone = !!taken[c] && c !== myc, nm = tdGfColName(c);
+        return {col:c, css:tdGfColVar(c, hit.seat), hex:tdPcolHex(c), on:c === myc, gone:gone,
+                name:gone ? nm + ' (' + ((typeof tblSeatName === 'function' && tblSeatName(taken[c])) || 'taken') + ' has it)' : nm};
+      }), act:function(s){
+        tdCloseMenu();
+        if(s.col !== myc) tdGfIconSet({col:s.col, txt:tdGfIconNow().txt});
+      }});
+  } else if(mine || dm) rows.push({label:'Colour', swatches:[''].concat(TD_GF_COLS).map(function(c){
       return {col:c, css:tdGfColVar(c, hit.seat), on:(t.col || '') === c,
               name:c ? tdGfColName(c) : (mine ? 'Your seat colour' : 'Their seat colour')};
     }), act:function(s){
@@ -1588,16 +1605,18 @@ function tdGfInitial(name){
 function tdGfIconSaved(){
   try{ return tgIcon(JSON.parse(localStorage.getItem(TD_GF_ICON_KEY) || 'null')); }catch(_){ return null; }
 }
+/* (session 101) the icon's colour is the player's own (cat_testdeck.js tdMyColor, tdSeatColor) */
 function tdGfIconNow(){
   var s = tdGfIconSaved();
-  return {col:(s && s.col) || '', txt:(s && s.txt) || tdGfInitial(tdGfMyName())};
+  return {col:(typeof tdMyColor === 'function' ? tdMyColor() : (s && s.col)) || '', txt:(s && s.txt) || tdGfInitial(tdGfMyName())};
 }
 window.tdGfIconNow = tdGfIconNow;
 function tdGfIconOf(seat, name){
   var b = (typeof tdFoeOf === 'function') ? tdFoeOf(seat) : null;
   var ic = (b && b.icon) ? tgIcon(b.icon) : null;
   if(!ic && typeof TBO !== 'undefined' && TBO.seatInfo && TBO.seatInfo[seat]) ic = tgIcon(TBO.seatInfo[seat].icon);
-  return {col:(ic && ic.col) || '', txt:(ic && ic.txt) || tdGfInitial(name)};
+  var col = (typeof tdSeatColor === 'function' && seat) ? tdSeatColor(seat) : ((ic && ic.col) || '');
+  return {col:col, txt:(ic && ic.txt) || tdGfInitial(name)};
 }
 function tdGfIconHTML(ic, seat, mine, cls){
   var tag = mine ? 'button' : 'span';
@@ -1623,7 +1642,7 @@ function tdGfAvatarHTML(k, p, me){
 }
 window.tdGfAvatarHTML = tdGfAvatarHTML;
 
-function tdGfColName(c){ return c ? c.charAt(0).toUpperCase() + c.slice(1) : 'Your seat colour'; }
+function tdGfColName(c){ return c ? (tdPcolName(c) || c.charAt(0).toUpperCase() + c.slice(1)) : 'Your seat colour'; }
 function tdGfPickOpen(anchor){
   tdGfPickClose();
   tdCloseMenu();
@@ -1639,20 +1658,26 @@ function tdGfPickOpen(anchor){
     + "<div class='td-gip-row'><span class='td-gicon td-gip-prev' aria-hidden='true'></span>"
     + "<input type='text' class='td-gip-in' autocomplete='off' spellcheck='false'"
     + " placeholder='Up to 3 characters' aria-label='Up to three characters' value='" + e(cur.txt) + "'></div>"
-    + "<div class='td-gip-cols' role='group' aria-label='Its colour'>"
-    + [''].concat(TD_GF_COLS).map(function(c){
-        return "<button type='button' class='td-gip-col' data-gicol='" + c + "'"
-          + (TD_GF_LIGHT_INK[c] ? " data-ink='lt'" : '')
-          + " style='--gt:" + tdGfColVar(c, TD.side) + "' title='" + e(tdGfColName(c)) + "'"
-          + " aria-label='" + e(tdGfColName(c)) + "' aria-pressed='false'></button>";
-      }).join('') + "</div>"
+    /* the colour is the player's own: the sixteen, the others' greyed and crossed out (the author; cat_testdeck.js) */
+    + "<div class='td-gip-cols td-pcols' role='group' aria-label='Your colour'>"
+    + (function(){
+        var taken = tdColorsTaken();
+        return TD_GF_COLS.map(function(c){
+          var gone = !!taken[c] && c !== cur.col, nm = tdGfColName(c);
+          var tip = gone ? nm + ' (' + ((typeof tblSeatName === 'function' && tblSeatName(taken[c])) || 'taken') + ' has it)' : nm;
+          return "<button type='button' class='td-gip-col td-pcol" + (gone ? ' td-pcol-gone' : '') + "' data-gicol='" + c + "'"
+            + (TD_GF_LIGHT_INK[c] ? " data-ink='lt'" : '')
+            + " style='--gt:" + tdGfColVar(c, TD.side) + ";--pc:" + tdPcolHex(c) + "' title='" + e(tip) + "'"
+            + " aria-label='" + e(tip) + "' aria-pressed='false'" + (gone ? " disabled aria-disabled='true'" : '') + "></button>";
+        }).join('');
+      })() + "</div>"
     + "<div class='td-gip-btns'>"
     + "<button type='button' class='ed2-btn tiny td-gip-ok' data-gidone='1'>Done</button></div>";
   document.body.appendChild(p);
   var inp = p.querySelector('.td-gip-in');
   p.addEventListener('click', function(ev){
     var c = ev.target.closest && ev.target.closest('[data-gicol]');
-    if(c){ GF.pick.col = c.getAttribute('data-gicol') || ''; tdGfPickShow(); return; }
+    if(c){ if(!c.disabled){ GF.pick.col = c.getAttribute('data-gicol') || ''; tdGfPickShow(); } return; }
     var d = ev.target.closest && ev.target.closest('[data-gidone]');
     if(!d) return;
     if(d.getAttribute('data-gidone') === '1') tdGfIconSet(GF.pick); else tdGfPickClose();
@@ -1693,6 +1718,8 @@ function tdGfIconSet(ic){
   if(!o.txt) o.txt = tdGfInitial(tdGfMyName());
   try{ localStorage.setItem(TD_GF_ICON_KEY, JSON.stringify(o)); }catch(_){}
   tdGfPickClose();
+  /* the icon's colour is your colour: picked, it is sent to the table with your board (cat_testdeck.js tdColorPick) */
+  if(o.col && typeof tdMyColor === 'function' && o.col !== tdMyColor() && typeof tdColorPick === 'function') tdColorPick(o.col);
   if(REBIRTH && TD.board && !TD.watching){
     var was = TD.board.icon ? tgIcon(TD.board.icon) : null;
     if(!was || was.col !== o.col || was.txt !== o.txt) tdDo({t:'gicon', icon:o});

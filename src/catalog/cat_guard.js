@@ -124,8 +124,12 @@ function tgTurn(t){
           phase:tgIntOr(t.phase, 0, 20, 0), n:tgIntOr(t.n, 1, 1e6, 1)};
 }
 var TG_GRID_MOST = 100;
-var TG_GCOLS = {gold:1, blue:1, green:1, pink:1, orange:1, violet:1,
-                red:1, teal:1, white:1, silver:1, brown:1, lime:1};
+/* The players' sixteen colours (cat_testdeck.js TD_PCOLS, the author's, session 101): a player's own, sent with their board,
+   and the map's tokens' and icons'. The map's older five (gold, teal, white, brown, lime) are still read, as a saved map or
+   an older copy of the site may name them, and drawn as their nearest of the sixteen (testdeck.css --gi-*). */
+var TG_PCOLS = {black:1, navy:1, plum:1, green:1, violet:1, blue:1, silver:1, cream:1,
+                red:1, orange:1, yellow:1, mint:1, sky:1, indigo:1, pink:1, copper:1};
+var TG_GCOLS = Object.assign({gold:1, teal:1, white:1, brown:1, lime:1}, TG_PCOLS);
 var TG_PIC_ID = /^p[0-9a-f]{8,24}$/;
 /* Characters as a reader counts them: an emoji is one (Intl.Segmenter, where the browser has it). */
 function tgChars(s){
@@ -275,6 +279,7 @@ function tgBoard(d){
   if(d.game !== undefined) out.game = d.game;
   if(d.mode !== undefined) out.mode = d.mode;
   if(d.name !== undefined) out.name = tgName(d.name);
+  if(typeof d.color === 'string' && TG_PCOLS[d.color] === 1) out.color = d.color;
   if(typeof d.lvl === 'string'){
     var lv = d.lvl.toUpperCase().replace(/[^ROYGBIV]/g, '').slice(0, 40);
     if(lv) out.lvl = lv;

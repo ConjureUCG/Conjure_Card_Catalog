@@ -900,6 +900,8 @@ function tboSeatFrom(msg, fromId){
                         dm:(msg.dm === 'dm' || msg.dm === 'dmp') ? msg.dm : '',
                         /* checked where it is drawn (tgIcon, cat_rbgrid.js) */
                         icon:(msg.icon && typeof msg.icon === 'object') ? msg.icon : null};
+  /* on Rebirth an icon's colour is its player's: two the same are settled by seat, as at the table (cat_testdeck.js) */
+  if(REBIRTH && typeof tdColorCheck === 'function') tdColorCheck();
   if(tboDialogOpen() && TBO.view === 'room') tboRoomRender();
 }
 function tboPickDeck(v){
@@ -1074,7 +1076,10 @@ function tboRoomRender(){
     var isHost = p.id === TBL.hostId;
     var badge = isHost ? (REBIRTH ? "<span class='tbl-hostbadge tbl-dmbadge'>DM</span>"
                                   : "<span class='tbl-hostbadge'>Host</span>") : '';
+    /* yours opens your colour's picker (the author; cat_testdeck.js tdColorPopOpen) */
     var av = (REBIRTH && typeof tdGfAvatarHTML === 'function') ? tdGfAvatarHTML(k, p, me)
+      : me ? "<button type='button' class='tbl-av tbl-avme tbl-seat-" + k + "' data-pcolpick='1' title='Your colour: press to change it'"
+             + " aria-label='Your colour: press to change it'>" + e((p.name || '?').charAt(0).toUpperCase()) + "</button>"
       : "<div class='tbl-av tbl-seat-" + k + "'>" + e((p.name || '?').charAt(0).toUpperCase()) + "</div>";
     /* Ready reads "Ready ✓" pressed or not: the green fill is what says you have. */
     if(me){

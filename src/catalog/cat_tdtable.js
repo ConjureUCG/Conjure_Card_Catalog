@@ -37,6 +37,8 @@ function tdFoeSet(data, name, side){
   var b = tdHydrate(data);
   if(!b) return null;
   b.name = name || (data.name || 'Opponent');
+  /* their colour (cat_testdeck.js TD_PCOLS), as their board sends it; none from an older copy of the site */
+  b.color = (typeof tdPcolOf === 'function' && tdPcolOf(data.color)) ? data.color : '';
   /* The seat is the caller's side, else the board's own (HANDOFF §10). */
   b.side = side || data.side || 'b';
   if(!TD.foes) TD.foes = {};
@@ -45,6 +47,8 @@ function tdFoeSet(data, name, side){
   if(prev && prev.revealed) b.revealed = prev.revealed;
   TD.foes[b.side] = b;
   tdFoeSync();
+  /* a colour now had twice: the later seat takes another (cat_testdeck.js) */
+  if(typeof tdColorCheck === 'function') tdColorCheck();
   return b;
 }
 function tdFoeClear(side){
