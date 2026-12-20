@@ -1857,11 +1857,18 @@ body.light .ed2-btn.tbl-tool.tbl-purple{color:var(--spect-ink);background:rgba(1
 #tdBoard.td-3d .td-gview.td-t3d-map .rb-flayer .td-card[data-uid]{box-shadow:0 0 0 2px var(--rb-ink,var(--go))!important}
 #tdBoard.td-3d .td-gview.td-t3d-map :is(.td-tokens,.td-tokens *){visibility:visible!important}
 #tdBoard.td-3d .td-gview.td-t3d-map .td-tokens .td-token{pointer-events:auto!important}
-/* your Hand's Shown / Hidden in your column, under its dropdown (t3dShowEl), in a row */
+/* your Hand's Shown / Hidden in your column, under its dropdown (t3dShowEl), in a row; Rebirth's both over its Deck and
+   Grave, in a strip of their own laid as the column is (cat_table3d_rb.js t3dRbStrip), the box drawn under it */
 #tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-zshow{order:5;display:flex}
-#tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-zshow .td-zshow{flex:1 1 auto;flex-direction:row;justify-content:center;gap:6px;
+#tdBoard.td-3d :is(.td-play .td-ctr-row,.td-t3d-rbstrip) > .td-t3d-zshow .td-zshow{flex:1 1 auto;flex-direction:row;justify-content:center;gap:6px;
   height:28px;padding:0 8px;margin:0;border-radius:999px;border:1px solid #ffffff1a}
-#tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-zshow .td-zshow-t{writing-mode:horizontal-tb;transform:none;font-size:.68rem;display:inline}
+#tdBoard.td-3d :is(.td-play .td-ctr-row,.td-t3d-rbstrip) > .td-t3d-zshow .td-zshow-t{writing-mode:horizontal-tb;transform:none;font-size:.68rem;display:inline}
+#tdBoard > .td-t3d-rbstrip{display:none}
+#tdBoard.td-3d.td-t3d-rb > .td-t3d-rbstrip{display:flex;flex-direction:column;align-items:stretch;gap:6px;position:fixed;left:0;top:0;
+  z-index:3;box-sizing:border-box;padding:0;transform-origin:0 0;pointer-events:auto}
+#tdBoard.td-3d.td-t3d-rb > .td-t3d-rbstrip.td-t3d-off{display:none}
+#tdBoard.td-3d .td-t3d-rbstrip > .td-t3d-handsel{display:flex;align-items:center;gap:6px}
+#tdBoard.td-3d .td-t3d-rbstrip > .td-t3d-zshow{display:flex}
 /* at a table, the eyes of your hidden parts in your column under it (t3dEyesEl), and of another player's in theirs: each
    the board's own eye button (.td-zeye) with the part's name, in a row */
 #tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-eyebox{order:6;display:flex}
@@ -1975,8 +1982,13 @@ body:not(.rebirth) #tdBoard .td-zone.td-over::after{content:'';position:absolute
 /* ConJure's dice in a box (cat_dice3d.js cjDiceIn): its layer fills the box, which holds it, rather than the window */
 .cj-dice-layer.mf-dice-overlay{position:absolute;inset:0}
 .td-dice-box > .cj-dice-layer{position:absolute;inset:0;pointer-events:none;z-index:0}
-/* a Handling Check's (cat_dice3d.js cjDiceHC) draws its result between its dice, so ConJure's readout is put away */
-.cj-dice-hc .mf-dice-readout,.cj-dice-hc .mf-dice-hud,.cj-dice-hc .mf-dice-portrait{display:none!important}
+/* ConJure's readout (its grey pills, "D6 · 4", and "Total 17"), HUD and portrait are put away for every throw in the
+   tray (the author: only the tray's own yellow numbers), a Handling Check's too, which draws its result between its
+   dice (cat_dice3d.js cjDiceHC) */
+.td-dice-box .mf-dice-readout,.td-dice-box .mf-dice-hud,.td-dice-box .mf-dice-portrait{display:none!important}
+/* and the values ConJure pops where the dice end ("4 · 4 · 3", .mf-dice-pop), in a layer of its own outside the tray:
+   the site's only dice are the tray's and the Templates page's preview */
+.mf-dice-pop{display:none!important}
 /* the tray's list of every die stays above ConJure's dice, which show only the first kind, at the box's foot, below
    ConJure's own readout; its total is ConJure's (the same number), so the disc is put away while they are out */
 .td-dice-box > .td-dice-read{z-index:1}
@@ -2299,7 +2311,9 @@ body.light .td-zone[data-zone='hand'].td-shown{--td-fill:#f2ecf7}
 .td-ctrwin-txt.none{color:var(--tm);font-style:italic;font-size:.84rem}
 .td-ctrwin-txt img{width:13px;height:13px;vertical-align:-2px;margin:0 1px}
 
-.td-zoom-ctrs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+/* As wide as the card at most, so a long row wraps onto new rows: the zoom has no width of its own and took the row's
+   whole length (the author: "goes off to the right forever") */
+.td-zoom-ctrs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:340px;box-sizing:border-box;
   margin-top:8px;padding:8px 10px;border-radius:10px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--s2) 97%,transparent),color-mix(in srgb,var(--s1) 97%,transparent));
   border:1px solid var(--b2);box-shadow:0 8px 20px color-mix(in srgb,var(--black) 50%,transparent)}
@@ -2428,8 +2442,10 @@ body.light .td-dice .td-dice-hd .nb.nb-red{color:#ffa0a0}
   50%    {box-shadow:0 0 20px 5px color-mix(in srgb,var(--g2) 62%,transparent),
                      inset 0 0 16px color-mix(in srgb,var(--g2) 34%,transparent)}
 }
-/* Scrolls, as the formula has no ceiling; takes pointer events back from .td-dice-read so it can. */
+/* Scrolls, as the formula has no ceiling; takes pointer events back from .td-dice-read so it can. Each number a column,
+   its die over it, wrapping onto rows (tdDicePartsHTML). */
 .td-dice-parts{margin-top:7px;max-width:472px;text-align:center;
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:3px 5px;
   max-height:132px;overflow:hidden auto;pointer-events:auto;
   scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--go) 50%,transparent) transparent;
   font-family:Cinzel,serif;font-weight:700;font-size:.82rem;letter-spacing:.05em;
@@ -2437,6 +2453,11 @@ body.light .td-dice .td-dice-hd .nb.nb-red{color:#ffa0a0}
   text-shadow:0 1px 2px color-mix(in srgb,var(--black) 80%,transparent)}
 .td-dice-parts.on{opacity:.95}
 .td-dice-parts em{font-style:normal;opacity:.55}
+.td-dice-pt{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
+.td-dice-pt i{font-style:normal;font-size:.6rem;letter-spacing:.04em;opacity:.7}
+.td-dice-pt b{font-weight:700}
+.td-dice-sum b{font-size:1rem}
+.td-dice-op{opacity:.7;line-height:1.15}
 
 .td-dice-bar{display:flex;gap:8px;align-items:stretch;padding:9px 9px 0}
 .td-dice-in{flex:1 1 auto;min-width:0;

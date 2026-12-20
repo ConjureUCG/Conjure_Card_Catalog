@@ -566,6 +566,12 @@ body.light .vb-grid.on{background:rgba(201,168,76,.12)}
 .ci{background:var(--s1);border:2px solid var(--b1);border-radius:0;overflow:visible;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s,outline .18s;animation:fi .2s ease backwards;display:flex;flex-direction:column;position:relative;z-index:0}
 /* backwards, not both: the held last frame (transform:none) outranked the hover lift. */
 .ci:hover{z-index:2}
+/* Browse: a card stands still until the pointer is on it. Its rarity, its animated sets and anything else that loops
+   rest on their first frame, and only the card under the pointer plays (the author: "NOT ANIMATED AT ALL ... EXCEPT
+   FOR ONLY the card you're currently hovering over"). Every animation in a card face is a loop, so none is left half
+   shown; the item's own fade-in (fi, on .ci) is not the card's and still plays. */
+#cg .ci:not(:hover) .mcard,#cg .ci:not(:hover) .mcard::before,#cg .ci:not(:hover) .mcard::after,
+#cg .ci:not(:hover) .mcard *,#cg .ci:not(:hover) .mcard *::before,#cg .ci:not(:hover) .mcard *::after{animation:none!important}
 .ci:focus-visible{outline:2px solid var(--go);outline-offset:2px}
 .ci-dt{flex:1;padding:10px 12px;font-family:'Crimson Pro',serif;font-size:1rem;line-height:1.45;color:var(--td);overflow:hidden;word-break:break-word;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
 .ci-dt-rule{flex:1 1 auto;overflow:hidden;min-height:0;text-align:justify;text-justify:inter-word}

@@ -1017,7 +1017,8 @@ function t3dLifeIn(row){
     if(st.isConnected) draw(life());
   });
 }
-/* Your hand's three ways, a dropdown at the bottom of your column (the author): Default, Always show, Always hide. */
+/* Your hand's three ways, a dropdown at the bottom of your column (the author; Rebirth's over its Deck and Grave:
+   cat_table3d_rb.js t3dRbStrip): Default, Always show, Always hide. */
 function t3dHandSelEl(row){
   var el = row.querySelector(':scope > .td-t3d-handsel');
   if(!el){
@@ -1046,10 +1047,13 @@ function t3dCols(board){
       if(who._html !== html){ who._html = html; who.innerHTML = html; }
       /* your colour's window, if open, kept under your disc as the column is drawn again (cat_testdeck.js) */
       if(typeof tdColorPopKeep === 'function') tdColorPopKeep(who.querySelector('[data-pcolpick]'));
-      t3dHandSelEl(row);
+      /* Rebirth's Hand dropdown and Shown / Hidden lie over its Deck and Grave (cat_table3d_rb.js t3dRbStrip), ConJure's
+         in your column */
+      var hs = (typeof t3dRbStrip === 'function' && t3dRbStrip(board)) || row;
+      t3dHandSelEl(hs);
       t3dLifeIn(row);
       if(typeof t3dStatsIn === 'function') t3dStatsIn(row);
-      if(typeof t3dShowEl === 'function') t3dShowEl(row);
+      if(typeof t3dShowEl === 'function') t3dShowEl(hs);
       if(typeof t3dEyesEl === 'function') t3dEyesEl(row, TD.board);
       return;
     }

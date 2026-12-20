@@ -915,9 +915,11 @@ TD_ACT.ctr = function(b, a){
   if(!b.counters) b.counters = {};
   b.counters[a.id] = a.value;
 };
+/* The values, and the loose counters; a counter on a card stays with it (the author: "counters actually connected to
+   cards STAY"), unless its card is gone. */
 TD_ACT.ctrReset = function(b, a){
   b.counters = a.counters || {};
-  b.tokens = [];
+  b.tokens = (b.tokens || []).filter(function(t){ return !!t.on && !!tdFindIn(b, t.on); });
 };
 
 /* These exist only on the wire: the others' model of your hidden zones is a count. A card appears, named, when it
@@ -1900,7 +1902,7 @@ function tdCtrKey(ev, id){
   }
 }
 
-/* One Reset for the group, and it clears the board's tokens too: they are counters. */
+/* One Reset for the group, and it clears the board's loose tokens too: they are counters (TD_ACT.ctrReset). */
 function tdResetCounters(){
   if(!TD.board) return;
   tdDo({t:'ctrReset', counters:tdNewCounters()});
@@ -3022,7 +3024,7 @@ function tdDiceThrow(parsed, pick, opts){
   _tdDice.coin = null;
   tdDice3Clear();
 
-  var rolled = [], k = 0;
+  var rolled = [], kinds = [], k = 0;
   var shown = Math.min(parsed.n, TD_DICE_SHOWN);
   var R = shown <= 3 ? 26 : shown <= 8 ? 21 : shown <= 16 ? 17 : 13;
   var W = _tdDice.W;
@@ -3036,7 +3038,7 @@ function tdDiceThrow(parsed, pick, opts){
   parsed.terms.forEach(function(t){
     for(var i = 0; i < t.count; i++, k++){
       var v = pick(t.n, k);
-      rolled.push(v);
+      rolled.push(v); kinds.push(t.n);
       if(k >= TD_DICE_SHOWN) continue;
       _tdDice.dice.push({n:t.n, v:v, R:R,
         x:Math.min(W - 8 - R, Math.max(8 + R, X0 + (k % COLS) * STEP)),
@@ -3054,9 +3056,7 @@ function tdDiceThrow(parsed, pick, opts){
   var held = document.getElementById('tdDiceHeld');
   tot.textContent = sum;
   tot.classList.remove('on'); void tot.offsetWidth; tot.classList.add('on');
-  parts.innerHTML = rolled.join(' + ')
-    + (opts.more ? ' + &hellip;' : '')
-    + (parsed.flat ? " <em>(+" + parsed.flat + ")</em>" : '');
+  parts.innerHTML = tdDicePartsHTML(rolled, kinds, parsed.flat, opts.more, sum);
   parts.classList.add('on');
   held.textContent = (opts.held != null) ? opts.held
     : (parsed.n > TD_DICE_SHOWN)
@@ -3131,6 +3131,29 @@ function tdHc3Throw(pos, neg, held){
 /* Values a shared roll carries: enough for the thirty drawn and a list; the total always travels whole. */
 var TD_DICE_SEND = 60;
 
+/* The Record Log's line for a roll: each number with the die it came from after it, in parentheses, then the flat
+   bonus and the total, as "rolled D4+D6 - 3 (D4) + 5 (D6) = 8". A line the table shares is kept to TD_DICE_LINE_MAX
+   (cat_guard.js cuts a shared line there), so a long roll lists the numbers that fit and counts the rest; the
+   total always stays. */
+var TD_DICE_LINE_MAX = 200;
+function tdDiceLogLine(formula, parsed, vals, sum){
+  var f = String(formula || '');
+  if(f.length > 60) f = f.slice(0, 57) + '...';
+  var bits = [], k = 0;
+  parsed.terms.forEach(function(t){
+    for(var i = 0; i < t.count; i++, k++) bits.push(vals[k] + ' (D' + t.n + ')');
+  });
+  var head = 'rolled ' + f + ' - ';
+  var tail = (parsed.flat ? ' + ' + parsed.flat : '') + ' = ' + sum;
+  var left = 0, mid = '';
+  for(;;){
+    mid = bits.join(' + ') + (left ? (bits.length ? ' + ' : '') + '... (' + left + ' more)' : '');
+    if(!bits.length || head.length + mid.length + tail.length <= TD_DICE_LINE_MAX) break;
+    bits.pop(); left++;
+  }
+  return head + mid + tail;
+}
+
 function tdDiceRoll(){
   var el = tdDiceEl(); if(!el) return;
   var inp = document.getElementById('tdDiceIn');
@@ -3145,7 +3168,7 @@ function tdDiceRoll(){
   if(inp) inp.classList.remove('bad');
   var r = tdDiceThrow(parsed, function(n){ return Math.floor(Math.random() * n) + 1; });
   var formula = inp ? inp.value.trim() : '';
-  var line = 'rolled ' + formula + ' - ' + r.sum;
+  var line = tdDiceLogLine(formula, parsed, r.rolled, r.sum);
   try{ tdFeedPush('me', line); }catch(_){}
 
   /* Rolled once, here, and the result sent, so the table has one roll (HANDOFF §54.6); the order of terms rides along. */
@@ -3194,6 +3217,18 @@ window.tdDiceReplay = function(p, who){
   return true;
 };
 
+/* The numbers under a roll (the author): each with the die it came from over it, in parentheses, the flat bonus as it
+   was typed, and the total at the end. */
+function tdDicePartsHTML(vals, kinds, flat, more, sum){
+  var cell = function(top, val, cls){
+    return "<span class='td-dice-pt" + (cls ? ' ' + cls : '') + "'><i>" + top + "</i><b>" + val + "</b></span>";
+  };
+  var cells = vals.map(function(v, i){ return cell('(D' + kinds[i] + ')', v); });
+  if(more) cells.push(cell('&nbsp;', '&hellip;'));
+  if(flat) cells.push(cell('&nbsp;', '<em>(+' + flat + ')</em>', 'td-dice-flat'));
+  return cells.join("<span class='td-dice-op'>+</span>")
+    + "<span class='td-dice-op'>=</span>" + cell('(Total)', sum, 'td-dice-sum');
+}
 /* A coin clears the box: a flip among the last roll's dice would sit beside their numbers and sum. */
 function tdCoinLand(c){
   var parts = document.getElementById('tdDiceParts');
@@ -3230,7 +3265,27 @@ function tdCoinThrow(res, held){
   if(parts){ parts.innerHTML = ''; parts.classList.remove('on'); }
   if(hEl) hEl.textContent = held || '';
 
+  if(tdCoin3Throw(_tdDice.coin.res)){ _tdDice.coin = null; tdDiceDraw(); return; }
   _tdDice.raf = requestAnimationFrame(tdDiceStep);
+}
+/* ConJure's own coin in the tray (the author: "is there a 3D coin that came with the dice"; cat_dice3d.js cjDiceIn
+   flip), landing on the side decided; its word written once it has landed (tdCoinLand), as the flat coin's is. False
+   where there is no WebGL or no coin in the bundle, and the flat coin is tossed. */
+function tdCoin3Throw(res){
+  var box = document.querySelector('#tdDiceTray .td-dice-box');
+  var L = typeof cjDiceLib === 'function' ? cjDiceLib() : null;
+  if(!box || typeof cjDiceIn !== 'function' || !L || typeof L.flip !== 'function') return false;
+  if(!_tdDice.d3 || _tdDice.d3box !== box){
+    if(_tdDice.d3) _tdDice.d3.stop();
+    _tdDice.d3 = cjDiceIn(box); _tdDice.d3box = box;
+  }
+  if(!_tdDice.d3 || !_tdDice.d3.flip) return false;
+  var gen = ++_tdDice.gen;
+  _tdDice.three = true;
+  var tray = tdDiceEl(); if(tray) tray.classList.add('td-dice-three');
+  var landed = function(){ if(gen === _tdDice.gen) tdCoinLand({res:res}); };
+  _tdDice.d3.flip(res === 'Heads').then(landed, landed);
+  return true;
 }
 window.tdCoinFlip = function(){
   var el = tdDiceEl(); if(!el) return;
@@ -4883,7 +4938,7 @@ function tdRenderBar(){
         ? tdTopBtn('newgame', 'tdNewGame()', 'New Game', 'Shuffle the deck and deal a new opening hand')
         : '')
     + tdTopBtn('keys', 'tdToggleKeySheet()', 'Shortcuts', 'The keys this page answers to')
-    + tdTopBtn('reset', 'tdResetCounters()', 'Reset Counters', 'Clears counters and values')
+    + tdTopBtn('reset', 'tdResetCounters()', 'Reset Counters', 'Clears the values and the counters not on a card')
     + (typeof t3dBtnHTML === 'function' ? t3dBtnHTML() : '')
     + tdResumeBtnHTML()
     + tdMoreMenuHTML()
@@ -6411,6 +6466,10 @@ function tdMenuItems(item, zoneId){
       rows.push({label:'Disconnect', act:function(){ tdDisconnect(uid); }});
     else
       rows.push({label:'Connect', act:function(){ tdBeginConnect(uid); }});
+    /* (the author) everything connected to this card at once: the cards attached under it and the counters on it; its
+       own link to another card stays the single Disconnect's. Only when there is something to take off. */
+    if(tdConnectedCount(uid))
+      rows.push({label:'Disconnect All', act:function(){ tdDisconnectAll(uid); }});
   }
   /* One row per linked card, in rule-text order: a submenu would hide a single press behind a hover. */
   var links = tdCardLinks(item.card);
@@ -6720,15 +6779,41 @@ function tdConnectTo(targetUid){
 }
 function tdDisconnect(uid){
   tdCloseMenu();
+  if(tdCardOff(uid, 0)) tdRender();
+}
+/* Takes a card off the one it is attached under and sets it beside it, the nth so taken a little further along; false
+   when it was attached to nothing. The spot is worked out here, so the action carries a number, not a rule. */
+function tdCardOff(uid, nth){
   var at = tdFind(uid);
-  if(!at || !at.item.connectedTo) return;
-  var parent = tdFind(at.item.connectedTo);
-  /* The spot is worked out here, so the action carries a number, not a rule. */
+  if(!at || !at.item.connectedTo) return false;
+  var parent = tdFind(at.item.connectedTo), d = 3 * (nth || 0);
   tdDo({t:'connect', uid:uid});
   tdDo({t:'move', uid:uid, to:at.zone,
-        x:Math.min(92, ((parent && parent.item.x) || 4) + 8),
-        y:Math.min(88, ((parent && parent.item.y) || 4) + 6), auto:false});
+        x:Math.min(92, ((parent && parent.item.x) || 4) + 8 + d),
+        y:Math.min(88, ((parent && parent.item.y) || 4) + 6 + d), auto:false});
+  return true;
+}
+/* What is connected to a card: the cards attached under it, and the counters on it. */
+function tdConnectedOf(uid){
+  var at = TD.board ? tdFind(uid) : null;
+  if(!at) return {cards:[], tokens:[]};
+  return {cards:tdChildrenOf(TD.board.zones[at.zone] || [], uid).map(function(it){ return it.uid; }),
+          tokens:(TD.board.tokens || []).filter(function(t){ return t.on === uid; }).map(function(t){ return t.uid; })};
+}
+function tdConnectedCount(uid){
+  var c = tdConnectedOf(uid);
+  return c.cards.length + c.tokens.length;
+}
+/* Disconnect All (the author): each card attached under this one and each counter on it, taken off and set beside it
+   as the single Disconnects do, in one redraw. */
+function tdDisconnectAll(uid){
+  tdCloseMenu();
+  var c = tdConnectedOf(uid), n = 0;
+  c.cards.forEach(function(u, i){ if(tdCardOff(u, i)) n++; });
+  c.tokens.forEach(function(u){ if(tdTokenOff(u)) n++; });
+  if(!n) return;
   tdRender();
+  if(typeof toast === 'function') toast('Disconnected ' + n + (n === 1 ? ' thing' : ' things'));
 }
 /* The action carries the whole pile's order, as the window may show only a slice, and goes through tdDo so it is logged,
    undoable and sent to the table. */
@@ -7013,8 +7098,12 @@ function tdTokenConnectTo(cardUid){
 }
 function tdTokenDisconnect(uid){
   tdCloseMenu();
+  if(tdTokenOff(uid)) tdRender();
+}
+/* Takes a counter off its card and leaves it where it was drawn, loose; false when it was on nothing. */
+function tdTokenOff(uid){
   var at = tdTokenFind(uid);
-  if(!at || !at.token.on) return;
+  if(!at || !at.token.on) return false;
   /* Measured against your half's counter layer, in percent (as tdBindDrag places it), not the whole board. */
   var el = document.querySelector('.td-half-mine .td-token' + tdSel(uid, 'data-tok'))
         || document.querySelector('.td-token' + tdSel(uid, 'data-tok'));
@@ -7033,7 +7122,7 @@ function tdTokenDisconnect(uid){
   tdDo({t:'tokMove', uid:uid,
         x:p ? Math.max(0, Math.min(97, p.x)) : 4,
         y:p ? Math.max(0, Math.min(96, p.y)) : 4});
-  tdRender();
+  return true;
 }
 function tdDeclarePhase(){
   if(!tdTurnOn()) return '';
@@ -7129,6 +7218,9 @@ function tdDuplicate(uid){
     a.x = Math.min(96, bx + 3); a.y = Math.min(92, by + 3);
   }
   tdDo(a);
+  /* (the author) the copy comes wearing a Copy counter (an Emblem Copy, which makes it a copy: tdIsCopy), taken off as
+     any counter is; its uid minted here too, so every machine puts the same counter on the same card */
+  if(tdFind(a.uid)) tdDo({t:'tokAdd', uid:tdUid('tk'), kind:'emblem', name:'', value:1, on:a.uid});
   tdRender();
   if(document.getElementById('tdSearchOv')) tdRenderSearch();
 }

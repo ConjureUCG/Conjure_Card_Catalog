@@ -298,7 +298,11 @@ var CJCtrDice = (function(){
      its outline colours, its gradients slanting at 45 degrees the way the pill's own do, turned half round and moved a
      quarter of its width to the left (the author), an animated set's colours flowing (step). Its letters float a little
      over its top, in its text colour with the ring round them in its outline colour, their soft shadow on the top. */
-  var KW = { em: 96, h: 1.28, depth: .48, float: .12, bevel: .05, ang: 315, shift: -.25, flow: .06 };
+  var KW = { em: 96, h: 1.28, depth: .48, float: .12, bevel: .05, ang: 315, shift: -.25, flow: .06,
+             /* its top's and letters' enamel under the table's lights (lit: tint, its sheen): a little below full, with a
+                softer sheen, so the table's lights do not wash a pale or white top out to plain white (the author: "the
+                bloom ... washes out some of the colors"; the sheen it had was clearcoat .35, specular 1, tint 1) */
+             lit: { tint: .75, roughness: .65, clearcoat: .2, coatRough: .5, spec: .6 } };
   function kwStops(css){
     var out = [], re = /(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))\s+([\d.]+)%/g, m;
     while((m = re.exec(String(css || '')))) out.push([m[1], +m[2] / 100]);
@@ -334,15 +338,49 @@ var CJCtrDice = (function(){
     x.arcTo(x1, y1, x1 - r, y1, r); x.lineTo(r, y1); x.arcTo(0, y1, 0, y1 - r, r); x.lineTo(0, r);
     x.arcTo(0, 0, r, 0, r); x.closePath();
   }
-  /* a CSS linear-gradient at an angle over a box w by h, its middle moved sx of its width along */
+  /* a CSS linear-gradient at an angle over a box w by h, its middle moved sx of its width along. An animated set's
+     colours flow round it (flow, 0 to 1): every stop moves along and wraps, and each end is given the colour that is
+     passing it, so a colour slides in at one end as it leaves the other rather than appearing whole (the author: they
+     "spawn" in) */
   function kwGrad(x, stops, ang, w, h, flow, sx){
     var a = ang * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), half = (Math.abs(w * dx) + Math.abs(h * dy)) / 2;
     var cx = w / 2 + (sx || 0) * w, g = x.createLinearGradient(cx - dx * half, h / 2 - dy * half, cx + dx * half, h / 2 + dy * half);
-    stops.forEach(function(st){
-      var t = flow ? ((st[1] + flow) % 1 + 1) % 1 : st[1];
-      g.addColorStop(Math.max(0, Math.min(1, t)), st[0]);
-    });
+    if(!flow){
+      stops.forEach(function(st){ g.addColorStop(Math.max(0, Math.min(1, st[1])), st[0]); });
+      return g;
+    }
+    var moved = stops.map(function(st, i){ return { c: st[0], t: ((st[1] + flow) % 1 + 1) % 1, i: i }; });
+    moved.sort(function(p, q){ return p.t - q.t || p.i - q.i; });
+    var edge = kwColorAt(stops, ((1 - flow) % 1 + 1) % 1);
+    g.addColorStop(0, edge);
+    moved.forEach(function(m){ g.addColorStop(m.t, m.c); });
+    g.addColorStop(1, edge);
     return g;
+  }
+  /* the gradient's colour at t (0 to 1), between the stops either side of it */
+  function kwColorAt(stops, t){
+    var lo = stops[0], hi = stops[stops.length - 1];
+    for(var i = 0; i < stops.length; i++){
+      if(stops[i][1] <= t) lo = stops[i];
+      if(stops[i][1] >= t){ hi = stops[i]; break; }
+    }
+    var span = hi[1] - lo[1], k = span > 0 ? (t - lo[1]) / span : 0, A = kwRgba(lo[0]), B = kwRgba(hi[0]);
+    return 'rgba(' + [0, 1, 2].map(function(j){ return Math.round(A[j] + (B[j] - A[j]) * k); }).join(',') + ',' + (A[3] + (B[3] - A[3]) * k).toFixed(3) + ')';
+  }
+  function kwRgba(c){
+    c = String(c || '').trim();
+    var m = /^#([0-9a-f]{3,8})$/i.exec(c);
+    if(m){
+      var h = m[1];
+      if(h.length <= 4) h = h.split('').map(function(d){ return d + d; }).join('');
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length >= 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1];
+    }
+    m = /^rgba?\(([^)]*)\)$/i.exec(c);
+    if(m){
+      var v = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
+      return [v[0] || 0, v[1] || 0, v[2] || 0, v.length > 3 ? v[3] : 1];
+    }
+    return [0, 0, 0, 1];
   }
   function kwTextAt(x, c, s){
     var tm = x.measureText(c.text), asc = tm.actualBoundingBoxAscent || s * .7, dsc = tm.actualBoundingBoxDescent || 0;
@@ -418,11 +456,17 @@ var CJCtrDice = (function(){
     tex.repeat.set(1 / c.W, 1 / c.H); tex.offset.set(.5, .5);
     kwTop(c, 0); tex.needsUpdate = true;
     var side = kwLum(st.o) <= kwLum(st.oh) ? st.o : st.oh;
-    var cap = new T.MeshPhysicalMaterial({ map: tex, roughness: .6, metalness: 0, clearcoat: .35, clearcoatRoughness: .45 });
+    var lit = KW.lit, mat = function(o){
+      var m = new T.MeshPhysicalMaterial(Object.assign({ roughness: lit.roughness, metalness: 0, clearcoat: lit.clearcoat,
+                                                         clearcoatRoughness: lit.coatRough, specularIntensity: lit.spec }, o));
+      m.color.setScalar(lit.tint);
+      return m;
+    };
+    var cap = mat({ map: tex });
     var sideM = new T.MeshPhysicalMaterial({ color: new T.Color(side || '#20242e'), roughness: .35, metalness: .55, clearcoat: .6 });
     var geo = kwSlab(T, c), body = new T.Mesh(geo, [cap, sideM]);
     var ltex = new T.CanvasTexture(kwLetters(c)); ltex.colorSpace = 'srgb';
-    var lmat = new T.MeshPhysicalMaterial({ map: ltex, transparent: true, depthWrite: false, roughness: .6, clearcoat: .35, clearcoatRoughness: .45 });
+    var lmat = mat({ map: ltex, transparent: true, depthWrite: false });
     var lgeo = new T.PlaneGeometry(c.W, c.H), letters = new T.Mesh(lgeo, lmat);
     letters.position.z = (KW.depth + KW.float) * c.H;
     letters.renderOrder = 3;

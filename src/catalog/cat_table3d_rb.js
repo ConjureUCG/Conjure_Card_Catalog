@@ -9,7 +9,8 @@
      its right, your Hand at theirs and the Armament (Background, Ongoing, Armament: cat_testdeck.js gear) over the
      Essence, its own section as on the flat table; only the Hand is counted in the column's hand;
    - your column holds Rebirth's stats, ATK, HP and MP, each its orb with its adjusters, typed in the orb as your life is
-     on the main board (t3dStatsIn), and your Hand's Shown / Hidden switch beside the Hand's dropdown (t3dShowEl);
+     on the main board (t3dStatsIn); your Hand's dropdown and its Shown / Hidden switch (t3dShowEl) lie over your Deck
+     and Grave (t3dRbStrip);
    - the Field is the map (cat_rbgrid.js, cat_rbmap.js), the board's own, laid on the felt:
        its picture, its fill, its painted squares, its walls, doors and fog and its grid lines (the map's own canvas,
        .td-gcan, drawn as it always is) are the Field's mat on the table, a picture under the cards (t3dRbMat);
@@ -153,13 +154,51 @@ function t3dStatIn(st, key){
   });
 }
 /* Your Hand's Shown / Hidden (cat_testdeck.js tdZShowToggleHTML: the board's own button, on the Hand's rail on the flat
-   table), in your column beside the Hand's dropdown: on the table the Hand's rail is not drawn. */
+   table), under the Hand's dropdown over your Deck and Grave (t3dRbStrip): on the table the Hand's rail is not drawn. */
 function t3dShowEl(row){
   var el = row.querySelector(':scope > .td-t3d-zshow');
   var html = typeof tdZShowToggleHTML === 'function' ? tdZShowToggleHTML({ id: 'hand' }, false) : '';
   if(!html){ if(el) el.remove(); return; }
   if(!el){ el = document.createElement('div'); el.className = 'td-t3d-zshow'; row.appendChild(el); }
   if(el._html !== html){ el._html = html; el.innerHTML = html; }
+}
+
+/* Your Hand's dropdown and its Shown / Hidden, out of your column onto the bottom of the L over your Deck and Grave
+   (the author, session 101: "move the "Hand" dropdown and the "Show" button to be ABOVE the "Deck" and "Grave" spots"):
+   a strip of their own on the board, which t3dCols fills as it fills the column (t3dHandSelEl, t3dShowEl), laid on the
+   box over the piles (t3dRbGeom: rbStrip) as the column is laid on it (a projective transform), at the column's
+   scale. Null away from Rebirth: ConJure's table keeps them in your column. */
+function t3dRbStrip(board){
+  if(!t3dRb() || !board) return null;
+  var el = T3D.rbStrip;
+  if(!el){ el = T3D.rbStrip = document.createElement('div'); el.className = 'td-t3d-rbstrip'; }
+  if(el.parentNode !== board) board.appendChild(el);
+  return el;
+}
+/* Laid each frame the table moves (t3dRbMapFrame); unseen while your seat is not laid Rebirth's way. */
+function t3dRbStripPlace(){
+  var el = T3D.rbStrip, S = T3D.scene, me = TD.side || 'a', g = S && S.seats ? S.seats.get(me) : null;
+  var d = g && g.geom, r = d && d.rbStrip;
+  if(!el || !el.isConnected) return;
+  var on = !!(r && g.group && g.group.visible && d.colX1 > d.colX0 && r.x1 > r.x0);
+  if(el.classList.contains('td-t3d-off') === on) el.classList.toggle('td-t3d-off', !on);
+  if(!on) return;
+  t3dSvgFlat(el);
+  /* as many of its pixels to the seat's unit as the column's page has */
+  var col = document.querySelector('#tdBoard .td-half-mine > .td-play'), k = ((col && col.offsetWidth) || 172) / (d.colX1 - d.colX0);
+  var wpx = Math.max(60, Math.round((r.x1 - r.x0) * k));
+  if(el._wpx !== wpx){ el._wpx = wpx; el.style.width = wpx + 'px'; }
+  var w = el.offsetWidth || wpx, h = el.offsetHeight || 1, cw = w / k, ch = h / k, room = r.y0 - r.y1;
+  /* where the room over the piles is short, smaller, its shape kept */
+  if(room > 0 && ch > room){ cw *= room / ch; ch = room; }
+  var cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, z = d.colZ != null ? d.colZ : .012;
+  var q = [t3dWorldScr(me, cx - cw / 2, cy + ch / 2, z), t3dWorldScr(me, cx + cw / 2, cy + ch / 2, z),
+           t3dWorldScr(me, cx + cw / 2, cy - ch / 2, z), t3dWorldScr(me, cx - cw / 2, cy - ch / 2, z)];
+  if(!q[0] || !q[1] || !q[2] || !q[3]) return;
+  T3D.rbStripRect = { x0: cx - cw / 2, x1: cx + cw / 2, y0: cy + ch / 2, y1: cy - ch / 2 };
+  var st = t3dHomography(w, h, q);
+  if(el._st !== st){ el._st = st; el.style.transform = st; }
+  t3dHandCut(el, q, w, h);
 }
 
 /* At a table, the eye of each part of a board that nobody else sees into (cat_testdeck.js tdEyeHTML: the Hand's and the
@@ -319,6 +358,8 @@ function t3dRbDrop(){
   t3dRbFlat(true);
   T3D.mapMesh = null; T3D.mapTex = null; T3D.mapCan = null; T3D.mapTexWH = ''; T3D.mapM = null; T3D.mapZ = 1; T3D.gbar = null; T3D.others = null;
   T3D.panel = null; T3D.colRect = null;
+  if(T3D.rbStrip){ t3dHandCutOff(T3D.rbStrip); if(T3D.rbStrip.parentNode) T3D.rbStrip.parentNode.removeChild(T3D.rbStrip); }
+  T3D.rbStrip = null; T3D.rbStripRect = null;
 }
 
 /* ---- your seat as Rebirth lays it (the author) ----
@@ -328,10 +369,13 @@ function t3dRbDrop(){
    screen's, cat_rbtable.js); over it, staying where they are as the map pans and zooms, one box in the shape of an L
    along the bottom left (the author: "put all of them in the same box ... move the left column to the bottom ... and
    connect it to the combined box so it creates an L shape"):
-   - your column, its foot on the table's bottom edge (cat_table3d.js t3dColPlace, colBottom);
-   - at its right, joined to it, the bottom of the L: the Essence (a DM's drawn row the same), the Armament at its right
-     (cat_testdeck.js gear: Background, Ongoing, Armament, Consumable; its own section as on the flat table, while it
-     holds a card), then the Deck and the Grave (a DM's piles the same), a thin line between each;
+   - the bottom of the L along the table's bottom edge, from the column's left: the Essence (a DM's drawn row the same),
+     the Armament at its right (cat_testdeck.js gear: Background, Ongoing, Armament, Consumable; its own section as on
+     the flat table, while it holds a card), then the Deck and the Grave (a DM's piles the same) at its foot, your Hand's
+     dropdown and its Shown / Hidden over them (t3dRbStripPlace), a thin line between each;
+   - your column standing on it at the left (cat_table3d.js t3dColPlace, colBottom) (the author, session 101: "move
+     the left hand column stuff UP ... THEN move the "Hand" dropdown and the "Show" button to be ABOVE the "Deck" and
+     "Grave" spots");
    - your Hand at the right of the box (ConJure's fan held to that room: t3dRbHandBox).
    The box is one panel in the column's own look (t3dRbPanels) a little over the map, the column's own page laid on it,
    its cards, piles, names and counts over it (lane.lift, pile.z: make_conjure3d.py ADAPT); a card of the map that goes
@@ -354,9 +398,11 @@ function t3dRbGeom(d, ctx, cardH, colW){
   var ch = (t3dRbTable() && map.cardH0) ? map.cardH0 : (cardH || 3.5), cw = ch * T3D_CARD_ASP;
   var laneH = .57 * u + ch + .2 * u;
   /* the column a little in from the seat's left edge (at the bottom of the screen the seat runs past the window's edge),
-     the bottom of the L from its right edge */
-  var cx0 = left + .5 * u, bar = { x0: cx0 + colW, y1: bot, y0: bot + laneH + 2 * P };
-  var want = Math.max(4 * cw, (xr - bar.x0) * T3D_RB_BAR);
+     standing on the bottom of the L, which runs from the column's left under it (the author: "move the left hand column
+     stuff UP and expand the row for the essence and ongoing/armament cards to take up that new space under it"): the
+     row as wide as it was past the column, and the column's width more */
+  var cx0 = left + .5 * u, bar = { x0: cx0, y1: bot, y0: bot + laneH + 2 * P };
+  var want = Math.max(4 * cw, (xr - (cx0 + colW)) * T3D_RB_BAR) + colW;
   /* the piles at six tenths of the cards' height (ConJure's own are a third of it, small beside them) */
   var pk = (d.ph > 0) ? Math.max(1, .6 * ch / d.ph) : 1, pw = d.pw * pk, ph = d.ph * pk, pg = d.pg * pk, cols = 1;
   d.piles.forEach(function(p){ var a = t3dPileAt(p.kind); if(a[0] >= 0) cols = Math.max(cols, a[0] + 1); });
@@ -370,19 +416,23 @@ function t3dRbGeom(d, ctx, cardH, colW){
   var ess = Object.assign({}, C[1], { x0: bar.x0 + P, x1: bar.x0 + P + ew, y0: bar.y0 - P, y1: bar.y1 + P, cardH: ch, lift: T3D_RB_LIFT, fit: true });
   var gear = gearOn ? Object.assign({}, C[2], { x0: ess.x1 + SEP, x1: ess.x1 + SEP + gw, y0: ess.y0, y1: ess.y1, cardH: ch, lift: T3D_RB_LIFT, fit: true })
                     : Object.assign({}, C[2], { x0: 1e4, x1: 1e4 + .01, y0: -1e4, y1: -1e4 - .01 });
-  var px0 = (gearOn ? gear.x1 : ess.x1) + SEP, py = (bar.y0 + bar.y1) / 2 - .1 * u;
+  /* the piles down at the row's foot, their bottoms with the cards', and over them your Hand's dropdown and its Shown /
+     Hidden (the author: "move the deck and grave down and the Hand dropdown and Shown button take the space above
+     them": t3dRbStripPlace) */
+  var px0 = (gearOn ? gear.x1 : ess.x1) + SEP, py = bar.y1 + P + .2 * u + ph / 2;
   var piles = d.piles.map(function(p){
     var x = px0 + P2 + pw / 2 + Math.max(0, t3dPileAt(p.kind)[0]) * (pw + pg);
     return Object.assign({}, p, { x: x, y: py, yUp: py + .12 * u, z: T3D_RB_LIFT });
   });
   bar.x1 = px0 + pilesW + P;
+  var strip = { x0: px0 + P2, x1: px0 + pilesW - P2, y0: bar.y0 - P, y1: py + ph / 2 + .25 * u };
   /* the thin lines between the parts */
   var seps = [ess.x1 + SEP / 2];
   if(gearOn) seps.push(gear.x1 + SEP / 2);
   return Object.assign({}, d, {
     lanes: [map, ess, gear], piles: piles, pw: pw, ph: ph, pg: pg, flip: false, fanX0: cx0 + colW - .3 * u,
-    colX0: cx0, colX1: cx0 + colW, colY0: top, colY1: bot, colBottom: true, colZ: T3D_RB_PANEL_Z + .001,
-    rbBox: { bar: bar, seps: seps }, rbHand: { x0: bar.x1 + GAP, x1: xr, y: bot }
+    colX0: cx0, colX1: cx0 + colW, colY0: top, colY1: bar.y0, colBottom: true, colZ: T3D_RB_PANEL_Z + .001,
+    rbBox: { bar: bar, seps: seps }, rbHand: { x0: bar.x1 + GAP, x1: xr, y: bot }, rbStrip: strip
   });
 }
 /* The box under the column and the bottom of the L, in your column's own look (testdeck.css .td-play: #0b0b0f at 70%, a
@@ -396,7 +446,7 @@ function t3dRbPanels(){
   if(!T || !g || !g.group) return;
   if(!box){ if(p) p.mesh.visible = false; return; }
   var b = box.bar, c = T3D.colRect;
-  /* the column's part: from its own left to the bottom's start, as tall as it is laid (its foot on the table's edge) */
+  /* the column's part: from its own left to its right (colX1), as tall as it is laid, standing on the bottom of the L */
   var L = { x0: c ? Math.min(c.x0, b.x0) : b.x0, top: c ? Math.max(c.y0, b.y0) : b.y0 };
   var bb = { x0: L.x0, x1: b.x1, y0: L.top, y1: Math.min(b.y1, c ? c.y1 : b.y1) };
   var W = bb.x1 - bb.x0, H = bb.y0 - bb.y1;
@@ -411,13 +461,13 @@ function t3dRbPanels(){
   }
   if(p.mesh.parent !== g.group) g.group.add(p.mesh);
   var r2 = function(v){ return Math.round(v * 100); };
-  var key = [bb.x0, bb.x1, bb.y0, bb.y1, b.x0, b.y0].concat(box.seps).map(r2).join(',') + '|' + r2(d.colX1 - d.colX0);
-  if(p.key !== key){ p.key = key; t3dRbPanelDraw(p, bb, b, box.seps, d.colX1 - d.colX0, d.u); }
+  var key = [bb.x0, bb.x1, bb.y0, bb.y1, b.x0, b.y0, d.colX1].concat(box.seps).map(r2).join(',') + '|' + r2(d.colX1 - d.colX0);
+  if(p.key !== key){ p.key = key; t3dRbPanelDraw(p, bb, b, box.seps, d.colX1 - d.colX0, d.u, d.colX1); }
   p.mesh.visible = true;
   p.mesh.position.set((bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2, T3D_RB_PANEL_Z);
   p.mesh.scale.set(W, H, 1);
 }
-function t3dRbPanelDraw(p, bb, bar, seps, colW, u){
+function t3dRbPanelDraw(p, bb, bar, seps, colW, u, cx1){
   var W = bb.x1 - bb.x0, H = bb.y0 - bb.y1, k = Math.min(T3D_RB_PANEL_PX, 2048 / Math.max(W, H, .01));
   var cw = Math.max(8, Math.round(W * k)), chh = Math.max(8, Math.round(H * k));
   /* a new size is a new texture (three.js keeps a texture the size it was first sent: t3dRbTexFit) */
@@ -429,7 +479,7 @@ function t3dRbPanelDraw(p, bb, bar, seps, colW, u){
   /* the seat's units to the picture's pixels, the edge's half inside it */
   var X = function(v){ return b / 2 + (v - bb.x0) / W * (cw - b); }, Y = function(v){ return b / 2 + (bb.y0 - v) / H * (chh - b); };
   var pts = bb.y0 > bar.y0 + .01
-    ? [[X(bb.x0), Y(bb.y0)], [X(bar.x0), Y(bb.y0)], [X(bar.x0), Y(bar.y0)], [X(bar.x1), Y(bar.y0)], [X(bar.x1), Y(bb.y1)], [X(bb.x0), Y(bb.y1)]]
+    ? [[X(bb.x0), Y(bb.y0)], [X(cx1), Y(bb.y0)], [X(cx1), Y(bar.y0)], [X(bar.x1), Y(bar.y0)], [X(bar.x1), Y(bb.y1)], [X(bb.x0), Y(bb.y1)]]
     : [[X(bb.x0), Y(bar.y0)], [X(bar.x1), Y(bar.y0)], [X(bar.x1), Y(bb.y1)], [X(bb.x0), Y(bb.y1)]];
   x.clearRect(0, 0, cw, chh);
   x.beginPath();
@@ -551,11 +601,22 @@ function t3dRbHoles(view, r, w, h){
       add(Math.min.apply(null, xs) - 1, Math.min.apply(null, ys) - 1, Math.max.apply(null, xs) + 1, Math.max.apply(null, ys) + 1);
     } else add(X(q.x0), Y(q.y0), X(q.x1), Y(q.y1));
   };
-  /* the column's part and the bottom of the L, side by side, as the box is drawn (t3dRbPanels) */
+  /* the bottom of the L and the column's part on it, as the box is drawn (t3dRbPanels): the column's cut down to the
+     bottom's top, the two never overlapping */
   var bar = d.rbBox.bar, c = T3D.colRect;
   var Lx0 = c ? Math.min(c.x0, bar.x0) : bar.x0, Ltop = c ? Math.max(c.y0, bar.y0) : bar.y0, foot = Math.min(bar.y1, c ? c.y1 : bar.y1);
-  if(c && Ltop > bar.y0 + .01) world({ x0: Lx0, x1: bar.x0, y0: Ltop, y1: foot });
-  world({ x0: (c && Ltop > bar.y0 + .01) ? bar.x0 : Lx0, x1: bar.x1, y0: bar.y0, y1: foot });
+  var n0 = out.length;
+  world({ x0: Lx0, x1: bar.x1, y0: bar.y0, y1: foot });
+  var barTop = out.length > n0 ? out[out.length - 1][1] : null;
+  if(c && Ltop > bar.y0 + .01){
+    var n1 = out.length;
+    world({ x0: Lx0, x1: d.colX1, y0: Ltop, y1: bar.y0 });
+    if(out.length > n1 && barTop != null){
+      var q = out[out.length - 1];
+      q[3] = Math.min(q[3], barTop);
+      if(q[3] - q[1] <= .5) out.pop();
+    }
+  }
   var hb = t3dRbHandRect();
   if(hb){
     var c = [t3dMapLocal(view, hb.l, hb.t), t3dMapLocal(view, hb.r, hb.t), t3dMapLocal(view, hb.r, hb.b), t3dMapLocal(view, hb.l, hb.b)];
@@ -907,6 +968,7 @@ function t3dRbMapFrame(){
   t3dRbBarPlace();
   t3dRbOthersPlace();
   t3dRbPanels();
+  t3dRbStripPlace();
   t3dRbDecor();
   t3dRbHandBox();
   t3dRbFlat();

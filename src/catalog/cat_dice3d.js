@@ -125,8 +125,8 @@ function cjDiceLib(){
   }
   return L;
 }
-/* Dice in a box: ConJure's engine made in its own layer over the box, on first use. Returns {roll, stop}, or null where
-   there is no WebGL. roll(die, values, opts) throws those faces in the picked look (or opts.look), die one kind for all
+/* Dice in a box: ConJure's engine made in its own layer over the box, on first use. Returns {roll, flip, stop}, or null
+   where there is no WebGL; flip(heads) tosses ConJure's coin. roll(die, values, opts) throws those faces in the picked look (or opts.look), die one kind for all
    or a kind for each, and resolves when they have landed; opts.result is the number its readout shows, opts.plain no
    crit and no high roll; the rest of opts goes to ConJure's dice as it is (tools/cjdice/source/cjdice_entry.js roll:
    tiers, crit, looks, skins). */
@@ -146,6 +146,15 @@ function cjDiceIn(box){
       return engine().then(function(e){
         if(!e || dead) return null;
         return L.roll(e, die, values, opts.look || cjDiceKey(), Object.assign({}, opts, { rect: box.getBoundingClientRect(), reduced: !!opts.reduced }));
+      });
+    },
+    /* ConJure's coin, landing on the side given (the glue's flip); null where this bundle has none */
+    flip: function(heads, opts){
+      opts = opts || {};
+      if(typeof L.flip !== 'function') return Promise.resolve(null);
+      return engine().then(function(e){
+        if(!e || dead) return null;
+        return L.flip(e, !!heads, Object.assign({}, opts, { rect: box.getBoundingClientRect(), reduced: !!opts.reduced, look: opts.look || cjDiceKey() }));
       });
     },
     stop: function(){
@@ -192,7 +201,9 @@ var CJ_HC_LOOKS = {
                                numShadow: .6, numeralGlow: 1, edgeColor: '#ff2a3a', edgeOpacity: .55, ringColor: '#ff2a3a',
                                mass: 'ember', massColor: '#c40018', massIntensity: 1.4, bloom: .35, bloomColor: '#c40018' }]
 };
-var CJ_HC_LOW = { title: 'LOW ROLL', ink: '#c4182c', emissive: '#4a0008', glow: 0xff3040 };
+/* LOW ROLL: the banner's words and colours, and the burst's colour and the light it is lifted toward (red, never the
+   holy die's gold and white: the author) */
+var CJ_HC_LOW = { title: 'LOW ROLL', ink: '#c4182c', emissive: '#4a0008', glow: 0xff3040, accent: '#d8101f', light: '#ff2a3a' };
 /* the numbers' outlines and glow, in a face's width */
 var CJ_HC_NUM = {
   neg: { fill: '#000000', white: .06, red: .105, glow: .06 },
@@ -295,24 +306,15 @@ function cjHcLabel(cx, d, h, v, k){
   cx.fillStyle = h.lab; cx.fillText(lab, d.x, ly);
   cx.restore();
 }
-/* the result between the dice, as the flat check's (tdHcTotal); where they leave no room, under them, or on a +3 or -3
-   (whose die grows over a banner at the foot of a small box: the tray's) beside the other die, away from the grown one */
-function cjHcTotal(cx, a, b, sum, k, t, W){
+/* the result, always at the middle of the box (W by H), whatever the dice and their burst do around it: placed by
+   the dice it moved with them and jumped about on a +3 or -3 (the author: "just CENTER the final result number") */
+function cjHcTotal(cx, sum, k, t, W, H){
   var n = Math.min(3, Math.abs(sum)), p = .5 + .5 * Math.sin(t * Math.PI * 2 / 2.6);
-  var x = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, txt = sum > 0 ? '+' + sum : sum < 0 ? '\u2212' + n : '0', size = [56, 58, 61, 70][n];
+  var x = W / 2, cy = H / 2, txt = sum > 0 ? '+' + sum : sum < 0 ? '\u2212' + n : '0', size = [56, 58, 61, 70][n];
   cx.save();
   cx.globalAlpha = k;
   cx.font = '800 ' + size + 'px Cinzel, serif'; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
   var tm = cx.measureText(txt), asc = tm.actualBoundingBoxAscent || size * .7, dsc = tm.actualBoundingBoxDescent || 0;
-  var l = a.x < b.x ? a : b, r = a.x < b.x ? b : a;
-  if((r.x - r.R) - (l.x + l.R) < tm.width + 12){
-    if(n === 3){
-      var sm = a.R <= b.R ? a : b, big = sm === a ? b : a, dir = sm.x >= big.x ? 1 : -1;
-      x = sm.x + dir * (sm.R + 12 + tm.width / 2);
-      if(W) x = Math.max(tm.width / 2 + 8, Math.min(W - tm.width / 2 - 8, x));
-      cy = sm.y;
-    } else cy = Math.max(a.y + a.R, b.y + b.R) + size * .55;
-  }
   var y = cy + (asc - dsc) / 2;
   cx.lineJoin = 'round';
   if(!sum){
@@ -357,7 +359,7 @@ function cjDiceHC(box){
   }
   var TL = typeof window.cjTableRun === 'function' ? window.cjTableRun() : null, T = TL && TL.three;
   var layer = document.createElement('div'), eng = null, made = null, dead = false, back = null, front = null, cur = null, raf = 0;
-  /* ConJure's readout is put away: the result is drawn between the dice */
+  /* ConJure's readout is put away: the result is drawn at the middle of the box */
   layer.className = 'cj-dice-layer cj-dice-hc';
   box.appendChild(layer);
   /* clear, over a box that paints its canvases (testdeck.css .td-dice-box canvas) */
@@ -400,7 +402,7 @@ function cjDiceHC(box){
     cjHcSmoke(B.x, b, k, t);
     cjHcLabel(F.x, a, TD_HC.pos, cur.pos, k);
     cjHcLabel(F.x, b, TD_HC.neg, cur.neg, k);
-    if(ph === 'hold') cjHcTotal(F.x, a, b, cur.sum, Math.min(1, (now - cur.restAt) / 500), t, F.w);
+    if(ph === 'hold') cjHcTotal(F.x, cur.sum, Math.min(1, (now - cur.restAt) / 500), t, F.w, F.h);
   }
   return {
     roll: function(pos, neg, opts){
