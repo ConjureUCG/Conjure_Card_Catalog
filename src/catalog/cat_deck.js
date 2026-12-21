@@ -311,7 +311,11 @@ function _dtaInput(){
 }
 /* The Character's four numbers are part of the deck, so they save to the hash as the lists do: an empty Level is an empty Essence area. */
 var TD_STAT_INPUT_IDS = ['dta-lvl', 'dta-atk', 'dta-hp', 'dta-mp'];
-function _statInput(){ _hashSaveDeck(); }
+/* Rebirth's Level graph follows the Level as it is typed (cat_view.js dvLevelDraw). */
+function _statInput(ev){
+  _hashSaveDeck();
+  if(REBIRTH && ev && ev.target && ev.target.id === 'dta-lvl' && typeof dvLevelDraw === 'function' && _deckPaneShowing()) dvLevelDraw();
+}
 
 /* Row to list on blur only (rewriting a textarea moves its caret), list to row on input; neither loops, as setting .value fires no input event. */
 function deckStatsSyncToText(){

@@ -64,7 +64,7 @@ function t3dRbPileZone(kind){
 function t3dRbLaneZone(i){
   if(!t3dRb()) return null;
   if(i === 1 && t3dRbRole() === 'dm') return 'dmrow';
-  /* ConJure's third lane is the Armament (t3dRbGeom), but for the DM alone, who has none */
+  /* ConJure's third lane is the Passives (t3dRbGeom), but for the DM alone, who has none */
   return (i === 2 && t3dRbRole() !== 'dm') ? 'gear' : null;
 }
 /* The cards left in the deck the DM Tools are on (cat_rbdm.js tdDmCur, tdDmLeft), the top last. */
@@ -78,7 +78,7 @@ function t3dRbNames(lib){
   lib.pileNames.grave = t3dRbRole() === 'dm' ? 'DM Grave' : 'Grave';
   lib.pileNames.deck = t3dRbRole() === 'dm' ? 'DM Deck' : 'Deck';
   if(t3dRbRole() === 'dm') lib.laneLabels.lands = 'Drawn cards';
-  lib.laneLabels.perms = 'Armament';
+  lib.laneLabels.perms = 'Passives';
 }
 /* A seat as Rebirth has it (t3dSeat asks): the DM's piles and drawn row; at a table, your Field is the shared one, every
    player's cards on it (another's under their seat's name: t3dRbFieldLane). */
@@ -92,7 +92,7 @@ function t3dRbSeat(s, board, me){
     s.library = s.decks.wish;
   }
   if(t3dRbTable()) s.lanes.creatures = t3dRbFieldLane();
-  /* the Armament, its own section over the Essence (t3dRbGeom), in the board's order (tdGearOrder) */
+  /* the Passives, its own section beside the Essence (t3dRbGeom), in the board's order (tdGearOrder) */
   if(role !== 'dm') s.lanes.perms = t3dLane(L('gear'), 'perms', true);
   s.hand = L('hand').length;
   return s;
@@ -369,10 +369,11 @@ function t3dRbDrop(){
    screen's, cat_rbtable.js); over it, staying where they are as the map pans and zooms, one box in the shape of an L
    along the bottom left (the author: "put all of them in the same box ... move the left column to the bottom ... and
    connect it to the combined box so it creates an L shape"):
-   - the bottom of the L along the table's bottom edge, from the column's left: the Essence (a DM's drawn row the same),
-     the Armament at its right (cat_testdeck.js gear: Background, Ongoing, Armament, Consumable; its own section as on
-     the flat table, while it holds a card), then the Deck and the Grave (a DM's piles the same) at its foot, your Hand's
-     dropdown and its Shown / Hidden over them (t3dRbStripPlace), a thin line between each;
+   - the bottom of the L along the table's bottom edge, from the column's left: the Deck and the Grave (a DM's piles the
+     same) at its foot with your Hand's dropdown and its Shown / Hidden over them (t3dRbStripPlace), then the Essence (a
+     DM's drawn row the same), then the Passives at its right (cat_testdeck.js gear: Background, Ongoing, Armament,
+     Consumable; its own section as on the flat table, while it holds a card; the author named it, session 101), a thin
+     line between each;
    - your column standing on it at the left (cat_table3d.js t3dColPlace, colBottom) (the author, session 101: "move
      the left hand column stuff UP ... THEN move the "Hand" dropdown and the "Show" button to be ABOVE the "Deck" and
      "Grave" spots");
@@ -384,7 +385,8 @@ function t3dRbDrop(){
 var T3D_RB_PANEL_Z = .08;                                     /* the box's height over the map, in the seat's units */
 var T3D_RB_LIFT = .12;                                        /* the parts' on it: over the box, the map's cards under */
 var T3D_RB_BAR = .62;                                         /* the box's share of the room past the column; the rest the Hand's */
-var T3D_RB_GEAR_MAX = .4;                                     /* the Armament's share of the cards' room in it, at most */
+var T3D_RB_GEAR_MAX = .4;                                     /* the Passives' share of the cards' room in it, at most */
+var T3D_RB_GEAR_MORE = 1.15;                                  /* and that much more of it, taken from the Essence (the author) */
 function t3dRbGeom(d, ctx, cardH, colW){
   if(!t3dRb() || !ctx || !ctx.home || !d || !d.lanes || d.lanes.length < 3 || !d.piles) return null;
   var w = d.w, h = d.h, u = d.u, m = d.m, P = .12 * u, GAP = .2 * u, P2 = .3 * u, SEP = .3 * u;
@@ -408,27 +410,29 @@ function t3dRbGeom(d, ctx, cardH, colW){
   d.piles.forEach(function(p){ var a = t3dPileAt(p.kind); if(a[0] >= 0) cols = Math.max(cols, a[0] + 1); });
   var pilesW = 2 * P2 + cols * pw + (cols - 1) * pg;
   var gz = TD.board && TD.board.zones && TD.board.zones.gear, gearOn = t3dRbRole() !== 'dm' && !!(gz && gz.length);
-  /* the cards' room, the Essence's and the Armament's: the Armament as wide as its cards (at least one, at most its
-     share), the Essence the rest (each closes its cards up to fit: cat_table3d.js t3dSlotFit) */
+  /* the cards' room, the Essence's and the Passives': the Passives as wide as its cards (at least one, at most its
+     share), and 15% more (the author: "increase the amount of room the "Armament" section has by 15% by taking the
+     space away from the "Essence" section"), the Essence the rest (each closes its cards up to fit: cat_table3d.js
+     t3dSlotFit) */
   var room = want - 2 * P - pilesW - SEP - (gearOn ? SEP : 0);
-  var gw = gearOn ? Math.min(room * T3D_RB_GEAR_MAX, Math.max(1.15 * cw, gz.length * cw * 1.06)) : 0;
+  var gw = gearOn ? T3D_RB_GEAR_MORE * Math.min(room * T3D_RB_GEAR_MAX, Math.max(1.15 * cw, gz.length * cw * 1.06)) : 0;
   var ew = Math.max(1.2 * cw, room - gw);
-  var ess = Object.assign({}, C[1], { x0: bar.x0 + P, x1: bar.x0 + P + ew, y0: bar.y0 - P, y1: bar.y1 + P, cardH: ch, lift: T3D_RB_LIFT, fit: true });
-  var gear = gearOn ? Object.assign({}, C[2], { x0: ess.x1 + SEP, x1: ess.x1 + SEP + gw, y0: ess.y0, y1: ess.y1, cardH: ch, lift: T3D_RB_LIFT, fit: true })
-                    : Object.assign({}, C[2], { x0: 1e4, x1: 1e4 + .01, y0: -1e4, y1: -1e4 - .01 });
-  /* the piles down at the row's foot, their bottoms with the cards', and over them your Hand's dropdown and its Shown /
-     Hidden (the author: "move the deck and grave down and the Hand dropdown and Shown button take the space above
-     them": t3dRbStripPlace) */
-  var px0 = (gearOn ? gear.x1 : ess.x1) + SEP, py = bar.y1 + P + .2 * u + ph / 2;
+  /* the row from its left (the author: "move the "Hand" dropdown, "Shown", and Deck and Grave to the left side of the
+     row"): the Deck and the Grave down at the row's foot, their bottoms with the cards', and over them your Hand's
+     dropdown and its Shown / Hidden (t3dRbStripPlace), all under your column; then the Essence; then the Passives */
+  var px0 = bar.x0, py = bar.y1 + P + .2 * u + ph / 2;
   var piles = d.piles.map(function(p){
     var x = px0 + P2 + pw / 2 + Math.max(0, t3dPileAt(p.kind)[0]) * (pw + pg);
     return Object.assign({}, p, { x: x, y: py, yUp: py + .12 * u, z: T3D_RB_LIFT });
   });
-  bar.x1 = px0 + pilesW + P;
   var strip = { x0: px0 + P2, x1: px0 + pilesW - P2, y0: bar.y0 - P, y1: py + ph / 2 + .25 * u };
+  var ess = Object.assign({}, C[1], { x0: px0 + pilesW + SEP, x1: px0 + pilesW + SEP + ew, y0: bar.y0 - P, y1: bar.y1 + P, cardH: ch, lift: T3D_RB_LIFT, fit: true });
+  var gear = gearOn ? Object.assign({}, C[2], { x0: ess.x1 + SEP, x1: ess.x1 + SEP + gw, y0: ess.y0, y1: ess.y1, cardH: ch, lift: T3D_RB_LIFT, fit: true })
+                    : Object.assign({}, C[2], { x0: 1e4, x1: 1e4 + .01, y0: -1e4, y1: -1e4 - .01 });
+  bar.x1 = (gearOn ? gear.x1 : ess.x1) + P;
   /* the thin lines between the parts */
-  var seps = [ess.x1 + SEP / 2];
-  if(gearOn) seps.push(gear.x1 + SEP / 2);
+  var seps = [px0 + pilesW + SEP / 2];
+  if(gearOn) seps.push(ess.x1 + SEP / 2);
   return Object.assign({}, d, {
     lanes: [map, ess, gear], piles: piles, pw: pw, ph: ph, pg: pg, flip: false, fanX0: cx0 + colW - .3 * u,
     colX0: cx0, colX1: cx0 + colW, colY0: top, colY1: bar.y0, colBottom: true, colZ: T3D_RB_PANEL_Z + .001,

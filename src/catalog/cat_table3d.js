@@ -1676,10 +1676,43 @@ function t3dGemSig(t){
   }
   return t.kind + '|' + (t.kind === 'color' ? t.name : t.kind === 'emblem' ? '' : tdNum(t.value));
 }
-/* a die's width on the table, a Copy counter's short side; a Keyword counter's height, its pill's laid there */
+/* a die's width on the table, a Copy counter's short side; a Keyword counter's height, its pill's laid there: on
+   Rebirth's map its pill's on the map's page, through the map's zoom, as the map's cards are (the author: "the keyword
+   counters seem to only not scale correctly") */
 function t3dGemW(g){
-  if(g.kw) return T3D_TOK_OF_CARD * (T3D.gh || 3.5) * (g.el.offsetHeight || T3D_TOK_H) / T3D_TOK_H;
-  return T3D_GEM_OF_CARD * t3dCardHOf(g.seat) * (g.gem.aspect > 1 ? T3D_GEM_COPY.k : 1);
+  if(g.kw){
+    var mz = g.onMap ? t3dGemMapScale() : 0;
+    if(mz) return (g.el.offsetHeight || T3D_TOK_H) * mz;
+    return T3D_TOK_OF_CARD * (T3D.gh || 3.5) * (g.el.offsetHeight || T3D_TOK_H) / T3D_TOK_H;
+  }
+  /* on the map, its cards' height at the zoom it is at now, not as last laid out */
+  var h = t3dCardHOf(g.seat), L = g.onMap && T3D.scene ? T3D.scene.seatLayout(g.seat) : null, f = L && L.lanes && L.lanes[0];
+  if(f && f.cardH0 > 0) h = f.cardH0 * (typeof t3dRbZoom === 'function' ? t3dRbZoom() : 1);
+  return T3D_GEM_OF_CARD * h * (g.gem.aspect > 1 ? T3D_GEM_COPY.k : 1);
+}
+/* The table's units to a pixel of Rebirth's map, through its zoom (a pixel of its pan, as laid out), or 0. */
+function t3dGemMapScale(){
+  var r = typeof t3dRbMapRect === 'function' ? t3dRbMapRect() : null, view = typeof t3dRbView === 'function' ? t3dRbView() : null;
+  var pan = view ? view.querySelector(':scope > .td-gpan') : null, W = pan ? pan.offsetWidth : 0;
+  if(!r || !W || r.x1 === r.x0) return 0;
+  return Math.abs(r.x1 - r.x0) / W * (typeof t3dRbZoom === 'function' ? t3dRbZoom() : 1);
+}
+/* Where a counter on Rebirth's map lies (the seat's own units), worked out as a map card's place is (cat_table3d_rb.js
+   t3dRbSlot): its page piece's middle, laid out in the map's pan (its own left and top, unturned), then through the
+   map's zoom and pan and onto the map's place on the table. From the same numbers as the cards', in the same frame,
+   so it does not trail them as the map zooms or pans (the author: "move glitching ... whenever you zoom in and out").
+   Null where it is not on the map's pan; out where the map's view does not reach it. */
+function t3dGemMapAt(el){
+  var view = typeof t3dRbView === 'function' ? t3dRbView() : null, r = view && typeof t3dRbMapRect === 'function' ? t3dRbMapRect() : null;
+  var pan = view ? view.querySelector(':scope > .td-gpan') : null;
+  if(!r || !pan || !pan.contains(el)) return null;
+  var W = pan.offsetWidth, H = pan.offsetHeight;
+  if(!W || !H) return null;
+  var f = typeof tdGfXf === 'function' ? tdGfXf(W, H) : { z: 1, tx: 0, ty: 0 }, ox = 0, oy = 0, n = el;
+  while(n && n !== pan){ ox += n.offsetLeft; oy += n.offsetTop; n = n.offsetParent; }
+  if(n !== pan) return null;
+  var vx = f.tx + f.z * (ox + el.offsetWidth / 2), vy = f.ty + f.z * (oy + el.offsetHeight / 2);
+  return { x: r.x0 + vx / W * (r.x1 - r.x0), y: r.y0 - vy / H * (r.y0 - r.y1), out: vx < 0 || vy < 0 || vx > W || vy > H };
 }
 function t3dGems(board){
   var lib = T3D.lib, S = T3D.scene;
@@ -1737,11 +1770,17 @@ function t3dGemPlace(g){
   var S = T3D.scene, gh = T3D.gh || 3.5;
   if(!g.el.isConnected) return null;
   if(g.onMap) t3dGemMapHit(g);
-  /* on Rebirth's map: where its page piece is on the screen, back onto the table */
+  /* on Rebirth's map: where its page piece is laid on the map (t3dGemMapAt), else where it is on the screen, back onto
+     the table; not drawn where the map's view does not reach it, as a map card is not */
   if(g.onMap){
-    var br = g.el.getBoundingClientRect(), mw = S.seatWorld(g.seat), sp = br.width ? t3dSeatXY(g.seat, br.left + br.width / 2, br.top + br.height / 2) : null;
-    if(!sp || !mw) return null;
-    return { x: mw.x + sp.X, y: mw.y + sp.Y, z: (mw.z || 0) + .006, s: t3dGemW(g), rz: 0,
+    var mw = S.seatWorld(g.seat), at = t3dGemMapAt(g.el);
+    if(at && at.out) return null;
+    if(!at){
+      var br = g.el.getBoundingClientRect(), sp = br.width ? t3dSeatXY(g.seat, br.left + br.width / 2, br.top + br.height / 2) : null;
+      at = sp ? { x: sp.X, y: sp.Y } : null;
+    }
+    if(!at || !mw) return null;
+    return { x: mw.x + at.x, y: mw.y + at.y, z: (mw.z || 0) + .006, s: t3dGemW(g), rz: 0,
              lift: g.el.classList.contains('td-tok-drag') };
   }
   var t = t3dTokOf({ board: g.board, uid: g.uid }), w = S.seatWorld(g.seat);
@@ -1764,12 +1803,12 @@ function t3dGemHit(seat, uid){
   return q[0] && q[1] && q[2] && q[3] ? q : null;
 }
 /* A counter on Rebirth's map, sized on its page to its die's width (a little wider) so a press anywhere on the die takes
-   it; scaled about its middle, which is where its die lies. */
+   it; scaled about its middle, which is where its die lies. In the map's pan, which the map's zoom scales already: its
+   die's width in the pan's own pixels. */
 function t3dGemMapHit(g){
-  var r = typeof t3dRbMapRect === 'function' ? t3dRbMapRect() : null, view = T3D.mapWH;
-  var bw = g.el.offsetWidth, bh = g.el.offsetHeight, sc = '';
-  if(r && view && bw && bh && r.x1 !== r.x0){
-    var px = t3dGemW(g) * T3D_GEM_HIT * view.w / Math.abs(r.x1 - r.x0);
+  var k = t3dGemMapScale(), bw = g.el.offsetWidth, bh = g.el.offsetHeight, sc = '';
+  if(k && bw && bh){
+    var px = t3dGemW(g) * T3D_GEM_HIT / k;
     sc = (g.gem.aspect > 1 ? Math.min(px * g.gem.aspect / bw, px / bh) : px / Math.max(bw, bh)).toFixed(3);
   }
   if(g.el.style.scale !== sc) g.el.style.scale = sc;

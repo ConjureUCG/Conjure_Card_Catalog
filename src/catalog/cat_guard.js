@@ -163,7 +163,7 @@ function tgPic(p){
 function tgGrid(g){
   if(!tgObj(g)) return null;
   var o = {sh:(g.sh === 'hex' ? 'hex' : 'sq'),
-           c:tgIntOr(g.c, 1, TG_GRID_MOST, 24), r:tgIntOr(g.r, 1, TG_GRID_MOST, 16)};
+           c:tgIntOr(g.c, 1, TG_GRID_MOST, 50), r:tgIntOr(g.r, 1, TG_GRID_MOST, 50)};
   if(g.ln === false) o.ln = false;
   var p = tgPic(g.pic);
   if(p) o.pic = p;

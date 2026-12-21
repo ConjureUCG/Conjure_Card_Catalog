@@ -182,7 +182,7 @@ body.light{--spect:#7a3fc0;--spect-ink:#6a2fb0;--spect-fill:rgba(122,63,192,.10)
 /* a sleeve dice look's Gradient list, under the chips (tppDiceGradHTML), as the sleeve's on the Card Back */
 .tpp-dgradrow:empty{display:none}
 .tpp-dgradl{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--tx)}
-.tpp-dgrad{min-width:160px;padding:3px 6px;font:inherit;font-size:12px;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
+.tpp-dgrad,.tpp-dcolor{min-width:160px;padding:3px 6px;font:inherit;font-size:12px;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
 .tpp-sgrad{display:block;width:100%;max-width:160px;margin:2px auto 0;padding:3px 6px;font:inherit;font-size:12px;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
 .ed2-btn.spect{color:var(--spect-ink);border-color:var(--spect)}
 .ed2-btn.spect:hover{background:var(--spect-fill);color:var(--spect-ink);

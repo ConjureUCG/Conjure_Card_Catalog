@@ -16,7 +16,8 @@ var TD_ZONES_MAIN = [
   {id:'essarea', label:'Essence',       kind:'free'},
   {id:'hand',    label:'Hand',          kind:'fan'}
 ];
-/* Rebirth's own board. gear is the Armament at the hand area's right end: its own zone, drawn inside the hand's area
+/* Rebirth's own board. gear is the Passives (the author renamed it from Armament, session 101: it holds Background,
+   Ongoing, Armament and Consumable cards) at the hand area's right end: its own zone, drawn inside the hand's area
    (inHand). The three DM zones are on every Rebirth board, drawn only on the DM's screen (tblHiddenZone). */
 var TD_ZONES_REBIRTH = [
   {id:'deck',    label:'Main Deck',     short:'Deck',     kind:'pile',  from:'main'},
@@ -24,7 +25,7 @@ var TD_ZONES_REBIRTH = [
   {id:'field',   label:'Field',         kind:'free'},
   {id:'essarea', label:'Essence',       kind:'free'},
   {id:'hand',    label:'Hand',          kind:'fan'},
-  {id:'gear',    label:'Armament',      kind:'fan',   from:'armament', inHand:true},
+  {id:'gear',    label:'Passives',      kind:'fan',   from:'armament', inHand:true},
   {id:'dmdeck',  label:'DM Deck',       short:'DM Deck',  kind:'pile',  dm:true},
   {id:'dmrow',   label:'Drawn cards',   short:'Drawn',    kind:'fan',   dm:true},
   {id:'dmgrave', label:'DM Grave',      short:'DM Grave', kind:'stack', dm:true}
@@ -3074,6 +3075,10 @@ function tdDiceThrow(parsed, pick, opts){
    where there is no WebGL, and the flat dice are thrown. _tdDice.dice keeps a body for each die thrown, at rest once
    they land. */
 var TD_DICE3_MAX = 12;
+/* The tray's camera (cat_dice3d.js, the glue's zoom): a throw's dice a quarter smaller than ConJure draws them, with
+   more room to tumble (the author, session 101); the Handling Check's a quarter larger (cat_dice3d.js CJ_HC_ZOOM).
+   The camera moves, not the dice: their shapes and how they fall are ConJure's, and the walls follow the view. */
+var TD_DICE3_ZOOM = .75;
 function tdDice3Throw(parsed, rolled, sum){
   var box = document.querySelector('#tdDiceTray .td-dice-box');
   if(!box || typeof cjDiceIn !== 'function') return false;
@@ -3090,8 +3095,9 @@ function tdDice3Throw(parsed, rolled, sum){
   _tdDice.dice = _tdDice.dice.slice(0, n);
   _tdDice.dice.forEach(function(d){ d.rest = false; });
   var landed = function(){ if(gen === _tdDice.gen) _tdDice.dice.forEach(function(d){ d.rest = true; }); };
-  /* under "Default", each kind in its own colour, its button's (cat_dice3d.js cjDiceLooksFor) */
-  var opts = {result:sum, plain:true}, looks = typeof cjDiceLooksFor === 'function' ? cjDiceLooksFor(kinds, cjDiceKey()) : null;
+  /* under "Default", each kind in its own colour, its button's (cat_dice3d.js cjDiceLooksFor); the camera a quarter
+     further off (TD_DICE3_ZOOM) */
+  var opts = {result:sum, plain:true, zoom:TD_DICE3_ZOOM}, looks = typeof cjDiceLooksFor === 'function' ? cjDiceLooksFor(kinds, cjDiceKey()) : null;
   if(looks) opts.looks = looks;
   _tdDice.d3.roll(kinds, rolled.slice(0, n), opts).then(landed, landed);
   tdDiceDraw();
@@ -3597,6 +3603,13 @@ function tdAddToken(kind, name){
 function tdNewTokenSpot(){
   var n = (TD.board && TD.board.tokens && TD.board.tokens.length) || 0;
   var dx = ((n % 5) - 2) * 3.4, dy = ((Math.floor(n / 5) % 5) - 2) * 4.2;
+  /* On a map (Rebirth's, its counters on it: tdTokensOnMap), the middle of what is in view, flat or on the 3D table */
+  var mapLay = document.getElementById('tdTokens');
+  if(mapLay && mapLay.closest('.td-gview') && typeof GF !== 'undefined' && GF.view){
+    var z = GF.view.z > 1 ? GF.view.z : 1;
+    return {x:Math.max(0, Math.min(96, GF.view.cx * 100 + (dx - 2) / z)),
+            y:Math.max(0, Math.min(94, GF.view.cy * 100 + (dy - 2) / z))};
+  }
   /* On ConJure's 3D table, the middle of your Field lane there (cat_table3d.js): its place is a place on your mat. */
   var s3 = (typeof t3dTokenSpot === 'function') ? t3dTokenSpot(dx, dy) : null;
   if(s3) return s3;
@@ -3614,6 +3627,25 @@ function tdNewTokenSpot(){
     }
   }
   return {x:4 + (n % 9) * 3.2, y:3 + (n % 5) * 4.5};
+}
+/* The loose counters' layer: in percent of it, each where it was put. */
+function tdTokensLayerHTML(board, mine){
+  return "<div class='td-tokens'" + (mine ? " id='tdTokens'" : '') + ">"
+    + ((board.tokens || []).filter(function(t){ return !t.on; }).map(tdTokenHTML).join(''))
+    + "</div>";
+}
+/* Rebirth's loose counters lie on the Field's map, in its pan, as they do at a table (cat_rbtable.js .rb-flayer), so
+   they move and zoom with it as its cards do (the author, session 101: "Cards on the table scale correctly, just make
+   the counters scale with the cards like they should"); in percent of the map. Ones saved before are read so. */
+function tdTokensOnMap(){
+  return !!REBIRTH && typeof tdGfOn === 'function' && tdGfOn() && !(typeof tdRbOn === 'function' && tdRbOn());
+}
+/* A point of the screen on the map the counters lie on (the layer's pan, through its zoom, and on the 3D table through
+   the table's perspective: cat_rbgrid.js tdGfPanPt), or null off it or on the flat table, where the layer's own box is
+   exact. */
+function tdTokensPanPt(lay, x, y){
+  var view = (lay && lay.closest) ? lay.closest('.td-gview') : null;
+  return (view && typeof tdGfPanPt === 'function') ? tdGfPanPt(view, x, y) : null;
 }
 function tdTokenFind(uid){
   var list = (TD.board && TD.board.tokens) || [];
@@ -4218,7 +4250,7 @@ function tdZoneSectionHTML(z, board){
     + (z.id === 'essarea' ? tdEssenceTallyHTML(b) : '')
     + acts
     + "<div class='td-zbody" + (gf ? ' td-gview' : '') + "'>"
-    + (gf ? tdGfViewHTML(items.length ? body : '') : body) + "</div>"
+    + (gf ? tdGfViewHTML((items.length ? body : '') + (tdTokensOnMap() ? tdTokensLayerHTML(b, true) : '')) : body) + "</div>"
     + "</section>";
 }
 
@@ -5090,11 +5122,10 @@ function tdRender(){
       + tdZones().filter(tdZoneInHalf).map(function(z){ return tdZoneHTML(z, board); }).join('')
       /* Your half only, and not on a pool page: these controls act on your board, and Encounter's grid has no play area. */
       + ((!isFoe && !tdIsPool()) ? tdPanelsHTML() : '')
-      /* Only the free counters go on this layer: tdCardHTML draws the attached ones inside their card. */
-      + "<div class='td-tokens'" + (isFoe ? '' : " id='tdTokens'") + ">"
-      + ((board.tokens || []).filter(function(t){ return !t.on; })
-          .map(tdTokenHTML).join(''))
-      + "</div></div>";
+      /* Only the free counters go on this layer: tdCardHTML draws the attached ones inside their card. Rebirth's lie
+         on the Field's map instead (tdTokensOnMap), drawn with it (tdZoneHTML). */
+      + ((!isFoe && tdTokensOnMap()) ? '' : tdTokensLayerHTML(board, !isFoe))
+      + "</div>";
   }
   /* Emitted empty: tdRenderCounters fills #tdPlayCtrs (and tdRenderBar #tdPlayBar) just after, and rebuilds them on
      their own. */
@@ -6225,7 +6256,9 @@ function tdBindDrag(){
                  dx:ev.clientX - tr.left, dy:ev.clientY - tr.top,
                  w:tr.width, h:tr.height, moved:false,
                  /* Where it was picked up, restored before endDrag does the drop as an action. */
-                 sx:tat.token.x, sy:tat.token.y};
+                 sx:tat.token.x, sy:tat.token.y,
+                 /* on the 3D table's map, where the press is on the map itself (its moves measured from there) */
+                 pp0:tdTokensPanPt(tok.closest('.td-tokens'), ev.clientX, ev.clientY)};
       tok.classList.add('td-tok-drag');
       try{ tok.setPointerCapture(ev.pointerId); }catch(_){}
       return;
@@ -6276,6 +6309,12 @@ function tdBindDrag(){
       var br = lay.getBoundingClientRect();
       var px = ((ev.clientX - _tdDrag.dx - br.left) / br.width) * 100;
       var py = ((ev.clientY - _tdDrag.dy - br.top) / br.height) * 100;
+      /* through the 3D table's perspective, how far it went on the map itself */
+      var pp = _tdDrag.pp0 ? tdTokensPanPt(lay, ev.clientX, ev.clientY) : null;
+      if(pp){
+        px = tdNum(_tdDrag.sx) + (pp.x - _tdDrag.pp0.x) / pp.W * 100;
+        py = tdNum(_tdDrag.sy) + (pp.y - _tdDrag.pp0.y) / pp.H * 100;
+      }
       _tdDrag.token.x = Math.max(0, Math.min(97, px));
       _tdDrag.token.y = Math.max(0, Math.min(96, py));
       _tdDrag.el.style.left = _tdDrag.token.x + '%';
@@ -7110,8 +7149,12 @@ function tdTokenOff(uid){
   var mineHalf = el && el.closest ? el.closest('.td-half-mine') : null;
   var board = (mineHalf && mineHalf.querySelector(':scope > .td-tokens'))
            || document.getElementById('tdTokens') || document.getElementById('tdBoard');
-  /* On ConJure's 3D table, where it is drawn on the card, as a place on your mat (cat_table3d.js). */
-  var p = (el && typeof t3dTokenSpotOf === 'function') ? t3dTokenSpotOf(el) : null;
+  /* On a map, where it is drawn on the card, as a place on the map (tdTokensPanPt); on ConJure's 3D table, as a place
+     on your mat (cat_table3d.js). */
+  var p = null, er = el ? el.getBoundingClientRect() : null, mp = er ? tdTokensPanPt(board, er.left + er.width / 2, er.top + er.height / 2) : null;
+  if(mp) p = {x:mp.x / mp.W * 100 - 1, y:mp.y / mp.H * 100 - 1.5};
+  else if(!(board && board.closest && board.closest('.td-gview')))
+    p = (el && typeof t3dTokenSpotOf === 'function') ? t3dTokenSpotOf(el) : null;
   if(!p && el && board){
     var r = el.getBoundingClientRect(), br = board.getBoundingClientRect();
     if(br.width && br.height)

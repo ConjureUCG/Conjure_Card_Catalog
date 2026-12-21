@@ -138,8 +138,7 @@ body:not(.rebirth) .rb-only{display:none!important}
 body.rebirth #dpsec-essence,body.rebirth #dta-essence,
 body.rebirth #dpsec-wish,body.rebirth #dta-wish,
 body.rebirth #dv-ess-hdr,body.rebirth #dv-ess-cg,body.rebirth #dv-ess-ct,
-body.rebirth #dv-wish-hdr,body.rebirth #dv-wish-cg,body.rebirth #dv-wish-ct,
-body.rebirth #dv-ess-stats{display:none!important}
+body.rebirth #dv-wish-hdr,body.rebirth #dv-wish-cg,body.rebirth #dv-wish-ct{display:none!important}
 body.rebirth #popEssBtn{display:none!important}
 
 /* The inks are per theme, the metal is not: the metal carries its own dark stops, the text colours do not. */
@@ -918,7 +917,8 @@ body.light tr.hl-match{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--black)
   .chart-box.dv-curve{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
   .chart-box.dv-curve>h4{grid-column:1;grid-row:1;margin:0 0 6px;font-size:1.125rem}
   .dv-curve-row{display:contents}
-  .dv-curve-chart{grid-column:2;grid-row:1 / span 2;min-width:0}
+  /* at the foot of its box, the numbers beside it taller or not (the author, session 101: "bottom align the graph") */
+  .dv-curve-chart{grid-column:2;grid-row:1 / span 2;min-width:0;align-self:end}
   #statCmcBox{grid-column:1;grid-row:2}
   .chart-box.dv-curve>#dvCmcCards{grid-column:1 / -1}
   #statCmcBox{flex:0 0 auto;flex-direction:column;flex-wrap:nowrap;gap:6px;margin:0}

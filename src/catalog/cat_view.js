@@ -339,7 +339,34 @@ function drawStats(mainCards, essDeck){
       drawPipBar('chart-essbar',eL,eV);
     }
   }
+  if(REBIRTH) dvLevelDraw(textClr);
 }
+/* Rebirth's Level in the Essence chart's place (the author, session 101: "change it to show the ratio of color's in the
+   deck's level choices" and "rename the label to "Level""): the colours of the deck's Level, each letter one choice
+   (RRRGG: three Red, two Green, cat_testdeck.js tdLevelLetters), the same pie and bar; hidden while the Level is
+   empty. Drawn again as the Level is typed (cat_deck.js _statInput). */
+function dvLevelDraw(textClr){
+  var sec=document.getElementById('dv-ess-stats');
+  if(!sec || !REBIRTH) return;
+  var row=(typeof tdReadStatRow==='function') ? tdReadStatRow() : null;
+  var letters=(typeof tdLevelLetters==='function') ? tdLevelLetters(row && row.lvl) : [];
+  var cnt={};
+  letters.forEach(function(L){
+    var k=(typeof TD_LVL_COLOR!=='undefined' && TD_LVL_COLOR[L]) || '';
+    var c=k ? k.charAt(0).toUpperCase()+k.slice(1) : '';
+    if(c) cnt[c]=(cnt[c]||0)+1;
+  });
+  var lL=COLORS.filter(function(c){ return cnt[c]>0; });
+  var h=sec.querySelector('h4'); if(h && h.textContent!=='Level') h.textContent='Level';
+  sec.style.display=lL.length ? '' : 'none';
+  if(!lL.length) return;
+  if(textClr==null) textClr=document.body.classList.contains('light') ? '#2c2818' : '#d4ccbb';
+  var lV=lL.map(function(c){ return cnt[c]; });
+  var lHex=lL.map(function(c){ return [CHEX[c]||'#888']; });
+  drawPieMulti('chart-esspie',lL,lV,lHex,textClr,null,'mini');
+  drawPipBar('chart-essbar',lL,lV);
+}
+window.dvLevelDraw = dvLevelDraw;
 
 
 // PIP_FILL/PIP_OUTLINE repeat COLOR_FILL_HEX/COLOR_OUTLINE_HEX (cat_core.js) value for value.
@@ -349,7 +376,8 @@ var PIP_OUTLINE = {Red:'#200000',Orange:'#2b1b07',Yellow:'#322d00',Green:'#00160
 function drawPipBar(id, labels, values){
   var canvas = document.getElementById(id); if(!canvas) return;
   var dpr = window.devicePixelRatio||1;
-  var BAR_H = 52, ICON_R = 16, PAD_TOP = 4, PAD_BOT = 4;
+  /* room round the bar for its crystals' glow (pipCrystalBar) */
+  var BAR_H = 52, ICON_R = 15, PAD_TOP = 8, PAD_BOT = 8, OX = 6;
   var H = BAR_H + PAD_TOP + PAD_BOT;
 
   var SLANT_DEG = 66;
@@ -370,11 +398,11 @@ function drawPipBar(id, labels, values){
     ctx.font='12px sans-serif'; ctx.fillText('No data', W_CANVAS/2, H/2+4); return;
   }
 
-  // Expand canvas so the right-side slant doesn't clip
-  var W_CANVAS = W + Math.ceil(dx);
+  // Expand canvas so the right-side slant (and the glow either side) doesn't clip
+  var W_CANVAS = W + Math.ceil(dx) + 2 * OX;
   canvas.width = W_CANVAS*dpr; canvas.height = H*dpr;
   canvas.style.width = W_CANVAS+'px'; canvas.style.height = H+'px';
-  var ctx = canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  var ctx = canvas.getContext('2d'); ctx.scale(dpr,dpr); ctx.translate(OX, 0);
 
   var fracs = values.map(function(v){ return v/total; });
   var cumW = [0];
@@ -383,80 +411,132 @@ function drawPipBar(id, labels, values){
   var BY = PAD_TOP;
   var BH = BAR_H;
 
-  labels.forEach(function(color, i){
-    var x0 = cumW[i], x1 = cumW[i+1];
-    var fill = PIP_FILL[color]  || '#888';
-    var outline = PIP_OUTLINE[color] || '#000';
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x0 + dx, BY);
-    ctx.lineTo(x1 + dx, BY);
-    ctx.lineTo(x1,       BY + BH);
-    ctx.lineTo(x0,       BY + BH);
-    ctx.closePath();
-    ctx.clip();
-    ctx.fillStyle = fill;
-    ctx.fillRect(0, BY, W_CANVAS, BH);
-
-    var segCx = (x0 + x1)/2 + dx/2;
-    var segCy = BY + BH/2;
-    var iconUrl = CICO[color]||'';
-    if(iconUrl && ICON_IMGS[color] && ICON_IMGS[color].complete && ICON_IMGS[color].naturalWidth>0){
-      ctx.save();
-      ctx.beginPath(); ctx.arc(segCx, segCy, ICON_R, 0, Math.PI*2); ctx.clip();
-      ctx.drawImage(ICON_IMGS[color], segCx-ICON_R, segCy-ICON_R, ICON_R*2, ICON_R*2);
-      ctx.restore();
-    }
-
-    ctx.restore();
-
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x0+dx, BY);
-    ctx.lineTo(x0, BY+BH);
-    ctx.stroke();
+  /* each part's share beside its icon where it fits: measured against the slant at the text's foot, where the part is
+     narrowest (a guess or the top corner let labels run past it) */
+  ctx.font = '700 19px Cinzel, serif';
+  var segs = labels.map(function(color, i){
+    var s = {name:color, a:cumW[i], b:cumW[i+1], pct:Math.round(values[i]/total*100)};
+    var tw = ctx.measureText(s.pct+'%').width, edge = s.b - 3 + dx * (1 - (BH/2 + 10) / BH);
+    s.fits = s.pct >= 7 && (s.a + s.b)/2 + dx/2 - 14 + ICON_R + 5 + tw <= edge - 2;
+    s.cx = (s.a + s.b)/2 + dx/2 - (s.fits ? 14 : 0);
+    return s;
   });
-  var lastOutline = PIP_OUTLINE[labels[labels.length-1]]||'#000';
-  ctx.strokeStyle = lastOutline; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cumW[labels.length]+dx, BY);
-  ctx.lineTo(cumW[labels.length], BY+BH);
-  ctx.stroke();
-
-
-  labels.forEach(function(color, i){
-    var pct = Math.round(values[i]/total*100);
-    if(pct < 7) return;
-    var x0 = cumW[i], x1 = cumW[i+1];
-    var segCx = (x0+x1)/2 + dx/2;
-    var segCy = BY + BH/2;
-    var segW = x1 - x0;
-    var outline = PIP_OUTLINE[color]||'#000';
-
-    var labelX = segCx + ICON_R + 5;
-    /* Measured, against the slant at the text's foot, where the segment is narrowest: a guess or the top corner let labels run past it. */
-    ctx.font = 'bold 20px sans-serif';
-    var tw = ctx.measureText(pct+'%').width;
-    var edge = x1 + dx * (1 - (BH/2 + 10) / BH);
-    if(labelX + tw > edge - 2) return;
-
+  var segCy = BY + BH/2;
+  /* each icon cut into its crystal, under the crystal's cut and glass (the author: "make the textures and shading, etc
+     applied ON TOP of the mana symbol") */
+  pipCrystalBar(ctx, segs, BY, BH, dx, {fill:function(c){ return PIP_FILL[c] || '#888'; }, under:function(s){
+    var img = ICON_IMGS[s.name];
+    if(!CICO[s.name] || !img || !img.complete || !(img.naturalWidth > 0)) return;
+    [[1, .35], [0, .9]].forEach(function(e){
+      ctx.save(); ctx.globalAlpha = e[1];
+      ctx.beginPath(); ctx.arc(s.cx + e[0], segCy + e[0], ICON_R, 0, Math.PI*2); ctx.clip();
+      ctx.drawImage(img, s.cx + e[0] - ICON_R, segCy + e[0] - ICON_R, ICON_R*2, ICON_R*2);
+      ctx.restore();
+    });
+  }});
+  /* the shares over it all, to be read */
+  segs.forEach(function(s){
+    if(!s.fits) return;
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x0+dx, BY); ctx.lineTo(x1+dx, BY);
-    ctx.lineTo(x1, BY+BH); ctx.lineTo(x0, BY+BH); ctx.closePath();
-    ctx.clip();
-
-    ctx.fillStyle = outline;
-    ctx.font = 'bold 20px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#000';
-    ctx.fillText(pct+'%', labelX, segCy);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(255,255,255,.75)'; ctx.shadowBlur = 6;
+    ctx.fillStyle = '#140d05';
+    ctx.fillText(s.pct+'%', s.cx + ICON_R + 5, segCy + 1);
     ctx.restore();
   });
 }
+
+/* ---- crystal bar: begin ---- (tools/graph_demo/make_graphdemo.py lifts it from here into the Graph Bars Demo)
+   The bars' look (the author, session 101: "use the "Crystal Shards" version BUT ADD the "Glass" shading AND "Gem"
+   texture on top of it"): each colour its own slanted crystal, a gap between each, bevelled and lit from the top left;
+   over it glass's shading (shadow at its top and foot, a long highlight along its top, a reflection near its foot, a
+   rim all round) and a gem's cut (a lighter crown, a darker pavilion, facet lines between). segs: [{name, a, b}] along
+   the bar's foot, in pixels; BY and BH its top and height; dx how far its top leans right. opt: fill (a name's colour),
+   under (draws what lies in a crystal under its cut and glass, its icon, given the part, clipped to the crystal),
+   t (seconds: a glint runs down each crystal in turn and its corners sparkle; not given, drawn still, as the site
+   draws it). */
+function pipCrystalBar(ctx, segs, BY, BH, dx, opt){
+  var gap = 6, t = opt.t;
+  function rgb(h){ h = String(h).replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function shade(h, k){ var c = rgb(h), to = k < 0 ? 0 : 255, m = Math.abs(k); return 'rgb(' + c.map(function(v){ return Math.round(v + (to - v) * m); }).join(',') + ')'; }
+  function rgba(h, a){ return 'rgba(' + rgb(h).join(',') + ',' + a + ')'; }
+  function round(x, y, w, h, r){
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  segs.forEach(function(s, i){
+    var a = s.a + (i ? gap / 2 : 0), b = s.b - (i < segs.length - 1 ? gap / 2 : 0), c = opt.fill(s.name);
+    if(b - a < 10){ a = s.a; b = s.b; }
+    var poly = function(o){
+      ctx.beginPath(); ctx.moveTo(a + dx + o, BY + o); ctx.lineTo(b + dx - o, BY + o); ctx.lineTo(b - o, BY + BH - o); ctx.lineTo(a + o, BY + BH - o); ctx.closePath();
+    };
+    /* the crystal's edge, glowing in its colour */
+    ctx.save(); ctx.shadowColor = rgba(c, .7); ctx.shadowBlur = 10; poly(0); ctx.fillStyle = shade(c, -.25); ctx.fill(); ctx.restore();
+    /* inside it, drawn upright and leaned with the bar: its body, what lies in it (opt.under, as the page lies), then its
+       cut and glass over both */
+    ctx.save(); poly(4); ctx.clip();
+    var lean = function(){ ctx.transform(1, 0, -dx / BH, 1, dx + BY * dx / BH, 0); };
+    var x0 = a + 4, x1 = b - 4, y0 = BY + 4, y1 = BY + BH - 4, w = Math.max(1, x1 - x0), h = y1 - y0;
+    ctx.save(); lean();
+    var g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, shade(c, .45)); g.addColorStop(.45, c); g.addColorStop(1, shade(c, -.1));
+    ctx.fillStyle = g; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+    ctx.restore();
+    if(opt.under){ ctx.save(); opt.under(s, i); ctx.restore(); }
+    lean();
+    /* the gem's cut: a lighter crown and a darker pavilion */
+    var yc = y0 + h * .3, yp = y0 + h * .72, n = Math.max(1, Math.round(w / 22)), k, xa, xm, xb;
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, yc - y0 + 2);
+    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(x0 - 2, yp, w + 4, y1 - yp + 2);
+    /* the glass: shadow at its top and foot, the long highlight along its top, a reflection near its foot */
+    var sh = ctx.createLinearGradient(0, y0, 0, y1);
+    sh.addColorStop(0, 'rgba(0,0,0,.22)'); sh.addColorStop(.22, 'rgba(0,0,0,0)'); sh.addColorStop(.74, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.3)');
+    ctx.fillStyle = sh; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+    if(w > 18){
+      var hh = h * .2, hl = ctx.createLinearGradient(0, y0 + 2, 0, y0 + 2 + hh);
+      hl.addColorStop(0, 'rgba(255,255,255,.7)'); hl.addColorStop(1, 'rgba(255,255,255,.04)');
+      round(x0 + 6, y0 + 2, w - 12, hh, hh / 2); ctx.fillStyle = hl; ctx.fill();
+      round(x0 + 8, y1 - 6, w - 16, 2.5, 1.25); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill();
+    }
+    /* the gem's facets over it all: the crown's, the pavilion's and the girdle between */
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for(k = 0; k < n; k++){ xa = x0 + w * k / n; xm = x0 + w * (k + .5) / n; xb = x0 + w * (k + 1) / n; ctx.moveTo(xa, yc); ctx.lineTo(xm, y0); ctx.lineTo(xb, yc); }
+    ctx.moveTo(x0, yc); ctx.lineTo(x1, yc);
+    ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.stroke();
+    ctx.beginPath();
+    for(k = 0; k < n; k++){ xa = x0 + w * k / n; xm = x0 + w * (k + .5) / n; xb = x0 + w * (k + 1) / n; ctx.moveTo(xa, yp); ctx.lineTo(xm, y1); ctx.lineTo(xb, yp); }
+    ctx.moveTo(x0, yp); ctx.lineTo(x1, yp);
+    ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.stroke();
+    /* a glint that runs down each crystal in turn */
+    if(t != null){
+      var ph = (t * .5 + i * .35) % 2.2;
+      if(ph < 1){
+        var gx = x0 - 30 + (w + 60) * ph, gl = ctx.createLinearGradient(gx - 30, y0, gx + 10, y1);
+        gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(.5, 'rgba(255,255,255,.5)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = gl; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+      }
+    }
+    ctx.restore();
+    /* the glass's rim all round, and the crystal's bevel bright along its top and left */
+    ctx.save(); poly(4); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a + 4, BY + BH - 4); ctx.lineTo(a + dx + 4, BY + 4); ctx.lineTo(b + dx - 4, BY + 4); ctx.stroke();
+    /* sparkles at its corners, each on its own beat */
+    if(t != null){
+      [[a + dx + 5, BY + 5], [b - 5, BY + BH - 5]].forEach(function(q, j){
+        var sk = Math.max(0, Math.sin(t * 1.7 + i * 2.1 + j * 2.6)), sz = 3 + 6 * sk * sk;
+        if(sk < .2) return;
+        ctx.save(); ctx.globalAlpha = sk; ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.moveTo(q[0], q[1] - sz); ctx.lineTo(q[0] + sz * .22, q[1]); ctx.lineTo(q[0], q[1] + sz); ctx.lineTo(q[0] - sz * .22, q[1]); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(q[0] - sz, q[1]); ctx.lineTo(q[0], q[1] + sz * .22); ctx.lineTo(q[0] + sz, q[1]); ctx.lineTo(q[0], q[1] - sz * .22); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+    }
+  });
+}
+/* ---- crystal bar: end ---- */
 
 var _chartResizeTimer = null;
 function getCanvasW(canvas){
@@ -564,7 +644,9 @@ function drawBarMulticolor(id,labels,values,barColors,textClr,gridClr,sel){
   canvas.width=W*dpr; canvas.height=H*dpr;
   canvas.style.width=W+'px'; canvas.style.height=H+'px';
   var ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
-  var pad={t:28,r:12,b:54,l:50};
+  /* the costs' names at its foot, no room left under them (the author, session 101: "bottom align the graph itself ...
+     doesn't have empty space below it") */
+  var pad={t:28,r:12,b:22,l:50};
   var cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
   var max=Math.max.apply(null,values)||1;
   var gap=cW/labels.length, bw=gap*0.65;

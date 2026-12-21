@@ -1,5 +1,6 @@
 /* Whatever turns a screen point into a spot on the Field, or back, measures the pan; sizes inside the Field are measured unzoomed (HANDOFF §85.5). */
-var TD_GF_NEW = {sh:'sq', c:24, r:16};
+/* A map not given a size: 50 squares by 50 (the author, session 101; it was 24 by 16). One given a size keeps it. */
+var TD_GF_NEW = {sh:'sq', c:50, r:50};
 var TD_GF_TOK_MOST = 10;
 var TD_GF_R3 = Math.sqrt(3);
 var TD_GF_FT = 5;

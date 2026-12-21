@@ -6,7 +6,7 @@
    author: the dice "DON'T need the crit or high roll effect"). The look is this browser's, one for each game, as the
    card back is. */
 var CJ_DICE = [
-  { key: 'default', name: 'Default' },
+  { key: 'default', name: 'Default', colors: 'game' },
   { key: 'glass', name: 'Glass' },
   { key: 'crystal', name: 'Crystal' },
   { key: 'gilded', name: 'Gilded' },
@@ -19,6 +19,26 @@ var CJ_DICE = [
   if(l && /^[a-z0-9-]+$/i.test(String(l.key || '')) && !CJ_DICE.some(function(d){ return d.key === l.key; }))
     CJ_DICE.push({ key: l.key, name: String(l.name || l.key), added: l });
 });
+/* and after them Card Tabletop's dice skins (the play-table prototype's, mockups/play_table_fx; in the bundle as
+   tools/cjdice/source/dice_skins.js), the author: "add those dice as types to the existing dice choices". The prototype's
+   six Crystal stones are one choice, Gemstone (ConJure's own Crystal is a choice already), its stone picked in its Color
+   list; Classic, Ghost and Gemstone take a colour (cjDiceColorChoices). */
+[
+  { key: 'skin-classic', name: 'Classic', skin: 'classic', colors: 'game' },
+  { key: 'skin-galaxy', name: 'Galaxy', skin: 'galaxy' },
+  { key: 'skin-gemstone', name: 'Gemstone', skin: 'crystal', colors: 'stones' },
+  { key: 'skin-lava', name: 'Lava', skin: 'lava' },
+  { key: 'skin-frost', name: 'Frost', skin: 'frost' },
+  { key: 'skin-opal', name: 'Opal', skin: 'opal' },
+  { key: 'skin-marble', name: 'Marble', skin: 'marble' },
+  { key: 'skin-neon', name: 'Neon', skin: 'neon' },
+  { key: 'skin-ghost', name: 'Ghost', skin: 'ghost', colors: 'game' },
+  { key: 'skin-molten', name: 'Molten', skin: 'molten' },
+  { key: 'skin-aurora', name: 'Aurora', skin: 'aurora' },
+  { key: 'skin-lair', name: 'Lair', skin: 'lair' }
+].forEach(function(d){ if(!CJ_DICE.some(function(x){ return x.key === d.key; })) CJ_DICE.push(d); });
+/* a skin's look: ConJure's Default under it, its inner glow, bloom and gold edge lines off (the skin is the whole die) */
+function cjDiceSkinBase(id){ return { cjSkin: id, mass: 'none', bloom: 0, edgeOpacity: 0, numeralGlow: 0 }; }
 var CJ_DICE_STORE = 'conjure_dice' + (window.REBIRTH ? '_rebirth' : '');
 var CJ_DICE_KINDS = [4, 6, 8, 10, 12, 20];
 
@@ -33,13 +53,19 @@ function cjDiceKey(){
 }
 /* "Default" (the author): each kind in its own colour, its Dice Tray button's (cat_testdeck.js TD_DIE_COLOR through the
    game's colours, tdColorFill: D4 Red, D6 Orange, D8 Yellow, D10 Green, D12 Blue, D20 Indigo), as the flat dice were;
-   ConJure's Default glass coloured, glowing, edged and ringed in it. A look of its own for each kind and colour, made
-   once; ConJure's Default where the colours are not to hand. Not a Handling Check's, whose dice keep their own. */
+   ConJure's Default glass coloured, glowing, edged and ringed in it; or every kind in the one colour picked in its Color
+   list (cjDiceColor). A look of its own for each kind and colour, made once; ConJure's Default where the colours are
+   not to hand. Not a Handling Check's, whose dice keep their own. */
 var _cjKindLooks = {};
-function cjDiceKindLook(n){
-  var L = cjDiceLib(), hex = null;
-  if(typeof tdColorFill === 'function' && typeof TD_DIE_COLOR !== 'undefined' && TD_DIE_COLOR[n]) hex = tdColorFill(TD_DIE_COLOR[n]);
-  if(!L || typeof L.addLook !== 'function' || !/^#[0-9a-f]{6}$/i.test(String(hex || ''))) return 'default';
+/* a kind's colour as a hex: the colour picked (one of the game's), else the kind's own; null where none is to hand */
+function cjDiceColorHex(n, pick){
+  var name = pick && pick !== 'default' ? pick : (typeof TD_DIE_COLOR !== 'undefined' ? TD_DIE_COLOR[n] : null);
+  var hex = name && typeof tdColorFill === 'function' ? tdColorFill(name) : null;
+  return /^#[0-9a-f]{6}$/i.test(String(hex || '')) ? hex : null;
+}
+function cjDiceKindLook(n, pick){
+  var L = cjDiceLib(), hex = cjDiceColorHex(n, pick);
+  if(!L || typeof L.addLook !== 'function' || !hex) return 'default';
   var key = 'cj-kind-' + n + '-' + hex.slice(1).toLowerCase();
   if(!_cjKindLooks[key]){
     /* the game's fills are pastels, which clear glass washes out: the glass in the colour made richer, deeper within */
@@ -63,9 +89,57 @@ function cjHexHsl(hex, sMin, l){
   var q = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
   return '#' + q.map(function(v){ return ('0' + Math.round((v + m) * 255).toString(16)).slice(-2); }).join('');
 }
-/* each die's look for a throw of these kinds in the look picked: the kinds' own under "Default", else none (the throw's) */
+/* each die's look for a throw of these kinds in the look picked: under a look that takes a colour, each kind in the colour
+   picked for it (its own under "Default"); else none (the throw's) */
 function cjDiceLooksFor(kinds, key){
-  return key === 'default' ? kinds.map(cjDiceKindLook) : null;
+  var d = cjDiceOf(key), pick = cjDiceColor(key);
+  if(key === 'default') return kinds.map(function(n){ return cjDiceKindLook(n, pick); });
+  if(d && d.skin && d.colors) return kinds.map(function(n){ return cjDiceSkinLook(d, n, pick); });
+  return null;
+}
+/* a skin's die of a kind in a colour: its stone (Gemstone's stones) or a colour, the kind's own under "Default" */
+function cjDiceSkinLook(d, n, pick){
+  var L = cjDiceLib(), v = null;
+  if(!L || typeof L.addLook !== 'function') return d.key;
+  if(d.colors === 'stones' && pick !== 'default') v = { cjGem: pick };
+  else { var hex = cjDiceColorHex(n, pick); if(!hex) return d.key; v = { cjColor: hex }; }
+  var key = d.key + '-' + n + '-' + (v.cjGem || v.cjColor.slice(1).toLowerCase());
+  if(!_cjKindLooks[key]){ L.addLook(key, d.key, v); _cjKindLooks[key] = 1; }
+  return key;
+}
+/* A look made to take a colour (the author: "you can do that for ANY dice type that allowed custom colors ... but don't
+   force colors on dice that aren't made for them"): ConJure's Default (its glass tinted), Classic (the prototype's dice
+   in a seat's colour) and Ghost (tinted by a sleeve there) in one of the game's colours, and Gemstone in one of its
+   stones; "Default" is each kind in its own colour (the author). The other looks keep their own colours. Kept in this
+   browser, one for each look, for each game, as a sleeve look's gradient is. */
+var CJ_DICE_COLOR_STORE = 'conjure_dice_colors' + (window.REBIRTH ? '_rebirth' : '');
+/* the bundle's stones (dice_skins.js STONES), named here so the list is drawn before the bundle runs */
+var CJ_DICE_STONES = [['amethyst', 'Amethyst'], ['sapphire', 'Sapphire'], ['emerald', 'Emerald'], ['ruby', 'Ruby'],
+  ['citrine', 'Citrine'], ['diamond', 'Diamond']];
+/* a look's Color list, [value, name] each, "Default" first; null for a look that keeps its own colours */
+function cjDiceColorChoices(k){
+  var d = cjDiceOf(k), kind = d && d.colors;
+  if(kind === 'stones') return [['default', 'Default']].concat(CJ_DICE_STONES);
+  if(kind !== 'game') return null;
+  var names = typeof COLORS !== 'undefined' && COLORS.length ? COLORS : ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Indigo', 'Violet'];
+  return [['default', 'Default']].concat(names.map(function(c){ return [c, c]; }));
+}
+function cjDiceColors(){
+  try{ var o = JSON.parse(localStorage.getItem(CJ_DICE_COLOR_STORE) || '{}'); return o && typeof o === 'object' ? o : {}; }catch(_){ return {}; }
+}
+/* the colour picked for a look: one of its list, else "default"; '' for a look without a list */
+function cjDiceColor(k){
+  var ch = cjDiceColorChoices(k), v = cjDiceColors()[k];
+  if(!ch) return '';
+  return ch.some(function(c){ return c[0] === v; }) ? v : 'default';
+}
+function cjDiceSetColor(k, v){
+  var ch = cjDiceColorChoices(k);
+  if(!ch || !ch.some(function(c){ return c[0] === v; })) return false;
+  var o = cjDiceColors();
+  o[k] = v;
+  try{ localStorage.setItem(CJ_DICE_COLOR_STORE, JSON.stringify(o)); }catch(_){}
+  return true;
 }
 function cjDiceSet(k){
   if(!cjDiceOf(k)) return false;
@@ -114,14 +188,17 @@ function cjDiceAddTo(L, d){
 }
 /* The library (src/conjure3d.html), or null where there is no WebGL. The Dice Workshop's looks are given to it once, in
    the gradients picked for them, with the site's gradients handed to the sleeves first (cat_sleeves.js cjSleevesLib),
-   so a die's sleeve is in the same colours as a card back's. */
+   so a die's sleeve is in the same colours as a card back's; and the skins' looks (cjDiceSkinBase). */
 var CJ_DICE_ADDED = false;
 function cjDiceLib(){
   var L = typeof window.cjDiceRun === 'function' ? window.cjDiceRun() : null;
   if(L && !CJ_DICE_ADDED && typeof L.addLook === 'function'){
     CJ_DICE_ADDED = true;
     try{ if(typeof window.cjSleevesLib === 'function') window.cjSleevesLib(); }catch(_){}
-    CJ_DICE.forEach(function(d){ if(d.added) cjDiceAddTo(L, d); });
+    CJ_DICE.forEach(function(d){
+      if(d.added) cjDiceAddTo(L, d);
+      else if(d.skin) L.addLook(d.key, 'default', cjDiceSkinBase(d.skin));
+    });
   }
   return L;
 }
@@ -157,6 +234,8 @@ function cjDiceIn(box){
         return L.flip(e, !!heads, Object.assign({}, opts, { rect: box.getBoundingClientRect(), reduced: !!opts.reduced, look: opts.look || cjDiceKey() }));
       });
     },
+    /* ConJure's engine, once it is made (the checks read its camera's zoom) */
+    engine: function(){ return eng; },
     stop: function(){
       dead = true;
       if(eng){ try{ eng.dispose(); }catch(_){} eng = null; }
@@ -203,6 +282,9 @@ var CJ_HC_LOOKS = {
 };
 /* LOW ROLL: the banner's words and colours, and the burst's colour and the light it is lifted toward (red, never the
    holy die's gold and white: the author) */
+/* the check's camera a quarter nearer, its dice a quarter larger (the author, session 101; the tray's other throws a
+   quarter smaller: cat_testdeck.js TD_DICE3_ZOOM) */
+var CJ_HC_ZOOM = 1.25;
 var CJ_HC_LOW = { title: 'LOW ROLL', ink: '#c4182c', emissive: '#4a0008', glow: 0xff3040, accent: '#d8101f', light: '#ff2a3a' };
 /* the numbers' outlines and glow, in a face's width */
 var CJ_HC_NUM = {
@@ -413,7 +495,7 @@ function cjDiceHC(box){
         cur = { pos: pos, neg: neg, sum: sum, restAt: 0, dec: !reduced };
         cjHcNumClear(e.dice[0]); cjHcNumClear(e.dice[1]);
         var o = { result: sum, rect: box.getBoundingClientRect(), reduced: reduced, looks: ['hc-holy', 'hc-demonic'],
-                  tiers: [sum === 3 ? 3 : 0, sum === -3 ? 3 : 0], numFront: true, holdMs: Infinity };
+                  tiers: [sum === 3 ? 3 : 0, sum === -3 ? 3 : 0], numFront: true, holdMs: Infinity, zoom: CJ_HC_ZOOM };
         if(sum === -3) o.crit = CJ_HC_LOW;
         var done = L.roll(e, [4, 4], [pos, neg], 'hc-holy', o);
         if(reduced) decals(e);

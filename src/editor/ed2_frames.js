@@ -1626,13 +1626,19 @@ function tppDiceHTML(){
       return "<button type='button' class='nb nb-s tpp-dchip"+(on?' on':'')+"' aria-pressed='"+(on?'true':'false')+"' data-tpp-dkind='"+n+"'>D"+n+"</button>"; }).join('')
     +"</div><button type='button' class='nb nb-gold nb-m tpp-droll' data-tpp-droll='1'>Roll</button></div></div>";
 }
-/* a look that wears a sleeve: its Gradient list, as a sleeve on the Card Back has (cat_dice3d.js cjDiceGrad, the author) */
+/* a look that wears a sleeve: its Gradient list, as a sleeve on the Card Back has (cat_dice3d.js cjDiceGrad, the author);
+   a look made to take a colour: its Color list, "Default" (each kind its own colour) and the game's colours, or
+   Gemstone's stones (cat_dice3d.js cjDiceColorChoices, the author, session 101) */
 function tppDiceGradHTML(k){
-  var g=typeof window.cjDiceGrad==='function'?window.cjDiceGrad(k):'';
-  if(!g) return '';
-  return "<label class='tpp-dgradl'><span>Gradient</span><select class='tpp-dgrad' data-tpp-dgrad='"+e(k)+"' aria-label='Gradient'>"
+  var g=typeof window.cjDiceGrad==='function'?window.cjDiceGrad(k):'', out='';
+  if(g) out+="<label class='tpp-dgradl'><span>Gradient</span><select class='tpp-dgrad' data-tpp-dgrad='"+e(k)+"' aria-label='Gradient'>"
     +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(x===g?' selected':'')+">"+e(window.cjGradName(x))+"</option>"; }).join('')
     +"</select></label>";
+  var ch=typeof window.cjDiceColorChoices==='function'?window.cjDiceColorChoices(k):null, c=ch?window.cjDiceColor(k):'';
+  if(ch) out+="<label class='tpp-dgradl'><span>Color</span><select class='tpp-dcolor' data-tpp-dcolor='"+e(k)+"' aria-label='Color'>"
+    +ch.map(function(x){ return "<option value='"+e(x[0])+"'"+(x[0]===c?' selected':'')+">"+e(x[1])+"</option>"; }).join('')
+    +"</select></label>";
+  return out;
 }
 var FR_DPV=null;
 function tppDicePv(root){
@@ -1729,6 +1735,8 @@ function tppBind(body){
   /* a sleeve's Gradient list (session 101) */
   body.addEventListener('change',function(e){
     var s=e.target;
+    /* a dice look's Color list: the look in that colour from now on, thrown to show it */
+    if(s.classList&&s.classList.contains('tpp-dcolor')){ if(window.cjDiceSetColor(s.getAttribute('data-tpp-dcolor'),s.value)&&FR_DPV) FR_DPV.roll(); return; }
     /* a sleeve dice look's Gradient list: the look in it from now on, thrown to show it */
     if(s.classList&&s.classList.contains('tpp-dgrad')){ if(window.cjDiceSetGrad(s.getAttribute('data-tpp-dgrad'),s.value)&&FR_DPV) FR_DPV.roll(); return; }
     if(!s.classList||!s.classList.contains('tpp-sgrad')) return;
@@ -1739,7 +1747,7 @@ function tppBind(body){
       if(e.key==='Enter'){ e.preventDefault(); var a=body.querySelector('[data-tpp-gear-add]'); if(a) tppGear(a); }
       return;
     }
-    if(e.target.classList&&(e.target.classList.contains('tpp-sgrad')||e.target.classList.contains('tpp-dgrad'))) return;
+    if(e.target.classList&&(e.target.classList.contains('tpp-sgrad')||e.target.classList.contains('tpp-dgrad')||e.target.classList.contains('tpp-dcolor'))) return;
     if(e.key!=='Enter'&&e.key!==' ') return;
     var t=e.target.closest('.tpp-opt'); if(!t) return;
     e.preventDefault(); tppPick(t);
