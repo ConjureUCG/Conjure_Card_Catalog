@@ -10,24 +10,6 @@
    (CJ_CTR_DICE, read by cat_ctrdice3d.js). */
 var CJ_DICE_LOOKS = [
   {
-    "key": "sleeve-lair",
-    "name": "Lair Gem",
-    "base": "glass",
-    "look": {
-      "sleeve": "lair",
-      "sleeveGrad": "celestial"
-    }
-  },
-  {
-    "key": "sleeve-northern",
-    "name": "Northern Lights",
-    "base": "glass",
-    "look": {
-      "sleeve": "northern",
-      "sleeveGrad": "aurora"
-    }
-  },
-  {
     "key": "sleeve-molten",
     "name": "Molten Metal",
     "base": "glass",

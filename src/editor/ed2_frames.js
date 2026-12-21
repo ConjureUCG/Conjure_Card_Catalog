@@ -1614,7 +1614,7 @@ function tppBackHTML(){
     }).join('')+sl.join('')+"</div></div>";
 }
 /* The Dice section (session 101): the dice a player uses (cat_dice3d.js), a chip each, and a preview of the six dice that
-   Roll throws, at the page's foot (the author). */
+   Roll throws, at the page's foot (the author); All, left of D4, throws one of each (the author). */
 function tppDiceHTML(){
   var list=window.CJ_DICE||[], cur=typeof window.cjDiceKey==='function'?window.cjDiceKey():'';
   if(!list.length) return '';
@@ -1622,20 +1622,23 @@ function tppDiceHTML(){
     +list.map(function(d){ var on=d.key===cur;
       return "<button type='button' class='nb nb-s tpp-dchip"+(on?' on':'')+"' aria-pressed='"+(on?'true':'false')+"' data-tpp-dice='"+d.key+"'>"+e(d.name)+"</button>"; }).join('')
     +"</div><div class='tpp-dgradrow'>"+tppDiceGradHTML(cur)+"</div><div class='tpp-dpv' aria-hidden='true'></div><div class='tpp-drow'><div class='tpp-dkinds' role='group' aria-label='Die to roll'>"
+    +"<button type='button' class='nb nb-s tpp-dchip' aria-pressed='false' data-tpp-dkind='all' title='One of each die'>All</button>"
     +(window.CJ_DICE_KINDS||[]).map(function(n){ var on=n===20;
       return "<button type='button' class='nb nb-s tpp-dchip"+(on?' on':'')+"' aria-pressed='"+(on?'true':'false')+"' data-tpp-dkind='"+n+"'>D"+n+"</button>"; }).join('')
     +"</div><button type='button' class='nb nb-gold nb-m tpp-droll' data-tpp-droll='1'>Roll</button></div></div>";
 }
 /* a look that wears a sleeve: its Gradient list, as a sleeve on the Card Back has (cat_dice3d.js cjDiceGrad, the author);
    a look made to take a colour: its Color list, "Default" (each kind its own colour) and the game's colours, or
-   Gemstone's stones (cat_dice3d.js cjDiceColorChoices, the author, session 101) */
+   Gemstone's stones (cat_dice3d.js cjDiceColorChoices, the author, session 101), "Original" first for a look with
+   colours of its own; and a look made for a gradient its Gradient list, "None" first, its Color list greyed while a
+   gradient is picked (a gradient is over the colour) */
 function tppDiceGradHTML(k){
-  var g=typeof window.cjDiceGrad==='function'?window.cjDiceGrad(k):'', out='';
+  var g=typeof window.cjDiceGrad==='function'?window.cjDiceGrad(k):'', out='', sl=typeof window.cjDiceSleeve==='function'&&!!window.cjDiceSleeve(k);
   if(g) out+="<label class='tpp-dgradl'><span>Gradient</span><select class='tpp-dgrad' data-tpp-dgrad='"+e(k)+"' aria-label='Gradient'>"
-    +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(x===g?' selected':'')+">"+e(window.cjGradName(x))+"</option>"; }).join('')
+    +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(x===g?' selected':'')+">"+e(x==='none'&&!sl?'None':window.cjGradName(x))+"</option>"; }).join('')
     +"</select></label>";
-  var ch=typeof window.cjDiceColorChoices==='function'?window.cjDiceColorChoices(k):null, c=ch?window.cjDiceColor(k):'';
-  if(ch) out+="<label class='tpp-dgradl'><span>Color</span><select class='tpp-dcolor' data-tpp-dcolor='"+e(k)+"' aria-label='Color'>"
+  var ch=typeof window.cjDiceColorChoices==='function'?window.cjDiceColorChoices(k):null, c=ch?window.cjDiceColor(k):'', off=!!g&&g!=='none'&&!sl;
+  if(ch) out+="<label class='tpp-dgradl'><span>Color</span><select class='tpp-dcolor' data-tpp-dcolor='"+e(k)+"' aria-label='Color'"+(off?" disabled title='A gradient is picked'":'')+">"
     +ch.map(function(x){ return "<option value='"+e(x[0])+"'"+(x[0]===c?' selected':'')+">"+e(x[1])+"</option>"; }).join('')
     +"</select></label>";
   return out;
@@ -1647,12 +1650,13 @@ function tppDicePv(root){
   if(!box||typeof window.cjDicePreview!=='function') return;
   FR_DPV=window.cjDicePreview(box,window.cjDiceKey());
 }
-/* a chip picks the dice or the die to roll, Roll throws two of it; true when the click was the Dice section's */
+/* a chip picks the dice or the die to roll (All: one of each), Roll throws two of it; true when the click was the Dice
+   section's */
 function tppDice(t){
   var el=t.closest&&t.closest('[data-tpp-dice],[data-tpp-dkind],[data-tpp-droll]'); if(!el) return false;
   if(el.hasAttribute('data-tpp-droll')){ if(FR_DPV) FR_DPV.roll(); return true; }
   if(el.hasAttribute('data-tpp-dkind')){
-    var n=+el.getAttribute('data-tpp-dkind'), row=el.closest('.tpp-dkinds');
+    var v=el.getAttribute('data-tpp-dkind'), n=v==='all'?'all':+v, row=el.closest('.tpp-dkinds');
     if(row) row.querySelectorAll('[data-tpp-dkind]').forEach(function(b){ var on=b===el; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
     if(FR_DPV) FR_DPV.kind(n);
     return true;
@@ -1737,8 +1741,16 @@ function tppBind(body){
     var s=e.target;
     /* a dice look's Color list: the look in that colour from now on, thrown to show it */
     if(s.classList&&s.classList.contains('tpp-dcolor')){ if(window.cjDiceSetColor(s.getAttribute('data-tpp-dcolor'),s.value)&&FR_DPV) FR_DPV.roll(); return; }
-    /* a sleeve dice look's Gradient list: the look in it from now on, thrown to show it */
-    if(s.classList&&s.classList.contains('tpp-dgrad')){ if(window.cjDiceSetGrad(s.getAttribute('data-tpp-dgrad'),s.value)&&FR_DPV) FR_DPV.roll(); return; }
+    /* a dice look's Gradient list (a sleeve's, or a look made for one): the look in it from now on, thrown to show it */
+    if(s.classList&&s.classList.contains('tpp-dgrad')){
+      var dk=s.getAttribute('data-tpp-dgrad');
+      if(!window.cjDiceSetGrad(dk,s.value)) return;
+      /* the Color list greyed while a gradient is over it (a sleeve's look has none) */
+      var dc=s.closest('.tpp-dgradrow'), cs=dc&&dc.querySelector('.tpp-dcolor');
+      if(cs){ cs.disabled=s.value!=='none'; if(cs.disabled) cs.title='A gradient is picked'; else cs.removeAttribute('title'); }
+      if(FR_DPV) FR_DPV.roll();
+      return;
+    }
     if(!s.classList||!s.classList.contains('tpp-sgrad')) return;
     window.edSetBack('sl-'+s.getAttribute('data-tpp-sfam')+'-'+s.value);
   });

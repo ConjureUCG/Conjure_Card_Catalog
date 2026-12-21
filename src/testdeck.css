@@ -2416,8 +2416,16 @@ body.light .td-dice .td-dice-hd .nb.nb-red{color:#ffa0a0}
 .td-dice.td-dice-mini .td-dice-err{display:none}
 .td-dice.td-dice-mini .td-dice-hd{border-bottom:0}
 
-/* Placed, never resized: tdDiceOpen sizes the canvas by its attributes, the coordinates the physics is written in. */
+/* Placed, and sized by its corner grip (cat_testdeck.js tdDiceSize, never smaller than it opens): the canvas is sized by
+   its attributes, the coordinates the physics is written in, and the box's height follows. */
 .td-dice-box{position:relative;height:300px;overflow:hidden}
+/* the corner grip (session 101, the author): a gold-lined corner; not on a narrow screen, nor rolled up */
+.td-dice-grip{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:2;
+  clip-path:polygon(100% 0,100% 100%,0 100%);opacity:.85;
+  background:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,#f0e0b0 70%,transparent) 3px 4.5px)}
+.td-dice-sizing{user-select:none}
+.td-dice.td-dice-mini .td-dice-grip{display:none}
+@media (max-width:900px){.td-dice-grip{display:none}}
 .td-dice-box canvas{display:block;position:absolute;inset:0;
   background:radial-gradient(130% 105% at 50% 0,var(--s2),var(--s1))}
 .td-dice-read{position:absolute;left:0;right:0;top:12px;display:grid;

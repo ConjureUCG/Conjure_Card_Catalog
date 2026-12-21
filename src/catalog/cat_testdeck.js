@@ -3069,16 +3069,33 @@ function tdDiceThrow(parsed, pick, opts){
   return {rolled:rolled, sum:sum};
 }
 
-/* ConJure's own dice in the tray (cat_dice3d.js, session 101): the roll's first twelve dice, each its own kind in the
+/* ConJure's own dice in the tray (cat_dice3d.js, session 101): the roll's first 25 dice (twelve until the author's "make it
+   roll up to 25 dice BUT still calculate dice rolls above that"), each its own kind in the
    order typed (the author: "I want the ACTUAL dice to roll"), thrown in the tray's box in the look picked on the
    Templates page, none a crit or a high roll (the author); every die is still rolled, counted and listed above. False
    where there is no WebGL, and the flat dice are thrown. _tdDice.dice keeps a body for each die thrown, at rest once
    they land. */
-var TD_DICE3_MAX = 12;
+var TD_DICE3_MAX = 25;
 /* The tray's camera (cat_dice3d.js, the glue's zoom): a throw's dice a quarter smaller than ConJure draws them, with
    more room to tumble (the author, session 101); the Handling Check's a quarter larger (cat_dice3d.js CJ_HC_ZOOM).
    The camera moves, not the dice: their shapes and how they fall are ConJure's, and the walls follow the view. */
 var TD_DICE3_ZOOM = .75;
+/* (session 101, the author) the camera by how many dice are thrown: "the current zoom being the zoom level for 10
+   dice, and the Handling Check the zoom for 4 dice, the same zoom down to 2 dice, with an increased zoom for 1 dice.
+   Then fill in the zoom linearly using those zoom levels between 4 and 10, then as you go above 10 use a square root
+   function so the zoom doesn't decrease as much ... With a max of 25". One die 1.5 (TD_DICE3_ONE); two to four the
+   check's (cat_dice3d.js CJ_HC_ZOOM); a straight line from there to TD_DICE3_ZOOM at ten; past ten, as the room a throw
+   needs grows with its dice, TD_DICE3_ZOOM times the square root of ten over their number, no further out than 25.
+   The engine throws 25 at most (TD_DICE3_MAX, the bundle's MAX_DICE), where the curve stops. */
+var TD_DICE3_ONE = 1.5;
+function tdDiceZoomFor(n){
+  var few = typeof CJ_HC_ZOOM === 'number' ? CJ_HC_ZOOM : 1.25;
+  n = Math.max(1, Math.min(25, Math.round(+n) || 1));
+  if(n === 1) return TD_DICE3_ONE;
+  if(n <= 4) return few;
+  if(n <= 10) return few + (TD_DICE3_ZOOM - few) * (n - 4) / 6;
+  return TD_DICE3_ZOOM * Math.sqrt(10 / n);
+}
 function tdDice3Throw(parsed, rolled, sum){
   var box = document.querySelector('#tdDiceTray .td-dice-box');
   if(!box || typeof cjDiceIn !== 'function') return false;
@@ -3095,9 +3112,9 @@ function tdDice3Throw(parsed, rolled, sum){
   _tdDice.dice = _tdDice.dice.slice(0, n);
   _tdDice.dice.forEach(function(d){ d.rest = false; });
   var landed = function(){ if(gen === _tdDice.gen) _tdDice.dice.forEach(function(d){ d.rest = true; }); };
-  /* under "Default", each kind in its own colour, its button's (cat_dice3d.js cjDiceLooksFor); the camera a quarter
-     further off (TD_DICE3_ZOOM) */
-  var opts = {result:sum, plain:true, zoom:TD_DICE3_ZOOM}, looks = typeof cjDiceLooksFor === 'function' ? cjDiceLooksFor(kinds, cjDiceKey()) : null;
+  /* under "Default", each kind in its own colour, its button's (cat_dice3d.js cjDiceLooksFor); the camera by how many
+     dice are thrown (tdDiceZoomFor) */
+  var opts = {result:sum, plain:true, zoom:tdDiceZoomFor(n)}, looks = typeof cjDiceLooksFor === 'function' ? cjDiceLooksFor(kinds, cjDiceKey()) : null;
   if(looks) opts.looks = looks;
   _tdDice.d3.roll(kinds, rolled.slice(0, n), opts).then(landed, landed);
   tdDiceDraw();
@@ -3435,13 +3452,70 @@ function tdDiceDragStart(ev){
     document.removeEventListener('pointerup', up);
     /* Where you left it, kept with the chat's and the Record Log's, so it opens there after a reload. */
     if(_tdDice.x != null){
-      try{ localStorage.setItem(TD_WIN_KEY + 'dice',
-             JSON.stringify({x:Math.round(_tdDice.x), y:Math.round(_tdDice.y)})); }catch(_){}
+      tdDiceKeep();
     }
   };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
   ev.preventDefault();
+}
+/* its place and size, kept with the chat's and the Record Log's places */
+function tdDiceKeep(){
+  if(_tdDice.x == null) return;
+  try{ localStorage.setItem(TD_WIN_KEY + 'dice', JSON.stringify({x:Math.round(_tdDice.x), y:Math.round(_tdDice.y),
+         w:Math.round(_tdDice.W), h:Math.round(_tdDice.H)})); }catch(_){}
+}
+/* (session 101, the author) "make the Dice Tray window resizable? Like the user could click and drag on the corner to
+   resize the window? With the current size being the minimum size": the grip at its foot's right corner. The flat
+   dice's room (the canvas's own coordinates, which their physics is written in), the box and ConJure's dice in it
+   follow, the dice keeping their size; kept with its place. */
+var TD_DICE_MIN = {W: 520, H: 300};
+function tdDiceSize(W, H, quiet){
+  W = Math.max(TD_DICE_MIN.W, Math.round(W) || 0); H = Math.max(TD_DICE_MIN.H, Math.round(H) || 0);
+  _tdDice.W = W; _tdDice.H = H;
+  var el = tdDiceEl();
+  if(!el) return;
+  /* the tray's width is the room's and its 4px borders (testdeck.css .td-dice) */
+  el.style.width = W > TD_DICE_MIN.W ? (W + 8) + 'px' : '';
+  var box = el.querySelector('.td-dice-box');
+  if(box) box.style.height = H > TD_DICE_MIN.H ? H + 'px' : '';
+  var cv = document.getElementById('tdDiceCv');
+  if(cv && (cv.width !== W || cv.height !== H)){ cv.width = W; cv.height = H; }
+  /* the flat dice and the coin kept in the room */
+  _tdDice.dice.forEach(function(d){
+    var r = d.R || 30;
+    if(isFinite(d.x)) d.x = Math.max(r, Math.min(W - r, d.x));
+    if(isFinite(d.y)) d.y = Math.min(H - 14 - r, d.y);
+  });
+  var c = _tdDice.coin;
+  if(c && isFinite(c.x)){ c.x = Math.max(c.R, Math.min(W - c.R, c.x)); c.y = Math.min(H - 14 - c.R, c.y); }
+  [_tdDice.d3, _tdDice.hc3].forEach(function(b){
+    var e = b && b.engine ? b.engine() : null;
+    if(e && typeof e.resize === 'function'){ try{ e.resize(); }catch(_){} }
+  });
+  if(!quiet) tdDiceDraw();
+}
+function tdDiceGripStart(ev){
+  var el = tdDiceEl(); if(!el) return;
+  var x0 = ev.clientX, y0 = ev.clientY, W0 = _tdDice.W, H0 = _tdDice.H, r = el.getBoundingClientRect();
+  try{ ev.target.setPointerCapture(ev.pointerId); }catch(_){}
+  el.classList.add('td-dice-sizing');
+  var move = function(e){
+    /* no further than the screen's right and foot */
+    var W = Math.min(W0 + e.clientX - x0, window.innerWidth - r.left - 12);
+    var H = Math.min(H0 + e.clientY - y0, H0 + window.innerHeight - r.bottom - 4);
+    tdDiceSize(W, H);
+  };
+  var up = function(){
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    el.classList.remove('td-dice-sizing');
+    tdDiceKeep();
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+  ev.preventDefault();
+  ev.stopPropagation();
 }
 
 /* Minimize is a class on the box, not a rebuild: the canvas keeps its backing store while hidden, so the dice stay
@@ -3488,6 +3562,12 @@ function tdDiceOpen(){
   /* First open: where it was left, else a little above the middle so the formula bar clears the window's foot. */
   if(_tdDice.x == null){
     var sv = tdWinSaved('dice');
+    /* and the size it was left at, on a screen wide enough for a tray dragged larger (tdDiceSize) */
+    if(sv && isFinite(sv.w) && isFinite(sv.h) && window.innerWidth > 900){
+      _tdDice.W = Math.max(TD_DICE_MIN.W, Math.min(Math.round(sv.w), window.innerWidth - 16));
+      _tdDice.H = Math.max(TD_DICE_MIN.H, Math.min(Math.round(sv.h), window.innerHeight - 160));
+      W = _tdDice.W; H = _tdDice.H;
+    }
     if(sv && typeof sv.x === 'number' && typeof sv.y === 'number' && isFinite(sv.x) && isFinite(sv.y)){
       _tdDice.x = sv.x; _tdDice.y = sv.y;
     } else {
@@ -3531,8 +3611,10 @@ function tdDiceOpen(){
     +   "<button class='td-dice-go' onclick='tdDiceRoll()'>Roll</button>"
     + "</div>"
     + tdDiceQuickRow()
-    + "<div class='td-dice-err' id='tdDiceErr'></div>";
+    + "<div class='td-dice-err' id='tdDiceErr'></div>"
+    + "<div class='td-dice-grip' id='tdDiceGrip' title='Drag to make the tray larger' aria-hidden='true'></div>";
   document.body.appendChild(el);
+  tdDiceSize(W, H, true);
   var er = el.getBoundingClientRect();
   /* And clear of the Dice Tray button, which the middle of the window covered: above it where there is room, else
      beside it. */
@@ -3555,6 +3637,8 @@ function tdDiceOpen(){
   if(inp){ inp.value = _tdDice.last || '2D6'; inp.focus(); inp.select(); }
   var hd = document.getElementById('tdDiceHd');
   if(hd) hd.addEventListener('pointerdown', tdDiceDragStart);
+  var gp = document.getElementById('tdDiceGrip');
+  if(gp) gp.addEventListener('pointerdown', tdDiceGripStart);
   _tdDice.open = true;
   tdDiceSyncBtn();
   tdDiceDraw();
