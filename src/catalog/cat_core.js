@@ -468,16 +468,21 @@ var SORT_DEFS = [
 var SORT_BY_KEY = {};
 SORT_DEFS.forEach(function(d){ SORT_BY_KEY[d.key] = d; });
 
-var CAT_THEME_NAMES = {dark:'Dark', light:'Light', arcane:'Arcane'};
-var CAT_THEME_ICONS = {dark:'moon', light:'sun', arcane:'sparkle'};
+var CAT_THEME_NAMES = {dark:'Dark', light:'Light', arcane:'Arcane', medday:'Medieval Day', mednight:'Medieval Night'};
+var CAT_THEME_ICONS = {dark:'moon', light:'sun', arcane:'sparkle', medday:'leaf', mednight:'candle'};
 function catTheme(){
   var b = document.body.classList;
-  return b.contains('light') ? 'light' : b.contains('arcane') ? 'arcane' : 'dark';
+  return b.contains('medday') ? 'medday' : b.contains('mednight') ? 'mednight' :
+    b.contains('light') ? 'light' : b.contains('arcane') ? 'arcane' : 'dark';
 }
 function pickTheme(t, opening){
   if(!CAT_THEME_NAMES.hasOwnProperty(t)) t = 'dark';
-  document.body.classList.toggle('light', t === 'light');
+  /* Medieval Day is a light theme and Night a dark one, so every rule written for light or dark holds for them. */
+  document.body.classList.toggle('light', t === 'light' || t === 'medday');
   document.body.classList.toggle('arcane', t === 'arcane');
+  document.body.classList.toggle('medday', t === 'medday');
+  document.body.classList.toggle('mednight', t === 'mednight');
+  document.body.classList.toggle('medieval', t === 'medday' || t === 'mednight');
   var nm = document.getElementById('thmName');
   if(nm) nm.textContent = CAT_THEME_NAMES[t];
   var u = document.querySelector('#tbtn use');
@@ -495,7 +500,11 @@ function pickTheme(t, opening){
   try{ localStorage.setItem('conjure_theme', t); }catch(_){}
   _redrawCharts();
 }
-function toggleTheme(){ pickTheme(catTheme() === 'light' ? 'dark' : 'light'); }
+/* The phone's Light switch: a Medieval theme swaps for its pair, so the switch reads the same and the ivy stays. */
+function toggleTheme(){
+  var c = catTheme();
+  pickTheme(c === 'medday' ? 'mednight' : c === 'mednight' ? 'medday' : c === 'light' ? 'dark' : 'light');
+}
 function thmOpen(open){
   var m = document.getElementById('thmMenu'), b = document.getElementById('tbtn');
   if(!m || !b) return;

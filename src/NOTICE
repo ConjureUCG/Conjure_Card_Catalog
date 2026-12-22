@@ -24,5 +24,13 @@ Third-party code and fonts keep their own licences:
                     Authors, both under the SIL Open Font License 1.1
                     (https://openfontlicense.org).
 
+  src/medieval.css  The green ivy of the Medieval Day and Medieval Night themes
+                    (its six drawings and the rules that place them), from
+                    Atlas VTT (https://github.com/atlas-vtt/atlas-vtt),
+                    Copyright (C) 2025-2026 Fabian Urbanek, under the GNU
+                    Affero General Public License, version 3 only
+                    (https://www.gnu.org/licenses/agpl-3.0.html). Its licence
+                    header is kept in the file.
+
 src/fonts.css is part of the build but is not published here: the fonts it
 embeds are not ours to license.

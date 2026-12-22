@@ -12,6 +12,7 @@ src/testdeck.css
 src/boardfx.css
 src/card_backs.css
 src/frames.css
+src/medieval.css
 src/mobile.css
 src/style_close.html
 data/json_islands.txt
