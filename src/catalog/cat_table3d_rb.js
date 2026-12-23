@@ -24,7 +24,7 @@
        on the map);
        each card on it is ConJure's 3D card, where the board lays out its page card (through the map's zoom and pan:
        t3dRbSlot), the size its page card is (zoomed in, larger; outside the view, not drawn);
-   - the map's bar (Squares, Hexes, the size, Picture, Grid lines, Paint, Fog, Keyword, Special, Color, the Dice Tray,
+   - the map's bar (Squares, Hexes, the size, Grid lines, Fog, Keyword, Special, Color, the Dice Tray,
      your icon, My token, + Token, the Ruler and Fit) is the board's own, along the top of the table under the turn rail.
    A card dragged from the map to a lane, a pile or your hand on the table goes there (t3dBoardDrop), and one dragged
    from the table, or your hand, onto the map is put where it is let go (t3dRbPlace). */
@@ -346,6 +346,7 @@ function t3dRbDrop(){
     t3dRbRailOut();
   }
   if(b) b.querySelectorAll('.td-gview').forEach(function(v){ if(v._t3dCp){ v._t3dCp = ''; v.style.clipPath = ''; } });
+  if(typeof dunTableDrop === 'function') dunTableDrop();
   if(T3D.mapMesh){
     try{ T3D.mapMesh.removeFromParent(); T3D.mapMesh.geometry.dispose(); T3D.mapMesh.material.dispose(); if(T3D.mapTex) T3D.mapTex.dispose(); }catch(_){}
   }
@@ -779,7 +780,7 @@ function t3dRbBarPlace(){
    The bar (the board's own, drawn afresh with the board) is split in three: the room for the rail in the middle, the
    rail its width, laid over it; the same room either side of it. Keyword, Special, Color and the Dice Tray (the bar's
    .td-gmk), with the DM's Persistent tokens and Notes, start just right of the rail; the DM's map tools (Squares,
-   Hexes, the size, Picture, Grid lines, the paint and the fog) are at the left; the rest (your icon, My token,
+   Hexes, the size, Grid lines and the fog) are at the left; the rest (your icon, My token,
    + Token, the Ruler and Fit) go to whichever side has less, at the right end or at the left. A side with more than
    its room goes on to a second line, the rail in the middle of both. Its buttons keep everything they do (the board
    finds them by what they are, not where). */
@@ -978,6 +979,7 @@ function t3dRbMapFrame(){
   t3dRbFlat();
   if(!view || !r) return;
   t3dRbMatPlace();
+  if(typeof dunTableFrame === 'function') dunTableFrame(view, r);
   /* the map's tokens and the counters on its cards, in their metal (cat_table3d.js t3dSvgFlat) */
   [].forEach.call(view.querySelectorAll('.td-gtok, .td-cardtok'), t3dSvgFlat);
   var w = view.offsetWidth || 1, h = view.offsetHeight || 1, z = .004;

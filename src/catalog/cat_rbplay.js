@@ -271,12 +271,13 @@ function tdRbTurnWhose(){
 window.tdRbTurnWhose = tdRbTurnWhose;
 
 /* ── The whole table saved ──────────────────────────────────────────────── */
-/* The DM's file holds every board at the table (Q19 A and B). Asked to save, each player's app keeps its own board in its
+/* The DM's save holds every board at the table (Q19 A and B): a file, and a record in the saved tables list
+   (cat_rbsaves.js), which also asks for them by itself (tdTsSave(true)) and says nothing of it. Asked to save, each player's app keeps its own board in its
    own browser, under the save's id, and sends it to the DM's. A table loaded gives each player theirs as they sit,
    matched by name: the copy they kept when there is one, else the file's. The DM's saved maps and Master notes travel
    in the file and come in only where this browser has none of that name. */
 var TD_TS_KEY = 'conjure_rb_tsaves', TD_TS_MOST = 6, TD_TS_WAIT = 5000;
-var TSAVE = {got:null, load:null};
+var TSAVE = {got:null, load:null, open:null};
 function tdTsDm(){ return tdRbTurnOn() && tdDmMine() && !TBL.watch; }
 function tdTsKey(n){ return String(n == null ? '' : n).replace(/\s+/g, ' ').trim().toLowerCase(); }
 function tdTsName(){
@@ -287,20 +288,27 @@ function tdTsNames(list){
   return list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : (list[0] || '');
 }
 function tdTsMenuPart(){
-  if(!tdTsDm()) return '';
   var item = function(label, act){
     return "<button class='td-moreitem' role='menuitem' onclick='tdCloseMore();" + act + "()'>" + label + "</button>";
   };
-  return item('Save the table&hellip;', 'tdTsSave') + item('Load a table&hellip;', 'tdTsLoad');
+  if(!tdTsDm()) return rbSavesAlone() ? item('Saved tables&hellip;', 'rbSavesOpen') : '';
+  return item('Save the table&hellip;', 'tdTsSave') + item('Load a table&hellip;', 'rbSavesOpen');
 }
 window.tdTsMenuPart = tdTsMenuPart;
-function tdTsSave(){
-  if(!tdTsDm() || !TD.board || TSAVE.got) return false;
+function tdTsSave(auto){
+  if(auto === true && TSAVE.got) return false;
+  if(!tdTsDm() || !TD.board) return false;
+  /* the DM's own save does not wait for one that runs by itself */
+  if(TSAVE.got && !TSAVE.got.auto) return false;
+  if(TSAVE.got) clearTimeout(TSAVE.got.timer);
   var want = tdRbPlayers(), names = {};
   want.forEach(function(s){ names[s] = tblSeatName(s); });
-  var g = TSAVE.got = {id:'ts' + Date.now(), name:tdTsName(), at:Date.now(), want:want, names:names, boards:{}, timer:0};
-  tblSend({t:'tsave', id:g.id, name:g.name});
-  tdFeedPush('me', 'saved the table');
+  var g = TSAVE.got = {id:'ts' + Date.now(), name:tdTsName(), at:Date.now(), want:want, names:names, boards:{}, timer:0, auto:auto === true};
+  if(g.auto) tblSend({t:'tauto', id:g.id});
+  else {
+    tblSend({t:'tsave', id:g.id, name:g.name});
+    tdFeedPush('me', 'saved the table');
+  }
   if(want.length) g.timer = setTimeout(function(){ if(TSAVE.got === g) tdTsWrite(); }, TD_TS_WAIT);
   else tdTsWrite();
   return true;
@@ -323,6 +331,8 @@ function tdTsWrite(){
            dm:{name:TBL.name || '', board:mine, feed:(TD.feed || []).slice(-300)}, players:players};
   var t = tdRbT();
   if(t.who) d.turn = t.who;
+  if(g.auto) return rbAutoPut(d, missing);
+  rbTablePut(d, missing);
   var maps = (typeof tdMapsForBackup === 'function') ? tdMapsForBackup() : null;
   if(maps) d.maps = maps;
   var save = function(pics){
@@ -345,6 +355,7 @@ function tdTsAsked(msg, fromId){
   if(TBL.watch || TD.watching || !TD.board || !tdTsFromDm(fromId)) return;
   var d = tdSerialize();
   if(!d) return;
+  if(msg.t === 'tauto'){ tblSend({t:'tsbd', id:msg.id, board:d, to:fromId}); return; }
   if(!tdTsKeep({id:msg.id, name:msg.name || '', at:Date.now(), board:d, feed:(TD.feed || []).slice(-300)})
      && typeof toast === 'function') toast('This browser would not keep your board (its storage is full or blocked)');
   tblSend({t:'tsbd', id:msg.id, board:d, to:fromId});
@@ -376,25 +387,11 @@ function tdTsGot(msg, fromId){
   g.boards[from] = msg.board;
   if(g.want.every(function(s){ return !!g.boards[s]; })) tdTsWrite();
 }
-function tdTsLoad(){
-  if(!tdTsDm()) return false;
-  var inp = document.createElement('input');
-  inp.type = 'file';
-  inp.accept = '.json,application/json';
-  inp.addEventListener('change', function(){
-    var f = inp.files && inp.files[0];
-    if(!f) return;
-    var rd = new FileReader();
-    rd.onload = function(){ tdTsLoadText(String(rd.result || '')); };
-    rd.readAsText(f);
-  });
-  inp.click();
-  return true;
-}
-window.tdTsLoad = tdTsLoad;
-function tdTsLoadText(text){
+/* A saved table read: at a table, its DM's; or by the one who has just opened a table with it (tdTsJoined), who is made the
+   DM by it. `soft` where the players may still have the game going (tdTsLoaded). */
+function tdTsLoadText(text, opened, soft){
   var say = function(w){ if(typeof toast === 'function') toast(w); };
-  if(!tdTsDm()) return false;
+  if(!opened && !tdTsDm()) return false;
   var o = null;
   try{ o = JSON.parse(text); }catch(_){}
   var id = (o && typeof o.id === 'string' && /^ts\d{1,15}$/.test(o.id)) ? o.id : '';
@@ -408,7 +405,7 @@ function tdTsLoadText(text){
     var k = tgObj(p) ? tdTsKey(p.name) : '', b = k ? tgBoard(p.board) : null;
     if(b && !boards[k]) boards[k] = b;
   });
-  TSAVE.load = {id:id, name:name, at:tgNum(o.at, 0, 1e15) || 0, boards:boards, sent:Object.create(null), room:TBL.room};
+  TSAVE.load = {id:id, name:name, soft:!!soft, at:tgNum(o.at, 0, 1e15) || 0, boards:boards, sent:Object.create(null), room:TBL.room};
   tdTsMapsIn(o);
   tdRbPlayers().forEach(tdTsSendTo);
   if(o.turn === 'pl' || o.turn === 'dm') tdRbTurnSet(o.turn);
@@ -435,7 +432,9 @@ function tdTsSendTo(side){
   var L = TSAVE.load, s = (TBL.seats || {})[side];
   if(!L || L.room !== TBL.room || !tdTsDm() || !s || !s.id || s.id === TBL.you || L.sent[s.id]) return false;
   L.sent[s.id] = 1;
-  tblSend({t:'tload', id:L.id, board:L.boards[tdTsKey(s.name)] || null, name:L.name, at:L.at, to:s.id});
+  var m = {t:'tload', id:L.id, board:L.boards[tdTsKey(s.name)] || null, name:L.name, at:L.at, to:s.id};
+  if(L.soft) m.soft = true;
+  tblSend(m);
   return true;
 }
 function tdTsSeated(side){ if(TSAVE.load) tdTsSendTo(side); }
@@ -446,6 +445,9 @@ window.tdTsForget = tdTsForget;
 /* A player's app: the board kept here for that save, or else the DM's copy of it. */
 function tdTsLoaded(msg, fromId){
   if(TBL.watch || TD.watching || !tdTsFromDm(fromId)) return;
+  /* the DM's page came back to a table: this one's own game at it is the newer, on the screen or kept (tdSaveNow) */
+  var mine = msg.soft ? tdSavedGame() : null;
+  if(mine && mine.table && mine.table.room === TBL.room){ if(!TD.saveOwned) tdResume(); return; }
   var own = tdTsFind(msg.id);
   var src = own ? {board:own.board, feed:own.feed} : (msg.board ? {board:msg.board} : null);
   if(!src) return;
@@ -456,11 +458,22 @@ function tdTsLoaded(msg, fromId){
   if(typeof toast === 'function') toast(who + ' loaded the saved table');
 }
 function tdTsMsg(msg, fromId){
-  if(msg.t === 'tsave') tdTsAsked(msg, fromId);
+  if(msg.t === 'tsave' || msg.t === 'tauto') tdTsAsked(msg, fromId);
   else if(msg.t === 'tsbd') tdTsGot(msg, fromId);
   else if(msg.t === 'tload') tdTsLoaded(msg, fromId);
 }
 window.tdTsMsg = tdTsMsg;
+/* A table opened with a save (cat_rbsaves.js rbTablePlay), once the relay has let this page in. Back at the table it was
+   saved from, the DM's own page may hold a later board than the save: that one stands. */
+function tdTsJoined(){
+  var o = TSAVE.open;
+  TSAVE.open = null;
+  if(!o || o.room !== TBL.room || TBL.watch || TBL.phase === 'waiting') return;
+  var s = o.back ? tdSavedGame() : null, late = !!s && !!s.table && s.table.room === o.room && s.at > o.at && !TD.saveOwned;
+  if(!tdTsLoadText(o.txt, true, o.back)) return;
+  if(late){ TD.saveOwned = false; tdSavedRemember(s); tdResume(); }
+}
+window.tdTsJoined = tdTsJoined;
 
 /* ── The DM's notes ─────────────────────────────────────────────────────── */
 /* A window only the DM sees (Q20): a page for the map on the Field, kept in that saved map (tdMapNow, cat_rbdm.js), and
@@ -588,7 +601,7 @@ function tdNotesRestore(rb){
 window.tdNotesRestore = tdNotesRestore;
 function tdNotesShow(text){
   var ta = document.querySelector('#tdNotesWin .td-notes-in');
-  if(ta && ta.value !== text) ta.value = text;
+  if(ta && ta.value !== text){ ta.value = text; if(ta._dice) ta._dice(); }
 }
 function tdNotesBuild(){
   var win = document.createElement('aside');
@@ -619,6 +632,7 @@ function tdNotesBuild(){
   var feed = document.getElementById('tdFeed');
   ((feed && feed.parentNode) || document.getElementById('pane-testdeck') || document.body).appendChild(win);
   tdFloatWin(win, 'notes');
+  tdNoteDice(win.querySelector('.td-notes-in'));
   return win;
 }
 /* After each render (tdGfAfterRender): the window follows the map on the Field, and goes when the DM's tools do. */
@@ -663,6 +677,73 @@ function tdNotesToggle(on){
 window.tdNotesToggle = tdNotesToggle;
 function tdNotesOpen(){ return !!NOTES.open && !!document.getElementById('tdNotesWin'); }
 window.tdNotesOpen = tdNotesOpen;
+/* ── Dice in a note ──────────────────────────────────────────────────────── */
+/* "2d4 Goblins" in a page of the DM's notes or a room's is a button over the words, which rolls it in the Dice Tray. The
+   page stays an ordinary text field: over it lies the same text set the same way and unseen, with only the rolls to
+   press. What is rolled goes to the table as any roll does; the words beside it never do. */
+var TD_NOTE_DICE = /(?:^|[^A-Za-z0-9])((?:\d{1,3})?[dD](?:4|6|8|10|12|20)(?!\d)(?:\s*\+\s*(?:(?:\d{1,3})?[dD](?:4|6|8|10|12|20)(?!\d)|\d{1,4}(?![dD\d])))*)/g;
+function tdNoteDice(ta){
+  if(!ta || ta._dice || !ta.parentNode) return;
+  var box = document.createElement('div'), o = document.createElement('div');
+  box.className = 'td-dicenote'; o.className = 'td-dicenote-o';
+  var held = document.activeElement === ta;
+  ta.parentNode.insertBefore(box, ta);
+  box.appendChild(ta); box.appendChild(o);
+  if(held) ta.focus();
+  var draw = function(){
+    var t = ta.value, at = 0, m;
+    o.textContent = '';
+    TD_NOTE_DICE.lastIndex = 0;
+    while((m = TD_NOTE_DICE.exec(t))){
+      var s = m.index + m[0].length - m[1].length, b;
+      if(tdDiceParse(m[1]).err) continue;
+      o.appendChild(document.createTextNode(t.slice(at, s)));
+      /* a span: a button's words would not break across two lines where the page's do */
+      b = document.createElement('span');
+      b.className = 'td-diceroll'; b.textContent = m[1]; b.tabIndex = 0;
+      b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Roll ' + m[1].toUpperCase());
+      o.appendChild(b);
+      at = s + m[1].length;
+    }
+    o.appendChild(document.createTextNode(t.slice(at) + ' '));
+    fit();
+  };
+  var fit = function(){
+    var cs = getComputedStyle(ta);
+    ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontSizeAdjust', 'letterSpacing', 'wordSpacing', 'lineHeight', 'textIndent', 'tabSize',
+     'paddingTop', 'paddingLeft', 'paddingBottom', 'borderTopWidth', 'borderLeftWidth', 'borderBottomWidth', 'borderTopStyle', 'borderLeftStyle', 'borderBottomStyle']
+      .forEach(function(k){ o.style[k] = cs[k]; });
+    var bl = parseFloat(cs.borderLeftWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0;
+    /* the page's own scroll bar takes room from its words */
+    o.style.paddingRight = (parseFloat(cs.paddingRight) + Math.max(0, ta.offsetWidth - ta.clientWidth - bl - br) + br) + 'px';
+    o.style.left = ta.offsetLeft + 'px'; o.style.top = ta.offsetTop + 'px';
+    o.style.width = ta.offsetWidth + 'px'; o.style.height = ta.offsetHeight + 'px';
+    o.scrollTop = ta.scrollTop;
+  };
+  o.addEventListener('mousedown', function(ev){ if(ev.target.closest('.td-diceroll')) ev.preventDefault(); });
+  o.addEventListener('click', function(ev){ var b = ev.target.closest('.td-diceroll'); if(b) tdDiceSay(b.textContent); });
+  o.addEventListener('keydown', function(ev){
+    if(ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault(); ev.stopPropagation();
+    tdDiceSay(ev.target.textContent);
+  });
+  o.addEventListener('wheel', function(ev){ ta.scrollTop += ev.deltaY; }, {passive:true});
+  ta.addEventListener('input', draw);
+  ta.addEventListener('scroll', function(){ o.scrollTop = ta.scrollTop; });
+  if(typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(ta);
+  ta._dice = draw;
+  draw();
+}
+window.tdNoteDice = tdNoteDice;
+/* As if it had been typed in the tray and rolled. */
+function tdDiceSay(formula){
+  tdDiceOpen();
+  var i = document.getElementById('tdDiceIn');
+  if(!i) return;
+  i.value = String(formula).toUpperCase().replace(/\s+/g, '');
+  tdDiceRoll();
+}
+window.tdDiceSay = tdDiceSay;
 /* the page being typed is not lost to a closing tab */
 window.addEventListener('pagehide', function(){ try{ tdNotesFlush(); }catch(_){} });
 
@@ -751,7 +832,7 @@ function tdRbStepDown(h){
   if(m.gtoks) m.gtoks = m.gtoks.filter(function(t){ return !t.me; });
   m.name = b.map || '';
   tblSend({t:'dmhand', map:m, pers:!!b.gpers, to:h.id});
-  tdDo({t:'dmrole', role:'', strip:true, mk:String(b.map || '').toLowerCase(), who:h.name});
+  tdDo({t:'dmrole', role:'', strip:true, mk:tdGfMapKey(), who:h.name});
   tdUndoFloorHere('The DM role has been handed on');
   TD._dmOpen = null;
   tdRender();
@@ -789,7 +870,7 @@ function tdRbHandFrom(msg, fromId){
   if(!m) return false;
   m.name = nm;
   delete m.notes;
-  var key = nm.toLowerCase();
+  var key = dunKey(nm, m.dun ? m.dun.fl : 0);
   var mine = tdGfToks(TD.board).filter(function(t){ return (t.m || '') === key; }).map(function(t){
     var o = JSON.parse(JSON.stringify(t));
     delete o.m;

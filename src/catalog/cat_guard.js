@@ -123,7 +123,7 @@ function tgTurn(t){
   return {step:(t.step === 'battle' ? 'battle' : 'main'),
           phase:tgIntOr(t.phase, 0, 20, 0), n:tgIntOr(t.n, 1, 1e6, 1)};
 }
-var TG_GRID_MOST = 100;
+var TG_GRID_MOST = 200;
 /* The players' sixteen colours (cat_testdeck.js TD_PCOLS, the author's, session 101): a player's own, sent with their board,
    and the map's tokens' and icons'. The map's older five (gold, teal, white, brown, lime) are still read, as a saved map or
    an older copy of the site may name them, and drawn as their nearest of the sixteen (testdeck.css --gi-*). */
@@ -165,9 +165,15 @@ function tgGrid(g){
   var o = {sh:(g.sh === 'hex' ? 'hex' : 'sq'),
            c:tgIntOr(g.c, 1, TG_GRID_MOST, 50), r:tgIntOr(g.r, 1, TG_GRID_MOST, 50)};
   if(g.ln === false) o.ln = false;
+  if(g.nb === true) o.nb = true;                                /* numbers on the squares (cat_rbsee.js) */
   var p = tgPic(g.pic);
   if(p) o.pic = p;
   return o;
+}
+var TG_AURA_MOST = 75, TG_TURNS_MOST = 24;
+function tgMoved(v){
+  var n = Array.isArray(v) ? tgInt(v[0], 0, 1e9) : null, u = n == null ? null : tgInt(v[1], 0, 1e6);
+  return u ? [n, u] : null;
 }
 function tgGTok(t, noUid){
   if(!tgObj(t)) return null;
@@ -189,9 +195,17 @@ function tgGTok(t, noUid){
   if(col) o.col = col;
   if(t.me === true) o.me = true;
   if(t.hid === true) o.hid = true;
+  /* its conditions, a bit each (TD_GF_CONDS), how far its aura goes, how far it moves, that it is a player's, and what it
+     has moved, of which turn (cat_rbsee.js) */
+  var cn = tgInt(t.cn, 1, 15), au = tgInt(t.au, 1, TG_AURA_MOST), mo = tgInt(t.mo, 1, 99), mv = tgMoved(t.mv);
+  if(cn) o.cn = cn;
+  if(au) o.au = au;
+  if(mo) o.mo = mo;
+  if(t.pl === true) o.pl = true;
+  if(mv && !noUid) o.mv = mv;
   if(!noUid){
     if(typeof t.m === 'string'){
-      var m = tgStr(t.m, 60).trim().toLowerCase();
+      var m = tgStr(t.m, TG_MAPKEY_MOST).trim().toLowerCase();
       if(m) o.m = m;
     }
     if(typeof t.cd === 'string' && TG_UID.test(t.cd)) o.cd = t.cd;
@@ -243,13 +257,50 @@ function tgGLine(l){
   return o;
 }
 var TG_AREA_KINDS = {circle:1, cone:1, line:1, square:1};
+/* How an area is drawn (MT_LOOKS, cat_rbsee.js); none is Classic. */
+var TG_LOOKS = {fire:1, frost:1, bolt:1, mist:1, light:1, dark:1};
 function tgGArea(a){
   if(!tgObj(a) || typeof a.id !== 'string' || !TG_UID.test(a.id) || TG_AREA_KINDS[a.k] !== 1) return null;
   var A = tgPt(a.a), B = tgPt(a.b);
   if(!A || !B) return null;
   var o = {id:a.id, s:tgSeat(a.s) || 'a', k:a.k, a:A, b:B};
   if(a.perm === true) o.perm = true;
+  if(a.w === true) o.w = true;                                  /* stops at walls */
+  if(a.sp === true) o.sp = true;                                /* a Noise */
+  if(typeof a.fx === 'string' && TG_LOOKS[a.fx] === 1) o.fx = a.fx;
   return o;
+}
+/* The dungeon a map is (cat_rbdunmap.js): `id` its text's own hash, the floor up (`fl` of `n`), which of its squares the
+   grid's first is, its walls' height in hundredths, and on the DM's own board how its doors stand. */
+var TG_MAPKEY_MOST = 70, TG_DUN_MOST = 6, TG_DUN_TEXT = 3000000;
+var TG_DUN_ID = /^d[0-9a-f]{16}$/, TG_DUN_DOOR = /^(?:c-?\d{1,3},-?\d{1,3}|e-?\d{1,3},-?\d{1,3},[01])$/;
+function tgDun(d){
+  if(!tgObj(d) || typeof d.id !== 'string' || !TG_DUN_ID.test(d.id)) return null;
+  var x = tgInt(d.x, -600, 600), y = tgInt(d.y, -600, 600);
+  if(x == null || y == null) return null;
+  var o = {id:d.id, fl:tgIntOr(d.fl, 0, TG_DUN_MOST - 1, 0), x:x, y:y, wh:tgIntOr(d.wh, 0, 300, 100)};
+  var n = tgInt(d.n, 1, TG_DUN_MOST);
+  if(n) o.n = n;
+  if(Array.isArray(d.sd) && tgInt(d.sd[0], 1, 1e9) != null && tgInt(d.sd[1], 0, 2) != null) o.sd = [d.sd[0], d.sd[1]];
+  if(tgObj(d.dr)){
+    var dr = {}, any = false;
+    Object.keys(d.dr).slice(0, 12).forEach(function(f){
+      if(!/^[0-5]$/.test(f) || !tgObj(d.dr[f])) return;
+      Object.keys(d.dr[f]).slice(0, 4000).forEach(function(k){
+        var v = TG_DUN_DOOR.test(k) ? tgInt(d.dr[f][k], 1, 7) : null;
+        if(v){ (dr[f] = dr[f] || {})[k] = v; any = true; }
+      });
+    });
+    if(any) o.dr = dr;
+  }
+  if(typeof d.doc === 'string' && d.doc.length <= TG_DUN_TEXT) o.doc = d.doc;
+  return o;
+}
+/* Where a dungeon's grid lay and how big it was: [x, y, columns, rows]. */
+function tgFrame(v){
+  if(!Array.isArray(v) || v.length !== 4) return null;
+  var o = [tgInt(v[0], -600, 600), tgInt(v[1], -600, 600), tgInt(v[2], 1, TG_GRID_MOST), tgInt(v[3], 1, TG_GRID_MOST)];
+  return o.some(function(n){ return n == null; }) ? null : o;
 }
 function tgIds(v){
   return Array.isArray(v) ? v.slice(0, 1000).filter(function(x){ return typeof x === 'string' && TG_UID.test(x); }) : null;
@@ -299,6 +350,11 @@ function tgBoard(d){
   }
   var gr = tgGrid(d.grid);
   if(gr) out.grid = gr;
+  var dun = tgDun(d.dun);
+  if(dun){
+    out.dun = dun;
+    if(tgObj(d.dfl) && typeof dunFloorsClean === 'function'){ var dfl = dunFloorsClean(d.dfl); if(dfl) out.dfl = dfl; }
+  }
   if(d.gpers === true) out.gpers = true;
   var gn = tgInt(d.gn, 0, 1e9);
   if(gn) out.gn = gn;
@@ -388,10 +444,12 @@ var TG_ACTS = {
   grid:     {g:'GRID', say:'GSAY', $:['g']},
   gpers:    {on:'B'},
   gtok:     {tok:'GTOK', $:['tok']},
-  gmove:    {uid:'U', c:'GC', r:'GC', $:['uid', 'c', 'r']},
-  gset:     {uid:'U', lab:'LAB', w:'GW', h:'GW', rot:'GROT', col:'GCOL', c:'GC', r:'GC', cd:'CD', hid:'B', grave:'B', $:['uid']},
+  gmove:    {uid:'U', c:'GC', r:'GC', mv:'GMV', $:['uid', 'c', 'r']},
+  gset:     {uid:'U', lab:'LAB', w:'GW', h:'GW', rot:'GROT', col:'GCOL', c:'GC', r:'GC', cd:'CD', hid:'B', m:'GMAP', grave:'B',
+             cn:'GCN', au:'GAU', mo:'GMO', mv:'GN0', $:['uid']},
   gdel:     {uid:'U', uids:'UIDS', lab:'LAB', grave:'B', mix:'B'},
   gtag:     {was:'GMAP', now:'GMAP', n:'GN', gone:'B', $:['was', 'now']},
+  gshift:   {fr:'GFR', to:'GFR', k:'GMAP', cards:'B', $:['fr', 'to', 'k']},
   label:    {uid:'U', lab:'LAB', $:['uid']},
   gicon:    {icon:'GICON', $:['icon']},
   dmg:      {uid:'U', v:'DMG', d:'DMGD', clr:'B', $:['uid', 'v']},
@@ -437,13 +495,19 @@ function tgField(kind, v, seat){
     case 'GW':    return tgInt(v, 1, 10);
     case 'GROT':  return tgInt(v, 0, 5);
     case 'GCOL':  return (v === '' || TG_GCOLS[v] === 1) ? v : null;
-    case 'GMAP':  return (typeof v === 'string') ? tgStr(v, 60).trim().toLowerCase() : null;
+    case 'GMAP':  return (typeof v === 'string') ? tgStr(v, TG_MAPKEY_MOST).trim().toLowerCase() : null;
+    case 'GFR':   return tgFrame(v);
     case 'GN':    return tgInt(v, 1, 1e15);
     case 'GICON': return tgIcon(v);
     case 'DMG':   return tgInt(v, 0, TG_DMG_MOST);
     case 'DMGD':  return tgInt(v, -TG_DMG_MOST, TG_DMG_MOST);
     case 'CD':    return (v === '' || (typeof v === 'string' && TG_UID.test(v))) ? v : null;
     case 'GTK':   return tgInt(v, 0, 4);
+    case 'GMV':   return tgMoved(v);
+    case 'GN0':   return v === 0 ? 0 : null;
+    case 'GCN':   return tgInt(v, 0, 15);
+    case 'GAU':   return tgInt(v, 0, TG_AURA_MOST);
+    case 'GMO':   return tgInt(v, 0, 99);
     case 'GRUNS': return tgRuns(v);
     case 'GEV':   return tgInt(v, 0, 2);
     case 'GEDGES':return tgEdges(v, false, 5000);
@@ -612,6 +676,7 @@ var TG_IN = {
               var o = {};
               if(typeof m.cards === 'string'){ var c = tgStr(m.cards, 120).trim(); if(c) o.cards = c; }
               if(typeof m.pic === 'string' && TG_PIC_ID.test(m.pic)) o.pic = m.pic;
+              if(typeof m.dun === 'string' && TG_DUN_ID.test(m.dun)) o.dun = m.dun;
               return o;
             }},
   roll:     {who:'seat', f:function(m){
@@ -640,7 +705,12 @@ var TG_IN = {
               var rx = tgNum(m.rx, -0.5, 1.5), ry = tgNum(m.ry, -0.5, 1.5);
               if(rx != null && ry != null && o.zone === 'field' && !o.seat){
                 o.rx = rx; o.ry = ry;
-                if(m.rm === true) o.rm = true;
+                if(m.rm === true){
+                  o.rm = true;
+                  /* the squares it turns at, two numbers each, and the token it is measured from */
+                  if(Array.isArray(m.rp)) o.rp = m.rp.slice(0, 2 * TG_TURNS_MOST).map(function(n){ return tgIntOr(n, 0, TG_GRID_MOST - 1, 0); });
+                  if(tgUid(m.rt)) o.rt = m.rt;
+                }
               }
               return o;
             }},
@@ -665,7 +735,14 @@ var TG_IN = {
                 case 'tokdel': return tok ? {op:op, tok:tok} : null;
                 case 'gmove':
                   var gc = tgInt(m.c, 0, TG_GRID_MOST - 1), grr = tgInt(m.r, 0, TG_GRID_MOST - 1);
-                  return (tok && gc != null && grr != null) ? {op:op, tok:tok, c:gc, r:grr} : null;
+                  if(!tok || gc == null || grr == null) return null;
+                  var gn = tgInt(m.n, 0, 1e6), gmv = {op:op, tok:tok, c:gc, r:grr};
+                  if(gn != null) gmv.n = gn;
+                  return gmv;
+                case 'gfloor':
+                  var fc = tgInt(m.c, 0, TG_GRID_MOST - 1), fr = tgInt(m.r, 0, TG_GRID_MOST - 1);
+                  if(!tok || fc == null || fr == null || typeof m.m !== 'string') return null;
+                  return {op:op, tok:tok, c:fc, r:fr, m:tgField('GMAP', m.m)};
                 case 'glab':
                   var gl = tgLab(m.lab);
                   return (tok && gl) ? {op:op, tok:tok, lab:gl} : null;
@@ -686,6 +763,9 @@ var TG_IN = {
                   return {op:op, tok:tok, cd:m.cd};
                 case 'gcol':
                   return (tok && (m.col === '' || TG_GCOLS[m.col] === 1)) ? {op:op, tok:tok, col:m.col} : null;
+                case 'gcond': case 'gaura': case 'gmo': case 'gmv':
+                  var gv = tgField({gcond:'GCN', gaura:'GAU', gmo:'GMO', gmv:'GN0'}[op], m.v);
+                  return (tok && gv != null) ? {op:op, tok:tok, v:gv} : null;
                 case 'gline':
                   var ln = tgGLine(m.line);
                   return ln ? {op:op, line:ln} : null;
@@ -720,6 +800,10 @@ var TG_IN = {
               var id = (typeof m.id === 'string' && /^ts\d{1,15}$/.test(m.id)) ? m.id : '';
               return id ? {id:id, name:tgStr(m.name, 60).trim()} : null;
             }},
+  /* the same asked by the DM's app by itself, which the player's says nothing of (cat_rbsaves.js) */
+  tauto:    {who:'seat', f:function(m){
+              return (typeof m.id === 'string' && /^ts\d{1,15}$/.test(m.id)) ? {id:m.id} : null;
+            }},
   tsbd:     {who:'seat', f:function(m){
               var id = (typeof m.id === 'string' && /^ts\d{1,15}$/.test(m.id)) ? m.id : '';
               var b = id ? tgBoard(m.board) : null;
@@ -728,7 +812,10 @@ var TG_IN = {
   tload:    {who:'seat', f:function(m){
               var id = (typeof m.id === 'string' && /^ts\d{1,15}$/.test(m.id)) ? m.id : '';
               var b = id ? tgBoard(m.board) : null;
-              return (id && (b || m.board === null)) ? {id:id, board:b, name:tgStr(m.name, 60).trim(), at:tgNum(m.at, 0, 1e15) || 0} : null;
+              if(!id || (!b && m.board !== null)) return null;
+              var o = {id:id, board:b, name:tgStr(m.name, 60).trim(), at:tgNum(m.at, 0, 1e15) || 0};
+              if(m.soft === true) o.soft = true;
+              return o;
             }},
   /* The DM handing the role over: the map on the Field, as a saved map is (tdMapClean, cat_rbdm.js, rebuilds it). */
   dmhand:   {who:'seat', f:function(m){
@@ -802,6 +889,12 @@ var TG_IN = {
               if(!s || n !== m.n || i !== m.i || i >= n) return null;
               if(typeof m.part !== 'string' || m.part.length > 200000) return null;
               return {saga:s, n:n, i:i, part:m.part};
+            }},
+  gdun:     {who:'seat', f:function(m){
+              var n = tgInt(m.n, 1, 40), i = tgInt(m.i, 0, 39);
+              if(typeof m.id !== 'string' || !TG_DUN_ID.test(m.id) || n !== m.n || i !== m.i || i >= n) return null;
+              if(typeof m.part !== 'string' || m.part.length > 200000) return null;
+              return {id:m.id, n:n, i:i, part:m.part};
             }},
   gpic:     {who:'seat', f:function(m){
               var n = tgInt(m.n, 1, 40), i = tgInt(m.i, 0, 39);

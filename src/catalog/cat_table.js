@@ -636,7 +636,7 @@ function tblToolHTML(icon, act, word, badge, on, cls, title){
     + "</button>";
 }
 
-function tblLeave(){ tblClose(false); }
+function tblLeave(){ if(typeof rbAutoLeft === 'function') rbAutoLeft(); tblClose(false); }
 /* The Leave a person presses asks first, as a stray click gave a game up; tblLeave stays the plain act, for code and checks. */
 function tblLeaveAsk(){
   var turnedAway = (TBL.status === 'error');
@@ -895,6 +895,8 @@ function tblRedactedState(){
   });
   delete d.dmDecks;
   if(typeof tdFogRedact === 'function') tdFogRedact(d);
+  /* a dungeon goes as what the fog leaves of the floor that is up (cat_rbdunmap.js) */
+  if(typeof dunRedact === 'function') dunRedact(d);
   d.name = TBL.name;
   /* your colour, as you picked it or were given it (cat_testdeck.js tdMyColor): everyone sees you in it */
   if(typeof tdMyColor === 'function') d.color = tdMyColor();
@@ -942,6 +944,7 @@ function tblMySeat(){
 
 /* Always the sender's own half, by their id, whatever the board says: a state never writes over another half or seats anybody (HANDOFF §10). */
 function tblStateFrom(msg, fromId){
+  TBL.moves = (TBL.moves || 0) + 1;                      /* whether anything happened since the last autosave (cat_rbsaves.js) */
   var side = tblSideOf(fromId);
   if(!side || side === TD.side) return;
   var name = (msg.board && msg.board.name) || '';
@@ -952,6 +955,7 @@ function tblStateFrom(msg, fromId){
   if(typeof tdMapHeard === 'function') tdMapHeard(side, _was);
   if(typeof tdGfMapLeft === 'function') tdGfMapLeft(side, _was);
   if(typeof tdGfCatchUp === 'function') tdGfCatchUp(side);
+  if(typeof dunHeard === 'function') dunHeard(side, _was);
   tdRender();
   tblRenderPanel();
 }
@@ -999,6 +1003,7 @@ function tblFeedAs(who, line, name){
 
 /* Applied to the sender's half, never to yours (HANDOFF §10). */
 function tblActFrom(a, fromId, by){
+  TBL.moves = (TBL.moves || 0) + 1;
   var side = tblSideOf(fromId);
   if(!side || side === TD.side) return;
   var half = tdFoeOf(side);
@@ -1082,7 +1087,7 @@ TBL.onMsg = function(msg, fromId){
   if(msg.t === 'gift'){ if(typeof tdDmGiftFrom === 'function') tdDmGiftFrom(msg, fromId); return; }
   if(msg.t === 'ungift'){ if(typeof tdDmUngiftFrom === 'function') tdDmUngiftFrom(msg, fromId); return; }
   /* the whole table saved and loaded, and the DM's role handed over (cat_rbplay.js) */
-  if(msg.t === 'tsave' || msg.t === 'tsbd' || msg.t === 'tload'){ if(typeof tdTsMsg === 'function') tdTsMsg(msg, fromId); return; }
+  if(msg.t === 'tsave' || msg.t === 'tauto' || msg.t === 'tsbd' || msg.t === 'tload'){ if(typeof tdTsMsg === 'function') tdTsMsg(msg, fromId); return; }
   if(msg.t === 'dmhand'){ if(typeof tdRbHandFrom === 'function') tdRbHandFrom(msg, fromId); return; }
   if(msg.t === 'arrow'){ tblArrowAdd(msg.a.from, msg.a.to, msg.a.by, msg.a.id); return; }
   if(msg.t === 'arrows'){
@@ -1096,7 +1101,7 @@ TBL.onMsg = function(msg, fromId){
     if(!_ps) return;
     if(!TBL.ptrs) TBL.ptrs = {};
     TBL.ptrs[_ps] = {seat:msg.seat, zone:msg.zone, fx:msg.fx, fy:msg.fy,
-                     uid:msg.uid, ux:msg.ux, uy:msg.uy, rx:msg.rx, ry:msg.ry, rm:!!msg.rm,
+                     uid:msg.uid, ux:msg.ux, uy:msg.uy, rx:msg.rx, ry:msg.ry, rm:!!msg.rm, rp:msg.rp, rt:msg.rt,
                      off:!!msg.off, at:Date.now()};
     tdRenderPointer();
     return;

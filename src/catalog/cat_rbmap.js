@@ -1,19 +1,16 @@
-/* The map on a Rebirth Field, past its tokens: the DM's painting, walls and doors, the fog, everybody's lines, areas and pings, and Movement. */
+/* The map on a Rebirth Field, past its tokens: what a dungeon or a map saved long ago lays on its squares, the fog, everybody's lines, areas and pings, and Movement. */
 
 /* ── What the map holds ──────────────────────────────────────────────────── */
 /* On its owner's board (the DM's at a table), read back by tgBoard (cat_guard.js): gter, runs of painted squares
    [c, r, n, kind]; gedge, walls and doors [c, r, d, v]; gfog, runs still covered [c, r, n]; glines and gareas,
-   everybody's marks, which the DM's app keeps for them (tdMapReq). */
+   everybody's marks, which the DM's app keeps for them (tdMapReq). Squares and walls come from a dungeon
+   (cat_rbdunmap.js); the tools that painted them by hand went in session 104 (the author: "YES REMOVE the old map
+   system"), and a map saved with them still opens (HANDOFF §85). */
 var TD_MAP_TER = {
   1:{n:'Difficult Terrain', cost:2, ink:'--gf-dt'},
   2:{n:'Deep Water', cost:3, ink:'--gf-dw'},
   3:{n:'Climbing', cost:3, ink:'--gf-cl'},
   4:{n:'Wall', cost:0, ink:'--gf-wl'}};
-/* k paints a square (0 clears it); v goes along a line: 1 a wall, 2 a door, 0 clears it. */
-var TD_MAP_BRUSHES = {
-  dt:{k:1, n:'Difficult Terrain'}, dw:{k:2, n:'Deep Water'}, cl:{k:3, n:'Climbing'}, wl:{k:4, n:'Wall'},
-  cs:{k:0, n:'Clear'}, ew:{v:1, n:'Wall', bar:'Wall Line'}, ed:{v:2, n:'Door'}, ec:{v:0, n:'Clear', bar:'Clear Line'}};
-var TD_MAP_SQ_BRUSHES = ['dt', 'dw', 'cl', 'wl', 'cs'], TD_MAP_LN_BRUSHES = ['ew', 'ed', 'ec'];
 var TD_MAP_TOOLS = {rul:'Ruler', mv:'Movement', circle:'Circle', cone:'Cone', line:'Line', square:'Square',
                     ping:'Ping', draw:'Draw Line'};
 var TD_MAP_TOOL_ORDER = ['rul', 'mv', 'circle', 'cone', 'line', 'square', 'ping', 'draw'];
@@ -22,7 +19,7 @@ var TD_MAP_MARKS = {gline:1, glinedel:1, garea:1, gareadel:1};
 var TD_MAP_PING_MS = 1600;
 /* Yours alone, never saved or sent: the tool picked on each dropdown, which one is on, the drag under way, and the
    lines and areas you drew since the page opened, in order (mine), which are all Esc takes back. */
-var MAP = {rt:'rul', brush:'dt', paint:false, fm:'cover', fog:false, perm:false, drag:null, pings:[], raf:0,
+var MAP = {rt:'rul', fm:'cover', fog:false, perm:false, stop:true, fx:'', noise:15, drag:null, pings:[], raf:0,
            cov:{}, covN:0, pingAt:0, mine:{}, n:0};
 
 function tdMapList(b, f){ return (b && Array.isArray(b[f])) ? b[f] : []; }
@@ -140,6 +137,7 @@ function tdMapActionWords(a){
     case 'gdoor': return (a.open ? 'opened' : 'closed') + ' a door';
     case 'gfog':
       if(a.all) return a.on ? 'covered the whole map in fog' : 'took the fog off the whole map';
+      if(a.see) return a.see === 1 ? 'uncovered what the tokens see' : '';
       return (a.on ? 'covered ' : 'uncovered ') + many(count(a.cells)) + (a.on ? ' with fog' : '');
     case 'glinedel': return a.all ? 'cleared all the lines' : '';
   }
@@ -296,16 +294,19 @@ function tdMapPath(g, A, B){
   return out;
 }
 /* Movement: each square entered costs its terrain (TD_MAP_TER); a Wall square, a wall or a closed door on the way
-   blocks it (cost -1, `at` the step it stops at). A diagonal on squares gets round a corner either way it can. */
-function tdMapMoveOf(g, A, B){
+   blocks it (cost -1, `at` the step it stops at). `fly`: Airborne, for whom every square is one. A diagonal on squares gets round a corner either way it can. */
+function tdMapMoveOf(g, A, B, fly){
   var o = tdGfOwner(), path = tdMapPath(g, A, B), ter = tdMapCells(tdMapList(o, 'gter')), ed = tdMapEdges(o), cost = 0;
-  var shut = function(e){ var v = e ? ed[tdMapEdgeKey(e)] : 0; return v === 1 || v === 2; };
-  var wall = function(c, r){ return ter[c + ',' + r] === 4; };
+  /* and the dungeon's own walls, shut doors and ground (cat_rbdunmap.js) */
+  var D = dunRules();
+  var shut = function(e){ var v = e ? ed[tdMapEdgeKey(e)] : 0; return v === 1 || v === 2 || (!!e && !!D && D.shut(e)); };
+  var wall = function(c, r){ return ter[c + ',' + r] === 4 || (!!D && D.wall(c, r)); };
   for(var i = 1; i < path.length; i++){
     var p = path[i - 1], q = path[i];
     if(wall(q.c, q.r) || tdMapStepShut(g, p, q, shut, wall)) return {cost:-1, path:path, at:i};
-    var k = ter[q.c + ',' + q.r];
-    cost += (k && TD_MAP_TER[k]) ? TD_MAP_TER[k].cost : 1;
+    if(fly){ cost++; continue; }
+    var k = ter[q.c + ',' + q.r], n = (k && TD_MAP_TER[k]) ? TD_MAP_TER[k].cost : 1, dk = D ? D.ter(p, q) : 0;
+    cost += dk ? Math.max(n, TD_MAP_TER[dk].cost) : n;
   }
   return {cost:cost, path:path, at:path.length};
 }
@@ -359,11 +360,13 @@ function tdMapCov(cells, n){
   return {cells:cells, set:set, n:n};
 }
 function tdMapAreaCov(g, ar){
-  var key = g.sh + g.c + 'x' + g.r + '|' + ar.k + '|' + ar.a.join(',') + '|' + ar.b.join(',');
+  var key = g.sh + g.c + 'x' + g.r + '|' + ar.k + '|' + ar.a.join(',') + '|' + ar.b.join(',') + ((ar.w || ar.sp) ? '|' + tdSeeSig() : '');
   var hit = MAP.cov[ar.id];
   if(hit && hit.key === key) return hit.cov;
   if(++MAP.covN > 400){ MAP.cov = {}; MAP.covN = 0; }
-  var cov = tdMapCover(g, ar.k, {x:ar.a[0], y:ar.a[1]}, {x:ar.b[0], y:ar.b[1]});
+  var at = tdGfCellAt(g, ar.a[0], ar.a[1]);
+  var cov = ar.sp ? tdMapHeardAt(g, at, tdMapNoiseSize(g, ar)) : tdMapCover(g, ar.k, {x:ar.a[0], y:ar.a[1]}, {x:ar.b[0], y:ar.b[1]});
+  if(ar.w && !ar.sp) cov = tdMapCoverCut(g, cov, at);
   MAP.cov[ar.id] = {key:key, cov:cov};
   return cov;
 }
@@ -502,9 +505,10 @@ function tdMapDoorDraw(x, s, open, w, rim, ink){
 /* Everybody's areas and lines, then your own drag under way, over the cards and the tokens. */
 function tdMapDrawOver(x, g, bx, P, W, H, cs, view){
   var o = tdGfOwner();
+  tdGfAurasDraw(x, g, P);
   tdMapList(o, 'gareas').forEach(function(ar){
     tdMapAreaDraw(x, g, P, tdMapAreaCov(g, ar), tdMapInk(cs, ar.s), !!ar.perm,
-                  ar.k === 'square' ? null : tdGfCellAt(g, ar.a[0], ar.a[1]));
+                  ar.k === 'square' ? null : tdGfCellAt(g, ar.a[0], ar.a[1]), ar.fx);
   });
   tdMapList(o, 'glines').forEach(function(l){ tdMapLineDraw(x, P, l.p, tdMapInk(cs, l.s)); });
   var d = MAP.drag;
@@ -513,8 +517,11 @@ function tdMapDrawOver(x, g, bx, P, W, H, cs, view){
   if(d.kind === 'draw'){ tdMapLineDraw(x, P, d.pts, mine); return; }
   if(d.kind === 'area'){
     if(!d.moved) return;
-    var cov = tdMapCover(g, d.k, d.a, d.b);
-    tdMapAreaDraw(x, g, P, cov, mine, MAP.perm, d.k === 'square' ? null : tdGfCellAt(g, d.a.x, d.a.y));
+    /* the same squares while the pointer stays on one, so a look is not drawn afresh with every move */
+    var cov = tdMapCover(g, d.k, d.a, d.b), at = tdGfCellAt(g, d.a.x, d.a.y), k = Object.keys(cov.set).join();
+    if(d.cov && d.covK === k) cov = d.cov;
+    else { d.covK = k; cov = d.cov = MAP.stop ? tdMapCoverCut(g, cov, at) : cov; }
+    tdMapAreaDraw(x, g, P, cov, mine, MAP.perm, d.k === 'square' ? null : at, MAP.fx);
     var unit = (g.sh === 'hex') ? ' hex' : ' sq';
     tdMapLabel(x, cs, W, H, P(d.b.x, d.b.y), d.k === 'square' ? cov.n + ' × ' + cov.n + unit
       : cov.n + unit + ' · ' + (cov.n * TD_GF_FT) + ' ft', mine);
@@ -523,14 +530,18 @@ function tdMapDrawOver(x, g, bx, P, W, H, cs, view){
   tdMapStrokeDraw(x, g, P, d, cs);
 }
 window.tdMapDrawOver = tdMapDrawOver;
-function tdMapAreaDraw(x, g, P, cov, ink, perm, origin){
+function tdMapAreaDraw(x, g, P, cov, ink, perm, origin, look){
   if(!cov.cells.length) return;
+  if(look) mtDrawLook(x, g, P, cov, look, origin);
   x.save();
   x.fillStyle = ink; x.strokeStyle = ink;
   x.globalAlpha = 0.26;
-  x.beginPath();
-  cov.cells.forEach(function(p){ tdMapCellSub(x, g, p, P); });
-  x.fill();
+  if(!look){
+    /* along each row in one piece: a Deafening Noise is thousands of squares */
+    x.beginPath();
+    (cov.runs || (cov.runs = tdMapRuns(cov.set, false))).forEach(function(run){ tdMapRunPath(x, g, run, P); });
+    x.fill();
+  }
   /* the edge of the squares covered, dashed until it is Permanent */
   x.globalAlpha = 0.95;
   x.lineWidth = 2;
@@ -561,30 +572,12 @@ function tdMapLineDraw(x, P, pts, ink){
   x.globalAlpha = 1; x.strokeStyle = ink; x.lineWidth = 3; x.stroke();
   x.restore();
 }
+/* The fog's brush or box as it goes. */
 function tdMapStrokeDraw(x, g, P, d, cs){
-  var br = TD_MAP_BRUSHES[d.brush] || {};
-  x.save();
-  if(d.kind === 'paint' && br.v != null){
-    x.strokeStyle = tdGfCss(cs, br.v === 0 ? '--gf-blocked' : (br.v === 2 ? '--gf-door' : '--gf-wall-rim')) || 'white';
-    x.lineWidth = 5; x.lineCap = 'round'; x.globalAlpha = 0.9;
-    if(br.v === 0) x.setLineDash([5, 4]);
-    x.beginPath();
-    Object.keys(d.edges).forEach(function(k){
-      var p = tdMapEdgePts(g, d.edges[k]), a = P(p[0].x, p[0].y), b = P(p[1].x, p[1].y);
-      x.moveTo(a.x, a.y); x.lineTo(b.x, b.y);
-    });
-    x.stroke();
-    x.restore();
-    return;
-  }
   var cells = (d.rect && d.rect.b) ? tdMapRectCells(d.rect.a, d.rect.b) : d.cells;
-  if(d.kind === 'fog'){
-    x.fillStyle = tdGfCss(cs, d.on ? '--gf-fog' : '--go') || 'black';
-    x.globalAlpha = d.on ? 0.55 : 0.3;
-  } else {
-    x.fillStyle = tdGfCss(cs, br.k ? TD_MAP_TER[br.k].ink : '--gf-blocked') || 'grey';
-    x.globalAlpha = 0.5;
-  }
+  x.save();
+  x.fillStyle = tdGfCss(cs, d.on ? '--gf-fog' : '--go') || 'black';
+  x.globalAlpha = d.on ? 0.55 : 0.3;
   x.beginPath();
   Object.keys(cells).forEach(function(k){ var p = k.split(','); tdMapCellSub(x, g, {c:+p[0], r:+p[1]}, P); });
   x.fill();
@@ -632,7 +625,7 @@ window.tdMapDrawPings = tdMapDrawPings;
 /* ── The bar ─────────────────────────────────────────────────────────────── */
 /* Each dropdown is two buttons: the tool picked, which turns it on and off, and the list (Q25 A puts Permanent at
    the list's foot). */
-function tdMapToolOn(){ return !!(MAP.paint || MAP.fog); }
+function tdMapToolOn(){ return !!MAP.fog; }
 window.tdMapToolOn = tdMapToolOn;
 function tdMapSplitHTML(gf, label, on, title, list){
   return "<span class='td-gseg td-gsplit' role='group' aria-label='" + e(title) + "'>"
@@ -641,63 +634,37 @@ function tdMapSplitHTML(gf, label, on, title, list){
     + "<button type='button' class='td-gb td-gdrop' data-gf='" + gf + "m' aria-haspopup='menu'"
     + " title='" + e(list) + "' aria-label='" + e(list) + "'>&#9662;</button></span>";
 }
-function tdMapBrushInk(id){
-  var b = TD_MAP_BRUSHES[id] || {};
-  if(b.k) return 'var(' + TD_MAP_TER[b.k].ink + ')';
-  if(b.v === 1) return 'var(--gf-wall)';
-  if(b.v === 2) return 'var(--gf-door)';
-  return 'var(--gf-fill)';
-}
-function tdMapBrushChip(css, line){
-  return "<span class='td-gchip" + (line ? ' td-gchip-ln' : '') + "' aria-hidden='true' style='--gc:" + css + "'></span>";
-}
+function tdMapBrushChip(css){ return "<span class='td-gchip' aria-hidden='true' style='--gc:" + css + "'></span>"; }
 function tdMapDmBarHTML(){
-  var br = TD_MAP_BRUSHES[MAP.brush] || TD_MAP_BRUSHES.dt;
-  return tdMapSplitHTML('paint', tdMapBrushChip(tdMapBrushInk(MAP.brush), br.v != null) + e(br.bar || br.n),
-                        MAP.paint, 'Paint', 'Brushes')
-    + tdMapSplitHTML('fog', tdMapBrushChip('var(--gf-fog)', false) + (MAP.fm === 'uncover' ? 'Uncover Fog' : 'Cover Fog'),
-                     MAP.fog, 'Fog', 'Fog');
+  return tdMapSplitHTML('fog', tdMapBrushChip('var(--gf-fog)')
+                                 + (MAP.fm === 'uncover' ? 'Uncover Fog' : (MAP.fm === 'room' && dunOn()) ? 'Uncover Room' : 'Cover Fog'),
+                        MAP.fog, 'Fog', 'Fog');
 }
 window.tdMapDmBarHTML = tdMapDmBarHTML;
 function tdMapRulerBarHTML(){
-  return tdMapSplitHTML('rul', e(TD_MAP_TOOLS[MAP.rt] || 'Ruler'), !!GF.ruler, 'Measure and mark', 'Tools');
+  return tdMapSplitHTML('rul', e(MAP.rt === 'noise' ? tdMapNoiseName(MAP.noise) + ' Noise' : TD_MAP_TOOLS[MAP.rt] || 'Ruler'), !!GF.ruler, 'Measure and mark', 'Tools');
 }
 window.tdMapRulerBarHTML = tdMapRulerBarHTML;
 function tdMapBar(gf, x, y){
   switch(gf){
     case 'rul':    tdMapUse(GF.ruler ? '' : 'rul'); return;
     case 'rulm':   tdMapRulerMenu(x, y); return;
-    case 'paint':  tdMapUse(MAP.paint ? '' : 'paint'); return;
-    case 'paintm': tdMapPaintMenu(x, y); return;
     case 'fog':    tdMapUse(MAP.fog ? '' : 'fog'); return;
     case 'fogm':   tdMapFogMenu(x, y); return;
     case 'notes':  if(typeof tdNotesToggle === 'function') tdNotesToggle(); return;
   }
 }
 window.tdMapBar = tdMapBar;
-/* One tool at a time across the three dropdowns and the picture's lining up; '' puts them all down. */
+/* One tool at a time across the two dropdowns; '' puts them both down. */
 function tdMapUse(w){
   MAP.drag = null;
-  if((w === 'paint' || w === 'fog') && !tdGfIsDm()) w = '';
+  if(w === 'fog' && !tdGfIsDm()) w = '';
   GF.ruler = (w === 'rul');
-  MAP.paint = (w === 'paint');
   MAP.fog = (w === 'fog');
-  if(w){ GF.adj = false; GF.live = null; GF.adjDrag = null; }
-  if(!GF.ruler && GF.rul) tdGfRulEnd();
+  if(!GF.ruler && GF.rul) tdGfRulEnd(true);
   tdRender();
 }
 window.tdMapUse = tdMapUse;
-function tdMapPaintMenu(x, y){
-  if(!tdGfIsDm()) return;
-  var row = function(id){
-    var b = TD_MAP_BRUSHES[id];
-    return {label:b.n, on:MAP.brush === id, chip:tdMapBrushInk(id), chipLine:b.v != null,
-            act:function(){ tdCloseMenu(); MAP.brush = id; tdMapUse('paint'); }};
-  };
-  tdCloseMenu();
-  tdShowMenu('Paint', [{head:'Squares'}].concat(TD_MAP_SQ_BRUSHES.map(row), [{head:'Lines'}],
-                                                 TD_MAP_LN_BRUSHES.map(row)), '', x, y);
-}
 /* A spectator measures for themself alone: Ruler and Movement. */
 function tdMapRulerMenu(x, y){
   var full = !!TD.board && !TD.watching, o = tdGfOwner(), dm = tdGfIsDm();
@@ -705,6 +672,13 @@ function tdMapRulerMenu(x, y){
     return {label:TD_MAP_TOOLS[id], on:MAP.rt === id, act:function(){ tdCloseMenu(); MAP.rt = id; tdMapUse('rul'); }};
   });
   if(full && o){
+    rows.push({head:'Noise'}, {label:'Noise', chips:TD_MAP_NOISES.map(function(n){
+      return {label:n[1], name:n[1] + ', ' + n[0] + ' squares', on:MAP.rt === 'noise' && MAP.noise === n[0],
+              act:function(){ tdCloseMenu(); MAP.rt = 'noise'; MAP.noise = n[0]; tdMapUse('rul'); }};
+    })}, {head:'Area look'}, {label:'Area look', chips:MT_LOOKS.map(function(l){
+      return {label:l[1], on:(MAP.fx || '') === l[0], chip:l[0] ? 'var(--mt-fx-' + l[0] + ')' : 'var(--go)',
+              act:function(){ tdCloseMenu(); MAP.fx = l[0]; }};
+    })});
     var all = tdMapList(o, 'glines'), mine = all.filter(function(l){ return l.s === TD.side; });
     if(mine.length || (dm && all.length)) rows.push({sep:true});
     if(mine.length) rows.push({label:'Erase my lines', act:function(){
@@ -718,6 +692,7 @@ function tdMapRulerMenu(x, y){
       tdGfOverSoon();
     }});
     rows.push({sep:true});
+    rows.push({label:'Stop at walls', on:!!MAP.stop, box:true, act:function(){ tdCloseMenu(); MAP.stop = !MAP.stop; }});
     rows.push({label:'Permanent', on:!!MAP.perm, box:true, act:function(){ tdCloseMenu(); MAP.perm = !MAP.perm; }});
   }
   tdCloseMenu();
@@ -728,10 +703,18 @@ function tdMapFogMenu(x, y){
   tdCloseMenu();
   tdShowMenu('Fog', [
     {label:'Cover', on:MAP.fm !== 'uncover', act:function(){ tdCloseMenu(); MAP.fm = 'cover'; tdMapUse('fog'); }},
-    {label:'Uncover', on:MAP.fm === 'uncover', act:function(){ tdCloseMenu(); MAP.fm = 'uncover'; tdMapUse('fog'); }},
+    {label:'Uncover', on:MAP.fm === 'uncover', act:function(){ tdCloseMenu(); MAP.fm = 'uncover'; tdMapUse('fog'); }}]
+    /* a dungeon's rooms, each with one click, and its other floors (cat_rbdunmap.js) */
+    .concat(dunOn() ? [{label:'Uncover room', on:MAP.fm === 'room', hint:'Click a room', act:function(){ tdCloseMenu(); MAP.fm = 'room'; tdMapUse('fog'); }}] : [], [
+    {sep:true},
+    {label:'Uncover what the tokens see', act:function(){ tdCloseMenu(); tdSeeAll(); }},
+    {label:'As the tokens move', on:tdSeeAutoOn(), box:true, act:function(){ tdCloseMenu(); tdSeeAuto(); }},
     {sep:true},
     {label:'Cover all', act:function(){ tdCloseMenu(); tdMapFogAll(true); }},
-    {label:'Uncover all', act:function(){ tdCloseMenu(); tdMapFogAll(false); }}], '', x, y);
+    {label:'Uncover all', act:function(){ tdCloseMenu(); tdMapFogAll(false); }}],
+    (dunOn() && dunOn().n > 1) ? [
+    {label:'Cover every floor', act:function(){ tdCloseMenu(); dunFogEvery(true); }},
+    {label:'Uncover every floor', act:function(){ tdCloseMenu(); dunFogEvery(false); }}] : []), '', x, y);
 }
 function tdMapFogAll(on){
   var o = tdGfOwner();
@@ -746,15 +729,15 @@ function tdMapFogAll(on){
 /* ── The pointer ─────────────────────────────────────────────────────────── */
 /* Heard before the board's own press (tdGfDown); true when a tool took it. */
 function tdMapDown(ev, view){
-  if(!GF.ruler && !MAP.paint && !MAP.fog) return false;
+  if(!GF.ruler && !MAP.fog) return false;
   var u = tdGfUnitAt(view, ev.clientX, ev.clientY);
   if(!u) return false;
-  if(MAP.paint || MAP.fog){
-    if(!tdGfIsDm()){ MAP.paint = MAP.fog = false; return false; }
+  if(MAP.fog){
+    if(!tdGfIsDm()){ MAP.fog = false; return false; }
     tdGfTake(ev);
-    MAP.drag = {kind:MAP.paint ? 'paint' : 'fog', view:view, brush:MAP.brush, on:MAP.fm !== 'uncover',
-                cells:{}, edges:{}, last:null, x:ev.clientX, y:ev.clientY, moved:false,
-                rect:(MAP.fog && ev.shiftKey) ? {a:tdGfCellAt(u.g, u.ux, u.uy), b:null} : null};
+    if(MAP.fm === 'room' && dunOn()){ dunFogRoom(u); return true; }
+    MAP.drag = {kind:'fog', view:view, on:MAP.fm !== 'uncover', cells:{}, last:null, x:ev.clientX, y:ev.clientY, moved:false,
+                rect:ev.shiftKey ? {a:tdGfCellAt(u.g, u.ux, u.uy), b:null} : null};
     tdMapStroke(MAP.drag, u);
     tdGfOverSoon();
     return true;
@@ -764,6 +747,7 @@ function tdMapDown(ev, view){
   if(rt === 'rul' || rt === 'mv'){ tdGfRulStart(ev, view, rt === 'mv'); return true; }
   if(!TD.board || TD.watching) return true;
   if(rt === 'ping'){ tdMapPing(u.ux, u.uy); return true; }
+  if(rt === 'noise'){ tdMapNoiseAt(tdGfCellAt(u.g, u.ux, u.uy), MAP.noise); return true; }
   if(rt === 'draw'){
     MAP.drag = {kind:'draw', view:view, pts:[[u.ux, u.uy]], x:ev.clientX, y:ev.clientY, moved:false};
     return true;
@@ -780,7 +764,7 @@ function tdMapMove(ev){
   var u = d.view ? tdGfUnitAt(d.view, ev.clientX, ev.clientY) : null;
   if(!u) return;
   if(!d.moved && Math.abs(ev.clientX - d.x) + Math.abs(ev.clientY - d.y) >= 4) d.moved = true;
-  if(d.kind === 'paint' || d.kind === 'fog') tdMapStroke(d, u);
+  if(d.kind === 'fog') tdMapStroke(d, u);
   else if(d.kind === 'area') d.b = {x:u.ux, y:u.uy};
   else if(d.kind === 'draw'){
     /* Shift held: straight from where it started (Q14 A) */
@@ -798,8 +782,7 @@ function tdMapUp(ev, cancel){
   var d = MAP.drag;
   MAP.drag = null;
   if(!cancel && d){
-    if(d.kind === 'paint') tdMapPaintDone(d);
-    else if(d.kind === 'fog') tdMapFogDone(d);
+    if(d.kind === 'fog') tdMapFogDone(d);
     else if(d.kind === 'draw') tdMapLineDone(d);
     else if(d.kind === 'area') tdMapAreaDone(d);
   }
@@ -811,38 +794,16 @@ function tdMapStroke(d, u){
   var g = u.g, to = {x:u.ux, y:u.uy}, from = d.last || to;
   d.last = to;
   if(d.rect){ d.rect.b = tdGfCellAt(g, u.ux, u.uy); return; }
-  var line = (d.kind === 'paint') && TD_MAP_BRUSHES[d.brush].v != null, first = (from === to);
+  var first = (from === to);
   var len = Math.sqrt((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y));
   var n = Math.max(1, Math.ceil(len / 0.12));
   for(var i = (first ? n : 1); i <= n; i++){
     var px = from.x + (to.x - from.x) * i / n, py = from.y + (to.y - from.y) * i / n;
-    if(line){
-      var e = tdMapEdgeAt(g, px, py, first ? 0.35 : 0.3, !first);
-      if(e) d.edges[tdMapEdgeKey(e)] = e;
-    } else {
-      var c = tdMapCellIn(g, px, py);
-      if(c) d.cells[c.c + ',' + c.r] = 1;
-    }
+    var c = tdMapCellIn(g, px, py);
+    if(c) d.cells[c.c + ',' + c.r] = 1;
   }
 }
-/* Let go, a stroke is one action, of the squares or lines it changes, so one Undo takes it back. */
-function tdMapPaintDone(d){
-  var o = tdGfOwner(), br = TD_MAP_BRUSHES[d.brush];
-  if(!tdGfIsDm() || !o || !br) return;
-  if(br.v != null){
-    var ed = tdMapEdges(o), list = [];
-    Object.keys(d.edges).forEach(function(k){
-      var was = ed[k] || 0;
-      if(br.v === 0 ? was : (br.v === 1 ? was !== 1 : (was !== 2 && was !== 3))) list.push(d.edges[k].slice(0, 3));
-    });
-    if(list.length) tdDo({t:'gedge', v:br.v, edges:list.slice(0, 5000)});
-    return;
-  }
-  var ter = tdMapCells(tdMapList(o, 'gter')), cells = {};
-  Object.keys(d.cells).forEach(function(k){ if((ter[k] || 0) !== br.k) cells[k] = 1; });
-  var runs = tdMapRuns(cells, false);
-  if(runs.length) tdDo({t:'gpaint', k:br.k, cells:runs});
-}
+/* Let go, a stroke is one action, of the squares it changes, so one Undo takes it back. */
 function tdMapFogDone(d){
   var o = tdGfOwner();
   if(!tdGfIsDm() || !o) return;
@@ -886,6 +847,18 @@ function tdMapAreaDone(d){
   var g = tdGfGrid(), A0 = tdGfCellAt(g, d.a.x, d.a.y), B0 = tdGfCellAt(g, d.b.x, d.b.y);
   if(A0.c === B0.c && A0.r === B0.r) return;
   var ar = {id:tdUid('tk'), s:TD.side, k:d.k, a:[tdMapR2(d.a.x), tdMapR2(d.a.y)], b:[tdMapR2(d.b.x), tdMapR2(d.b.y)]};
+  if(MAP.stop) ar.w = true;
+  if(MAP.fx) ar.fx = MAP.fx;
+  tdMapAreaPut(ar);
+}
+/* A Noise made at a square, as far as its Noise Level is heard (tdMapHeardAt, cat_rbsee.js). */
+function tdMapNoiseAt(c, n){
+  var g = tdGfGrid(), m = tdGfMid(g, c.c, c.r), k = g.sh === 'hex' ? TD_GF_R3 : 1, x = tdMapR2(m.x), y = tdMapR2(m.y);
+  /* its end is that far below it, or above it near the foot of a large map (tgPt, cat_guard.js) */
+  var to = y + n * k > 2 * TG_GRID_MOST ? y - n * k : y + n * k;
+  tdMapAreaPut({id:tdUid('tk'), s:TD.side, k:'circle', a:[x, y], b:[x, tdMapR2(to)], sp:true});
+}
+function tdMapAreaPut(ar){
   if(MAP.perm) ar.perm = true;
   if(tdMapList(tdGfOwner(), 'gareas').length >= TG_AREAS_MOST){
     if(typeof toast === 'function') toast('This map holds no more areas');
@@ -976,7 +949,7 @@ function tdMapLast(){
   });
   return best;
 }
-/* After a drag let go of: your last mark, then Paint or Fog; never while a menu, a window or a field has the key. */
+/* After a drag let go of: your last mark, then Fog; never while a menu, a window or a field has the key. */
 function tdMapEsc(ev){
   if(MAP.drag){ MAP.drag = null; tdGfApplySoon(); return true; }
   var t = ev.target;
@@ -988,7 +961,7 @@ function tdMapEsc(ev){
   if(!view || view.offsetParent === null) return false;
   var last = tdMapLast();
   if(last){ tdMapErase(last.kind, [last.id]); return true; }
-  if(MAP.paint || MAP.fog){ tdMapUse(''); return true; }
+  if(MAP.fog){ tdMapUse(''); return true; }
   return false;
 }
 window.tdMapEsc = tdMapEsc;
@@ -1024,11 +997,12 @@ function tdMapMenu(ev){
       tdDo({t:'gdoor', c:e[0], r:e[1], d:e[2], open:v === 2});
       tdGfApplySoon();
     }});
+    rows = rows.concat(dunMenuRows(u));
   }
   var ln = tdMapLineAt(o, u);
   if(ln) rows.push({label:'Erase line', hint:tdMapSideName(ln.s), act:function(){ tdCloseMenu(); tdMapErase('gline', [ln.id]); }});
   var ar = tdMapAreaAt(o, u);
-  if(ar) rows.push({label:'Delete ' + TD_MAP_TOOLS[ar.k] + ' area', hint:tdMapSideName(ar.s), act:function(){
+  if(ar) rows.push({label:'Delete ' + (ar.sp ? tdMapNoiseName(tdMapNoiseSize(u.g, ar)) + ' Noise' : TD_MAP_TOOLS[ar.k] + ' area'), hint:tdMapSideName(ar.s), act:function(){
     tdCloseMenu();
     tdMapErase('garea', [ar.id]);
   }});
@@ -1069,6 +1043,7 @@ function tdMapThumbPic(id){
       TD_MAP_THUMB.imgs[id] = img;
       var d = document.getElementById('tdMoreDrop');
       if(d && !d.hidden) tdMapThumbsDraw(d);
+      dunListed();
     };
     img.src = data;
   }, function(){});
@@ -1089,6 +1064,8 @@ function tdMapThumb(can, m){
   x.fillRect(bx.x, bx.y, bx.w, bx.h);
   var p = g.pic, img = p ? tdMapThumbPic(p.id) : null;
   if(img) x.drawImage(img, bx.x + p.x * bx.w, bx.y + p.y * bx.h, p.w * bx.w, p.h * bx.h);
+  var dpic = dunThumb(m, W, H);
+  if(dpic) x.drawImage(dpic, bx.x, bx.y, bx.w, bx.h);
   tdMapDrawUnder(x, g, bx, f, cs, m);
   if(g.ln !== false){
     x.globalAlpha = 0.45;
@@ -1163,7 +1140,7 @@ function tdFogSig(h){
 function tdFogFilter(a){
   if(!tdFogOn() || !a) return '';
   var h = tdFogHidden(TD.board);
-  if(tdFogSig(h) !== FOG.sent) return 'state';
+  if(tdFogSig(h) !== FOG.sent || dunSends(a)) return 'state';
   if(a.t === 'gfog') return 'state';
   if(a.t === 'gpaint' || a.t === 'gedge' || a.t === 'gdoor') return (h.any && tdFogTouches(a, h)) ? 'state' : '';
   if(a.uid && (h.cards[a.uid] || h.toks[a.uid] || h.ctrs[a.uid])) return 'drop';

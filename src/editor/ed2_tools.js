@@ -2218,9 +2218,11 @@ function backupPayload(){
 /* Each picture under a saved map, as the text it is kept as (tdGfPicsOf, cat_rbgrid.js), under its own name. */
 function _backupMapPics(zip){
   if(!window.REBIRTH||typeof window.tdMapsLoad!=='function'||typeof window.tdGfPicsOf!=='function') return Promise.resolve(0);
-  var maps=window.tdMapsLoad();
-  if(!maps.length) return Promise.resolve(0);
-  return new Promise(function(res){ window.tdGfPicsOf(maps,res); }).then(function(pics){
+  var maps=window.tdMapsLoad(), kept=(typeof window.rbKeepPics==='function')?window.rbKeepPics():Promise.resolve([]);
+  return kept.then(function(more){
+    maps=maps.concat(more);
+    return maps.length?new Promise(function(res){ window.tdGfPicsOf(maps,res); }):{};
+  }).then(function(pics){
     var ids=Object.keys(pics||{}), n=0;
     return ids.reduce(function(pr,id){
       return pr.then(function(){ return zip.add('mappics/'+id,pics[id]).then(function(){ n++; }); });
@@ -2229,11 +2231,21 @@ function _backupMapPics(zip){
 }
 /* Adds, as packs do: a map of the backup's replaces the one of its name here, and every other map stays. */
 function _restoreMaps(rb,z){
-  if(!rb||typeof window.tdMapsRestore!=='function') return null;
+  if(typeof window.tdMapsRestore!=='function') return null;
   var ents=z.entries.filter(function(e){ return /^mappics\/p[0-9a-f]{8,24}$/.test(e.name); }), pics={};
   return ents.reduce(function(pr,ent){
     return pr.then(function(){ return z.text(ent).then(function(t){ pics[ent.name.slice(8)]=t; }); });
-  },Promise.resolve()).then(function(){ return window.tdMapsRestore(rb,pics); });
+  },Promise.resolve()).then(function(){ return (rb||ents.length)?window.tdMapsRestore(rb||{},pics):null; });
+}
+/* The saved tables, stamps and earlier versions (cat_rbsaves.js), read before the payload is put together. */
+var _backupKept=null;
+function _backupKeptRead(){
+  _backupKept=null;
+  if(!window.REBIRTH||typeof window.rbKeepForBackup!=='function') return Promise.resolve();
+  return window.rbKeepForBackup().then(function(l){ _backupKept=l.length?l:null; });
+}
+function _restoreKept(list){
+  return (Array.isArray(list)&&typeof window.rbKeepRestore==='function')?window.rbKeepRestore(list):null;
 }
 /* By name, adding: a pack replaces one of its name only, and a backup before version 5 has none and must not wipe them. */
 function _restorePacks(packs){
@@ -2603,9 +2615,10 @@ window.edExportBackupZip=function(opts){
     return next();
   }).then(function(){
     paint('Adding the maps\u2019 pictures\u2026',true);
-    return _backupMapPics(zip).then(function(n){ mapPics=n; });
+    return _backupMapPics(zip).then(function(n){ mapPics=n; return _backupKeptRead(); });
   }).then(function(){
     var p=backupPayload();
+    if(_backupKept) p.rbkept=_backupKept;
     p.embeddedArt=embedded;
     if(unreadable.length) p.unreadableArt=unreadable.slice();
     var rows=[EXPORT_COLS.join(',')];
@@ -2620,10 +2633,10 @@ window.edExportBackupZip=function(opts){
       'cards: '+p.cards.length,
       'pictures from the app\'s art store: '+embedded,
       '',
-      'backup.json  - every card, saga, watermark, saved look and setting'+(p.rbmaps?', and the saved maps':''),
+      'backup.json  - every card, saga, watermark, saved look and setting'+(p.rbmaps||p.rbkept?', and the saved maps, tables and stamps':''),
       'cards.csv    - the same cards, readable in Excel',
       'art/         - every picture stored inside the app, under its own key',
-      (p.rbmaps?'mappics/     - the pictures under the saved maps ('+mapPics+'), each as text':null),
+      (p.rbmaps||mapPics?'mappics/     - the pictures under the saved maps and tables ('+mapPics+'), each as text':null),
       '',
       'Restore it with Import > Full backup > Restore a backup. A restore',
       'REPLACES the catalogue it is restored into.',
@@ -2793,6 +2806,7 @@ function _restoreBackupZip(f){
   })
     .then(function(){ return _restorePacks(data.packs); })
     .then(function(){ return _restoreMaps(data.rbmaps,z); })
+    .then(function(){ return _restoreKept(data.rbkept); })
     .then(function(){ return ensureSagaRecords(); })
     .then(function(){
       busyDone();

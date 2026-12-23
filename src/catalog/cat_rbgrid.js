@@ -14,7 +14,7 @@ var TD_GF_ICON_KEY = 'conjure_rb_icon';
 /* Under Cloudflare's message size, as a Saga's pieces are (sagapart). */
 var TD_GF_PART = 180000;
 var GF = {view:{z:1, cx:0.5, cy:0.5}, vkey:'', imgs:{}, data:{}, parts:{}, asked:{}, missing:{},
-          loading:{}, sent:{}, ruler:false, rul:null, adj:false, live:null, adjDrag:null,
+          loading:{}, sent:{}, ruler:false, rul:null,
           drag:null, pan:null, hov:null, hovKey:'', raf:0, rafO:0, unscaling:false, db:null, dbq:null,
           looked:{}, pick:null, px:0, py:0, rulT:0, rulX:0};
 
@@ -36,8 +36,9 @@ function tdGfGrid(){
   return tdGfClean(b && b.grid);
 }
 function tdGfMapKey(){
+  /* on a dungeon, with the floor that is up (cat_rbdunmap.js) */
   var o = tdGfOwner();
-  return String((o && o.map) || '').toLowerCase();
+  return dunKey(o && o.map, (o && o.dun) ? o.dun.fl : 0);
 }
 function tdGfSeatOf(b){
   return (typeof tdRbSideOf === 'function') ? tdRbSideOf(b) : 'a';
@@ -159,8 +160,11 @@ TD_ACT.gtok = function(b, a){
 TD_ACT.gmove = function(b, a){
   var t = tdGfTokIn(b, a.uid);
   if(!t) return;
-  t.c = tgIntOr(a.c, 0, 99, t.c);
-  t.r = tgIntOr(a.r, 0, 99, t.r);
+  t.c = tgIntOr(a.c, 0, TG_GRID_MOST - 1, t.c);
+  t.r = tgIntOr(a.r, 0, TG_GRID_MOST - 1, t.r);
+  /* mv: the turn, and what this move costs of its Movement (cat_rbsee.js) */
+  var mv = tgMoved(a.mv);
+  if(mv) t.mv = [mv[0], mv[1] + ((Array.isArray(t.mv) && t.mv[0] === mv[0]) ? t.mv[1] : 0)];
 };
 TD_ACT.gset = function(b, a){
   var t = tdGfTokIn(b, a.uid);
@@ -173,11 +177,19 @@ TD_ACT.gset = function(b, a){
   }
   if(a.rot != null){ var r = tgIntOr(a.rot, 0, 5, 0); if(r) t.rot = r; else delete t.rot; }
   if(a.col != null){ var c = tgGCol(a.col); if(c) t.col = c; else delete t.col; }
-  if(a.c != null) t.c = tgIntOr(a.c, 0, 99, t.c);
-  if(a.r != null) t.r = tgIntOr(a.r, 0, 99, t.r);
+  if(a.c != null) t.c = tgIntOr(a.c, 0, TG_GRID_MOST - 1, t.c);
+  if(a.r != null) t.r = tgIntOr(a.r, 0, TG_GRID_MOST - 1, t.r);
+  if(a.m != null){ var mk = tgField('GMAP', a.m); if(mk) t.m = mk; else delete t.m; }
   /* cd: the card it is connected to, by uid, on any board; '' disconnects it */
   if(a.cd != null){ if(typeof a.cd === 'string' && TG_UID.test(a.cd)) t.cd = a.cd; else delete t.cd; }
   if(a.hid != null){ if(a.hid === true) t.hid = true; else delete t.hid; }
+  if(a.pl != null){ if(a.pl === true) t.pl = true; else delete t.pl; }
+  if(a.mv != null) delete t.mv;
+  [['cn', 15], ['au', TG_AURA_MOST], ['mo', 99]].forEach(function(p){
+    if(a[p[0]] == null) return;
+    var n = tgInt(a[p[0]], 0, p[1]);
+    if(n) t[p[0]] = n; else delete t[p[0]];
+  });
 };
 TD_ACT.gdel = function(b, a){
   var gone = {};
@@ -231,6 +243,7 @@ function tdGfActionWords(a, board, before, beforeName){
         case 'nopic': return 'took the picture off the map';
       }
       return '';
+    case 'dun': case 'dunset': return dunActionWords(a, board);
     case 'gpers': return 'turned persistent tokens ' + (a.on ? 'on' : 'off');
     case 'gtok':  return 'put down the token ' + ((a.tok && tgLab(a.tok.lab)) || '');
     case 'gset':
@@ -242,6 +255,11 @@ function tdGfActionWords(a, board, before, beforeName){
         var ht = tdGfTokIn(board, a.uid);
         return (a.hid ? 'hid the token ' : 'showed the token ') + (ht ? ht.lab : '') + (a.hid ? ' from the players' : ' to the players');
       }
+      if(a.cn != null){
+        var ct = tdGfTokIn(board, a.uid), cw = ct ? tdGfCondWords(ct) : '';
+        return ct ? (cw ? 'made the token ' + ct.lab + ' ' + cw : 'cleared the conditions of the token ' + ct.lab) : '';
+      }
+      if(a.au != null || a.mo != null || a.mv != null || a.pl != null) return '';
       /* a "My token" following its owner's new icon says nothing of its own */
       if(a.col != null) return '';
       if(a.lab != null) return 'renamed a token ' + tgLab(a.lab);
@@ -267,6 +285,8 @@ function tdGfPack(b, out){
   if(g) out.grid = g;
   if(b.gpers) out.gpers = true;
   if(b.gn) out.gn = b.gn;
+  dunPack(b, out);
+  if(b.gfr) out.gfr = b.gfr;
   var ts = tdGfToks(b).map(function(t){ return tgGTok(t); }).filter(Boolean);
   if(ts.length) out.gtoks = ts;
   var ic = b.icon ? tgIcon(b.icon) : null;
@@ -284,6 +304,9 @@ function tdGfUnpack(data, board){
   if(data.gpers === true) board.gpers = true;
   var gn = tgInt(data.gn, 0, 1e9);
   if(gn) board.gn = gn;
+  dunUnpack(data, board);
+  var gfr = dunFramesClean(data.gfr);
+  if(gfr) board.gfr = gfr;
   if(Array.isArray(data.gtoks)){
     var ts = data.gtoks.slice(0, 500).map(function(t){ return tgGTok(t); }).filter(Boolean);
     if(ts.length) board.gtoks = ts;
@@ -309,13 +332,14 @@ function tdGfBarHTML(){
       + " title='" + e(title) + "'>" + label + "</button>";
   };
   var h = "<div class='td-gbar' role='toolbar' aria-label='The map'>";
-  if(dm){
+  /* a dungeon's own tools take the place of the shape's (cat_rbdunmap.js) */
+  if(dm && dunOn()) h += dunBarHTML(btn, g) + ((typeof tdMapDmBarHTML === 'function') ? tdMapDmBarHTML() : '');
+  else if(dm){
     h += "<span class='td-gseg' role='group' aria-label='Squares or hexes'>"
       + btn('sq', 'Squares', g.sh === 'sq', 'A grid of squares')
       + btn('hex', 'Hexes', g.sh === 'hex', 'A grid of flat-topped hexes') + "</span>"
       + btn('size', g.c + ' &times; ' + g.r, null, 'Columns and rows')
-      + (GF.adj ? btn('pic', 'Moving the picture', true, 'Done moving the picture (Esc)')
-                : btn('pic', 'Picture&hellip;', null, 'A picture under the map'))
+      + btn('dunnew', 'Dungeon&hellip;', null, 'Make or load a dungeon: the Dungeon Builder')
       + btn('ln', 'Grid lines', g.ln !== false, 'Show or hide the grid lines');
     if(typeof tdMapDmBarHTML === 'function') h += tdMapDmBarHTML();
   }
@@ -332,6 +356,7 @@ function tdGfBarHTML(){
     + btn('tok', '+ Token', null, 'Put a token on the map, with a label of up to three characters');
   h += ((typeof tdMapRulerBarHTML === 'function') ? tdMapRulerBarHTML()
          : btn('rul', 'Ruler', !!GF.ruler, 'Measure: drag from one square to another (Esc stops)'))
+    + ((dunOn() && dunCan3d()) ? btn('dunview', '3D', dunView() === '3d', 'The dungeon standing up off the table, or flat. Only for you') : '')
     + btn('fit', 'Fit', null, 'The whole map in view');
   return h + "</div>";
 }
@@ -428,13 +453,14 @@ function tdGfTokHTML(g, u, v, rc, dm){
     + " data-gseat='" + tdRbSeat(v.seat) + "' data-glab='" + e(t.lab) + "'"
     + (t.cd ? " data-gcd='" + e(t.cd) + "'" : '')
     + (TD_GF_LIGHT_INK[t.col] ? " data-ink='lt'" : '')
-    + " title='" + e(t.lab + ' — ' + tdGfOwnerName(v)) + "'"
+    + " title='" + e(t.lab + ' — ' + tdGfOwnerName(v) + (t.cn ? ', ' + tdGfCondWords(t) : '')) + "'"
     + " style='left:" + pc(rc.x / u.w) + ";top:" + pc(rc.y / u.h)
     + ";width:" + pc(rc.w / u.w) + ";height:" + pc(rc.h / u.h)
     + ";--gt:" + tdGfColVar(t.col, v.seat) + ";--gts:" + (Math.min(rc.w, rc.h) * fit).toFixed(3)
     + (rot ? ';--gr:' + rot + 'deg' : '') + "'>"
     + (orb ? "<span class='td-gorb' aria-hidden='true'>" + orb + "</span>"
            : "<span class='td-gtlab'>" + e(t.lab) + "</span>")
+    + tdGfCondsHTML(t)
     + ((dm && long) ? "<button type='button' class='td-gtrot' data-gtrot='" + e(t.uid) + "'"
         + " title='Turn it' aria-label='" + e('Turn the token ' + t.lab) + "'>&#10227;</button>" : '')
     + "</div>";
@@ -446,6 +472,7 @@ function tdGfAfterRender(host){
   var vs = (host || document).querySelectorAll('.td-gview');
   for(var i = 0; i < vs.length; i++) tdGfFrame(vs[i]);
   if(typeof tdNotesSync === 'function') tdNotesSync();
+  tdSeeSoon();
   if(vs.length) tdGfWinsOffBar();
 }
 /* What a card carries on its art wherever its face is drawn: a copy of each token connected to it, side by side, and the damage on a card with no Health as a red Health icon to their right (Q5 B); a card with Health shows what is left in its own HP icon. */
@@ -539,7 +566,6 @@ function tdGfFrame(view){
   if(key !== GF.vkey){ GF.vkey = key; GF.view = {z:1, cx:0.5, cy:0.5}; }
   tdGfClamp(view);
   view.classList.toggle('td-gruling', !!GF.ruler || (typeof tdMapToolOn === 'function' && tdMapToolOn()));
-  view.classList.toggle('td-gadj', !!GF.adj && tdGfIsDm());
   tdGfPicNeed();
   tdGfApply(view);
   if(GF.hov) tdGfGlowApply();
@@ -706,7 +732,9 @@ function tdGfDraw(view, W, H, f){
   x.scale(f.z, f.z);
   x.fillStyle = cs.borderTopColor;
   x.fillRect(bx.x, bx.y, bx.w, bx.h);
-  var p = GF.live || g.pic;
+  /* a dungeon in the picture's place: stood up on the 3D table (cat_rbdun3d.js), or drawn flat here */
+  var p = dunOn() ? null : g.pic;
+  if(!p && dunOn() && !(dun3d() && DUNT.cur)) dunDrawFlat(x, g, bx, f, cs, dun3d());
   if(p){
     var img = GF.imgs[p.id];
     x.save();
@@ -727,6 +755,7 @@ function tdGfDraw(view, W, H, f){
     x.lineWidth = 1 / f.z;
     tdGfLines(x, g, bx, f, W, H);
   }
+  if(g.nb) mtNumbers(x, g, bx, f, W, H, cs);
   if(typeof tdMapDrawAbove === 'function') tdMapDrawAbove(x, g, bx, f, cs);
   x.restore();
   /* on ConJure's 3D table this canvas is the Field's picture under the cards (cat_table3d_rb.js) */
@@ -798,29 +827,17 @@ function tdGfDrawOver(view, W, H, f){
     x.fill();
     x.restore();
   }
-  var p = GF.live || g.pic;
-  if(GF.adj && p && tdGfIsDm()){
-    var a = P(p.x * bx.u.w, p.y * bx.u.h), b = P((p.x + p.w) * bx.u.w, (p.y + p.h) * bx.u.h);
-    x.save();
-    x.strokeStyle = tdGfCss(cs, '--go') || tdGfCss(cs, '--seat-a');
-    x.lineWidth = 2;
-    x.setLineDash([7, 5]);
-    x.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
-    x.setLineDash([]);
-    x.fillStyle = x.strokeStyle;
-    [[a.x, a.y], [b.x, a.y], [a.x, b.y], [b.x, b.y]].forEach(function(c){ x.fillRect(c[0] - 6, c[1] - 6, 12, 12); });
-    x.restore();
-  }
+  dunDrawOver(x, g, bx, P, cs);
   if(typeof tdMapDrawOver === 'function') tdMapDrawOver(x, g, bx, P, W, H, cs, view);
   var rulers = [], next = 0;
   if(GF.rul && GF.rul.held && GF.rul.view === view)
-    rulers.push({a:GF.rul.a, b:GF.rul.b, seat:tdRbSeat(TD.side), mv:!!GF.rul.mv});
+    rulers.push({a:GF.rul.a, b:GF.rul.b, seat:tdRbSeat(TD.side), mv:!!GF.rul.mv, pts:GF.rul.pts, tok:GF.rul.tok});
   if(tdGfTable() && typeof TBL !== 'undefined' && TBL.ptrs){
     var now = Date.now();
     Object.keys(TBL.ptrs).forEach(function(s){
       var q = TBL.ptrs[s];
       if(!q || q.off || q.rx == null || q.ry == null || q.zone !== 'field' || now - q.at > TD_PTR_MS) return;
-      rulers.push({a:{fx:q.rx, fy:q.ry}, b:{fx:q.fx, fy:q.fy}, seat:tdRbSeat(s), mv:!!q.rm});
+      rulers.push({a:{fx:q.rx, fy:q.ry}, b:{fx:q.fx, fy:q.fy}, seat:tdRbSeat(s), mv:!!q.rm, pts:tdGfTurns(q.rp), tok:q.rt});
       var left = TD_PTR_MS - (now - q.at);
       if(!next || left < next) next = left;
     });
@@ -831,11 +848,18 @@ function tdGfDrawOver(view, W, H, f){
   rulers.forEach(function(R){ tdGfRulerDraw(x, g, bx, P, W, H, R, cs); });
   if(typeof tdMapDrawPings === 'function') tdMapDrawPings(x, g, bx, P, cs);
 }
+/* Two numbers a square, as a cursor carries them. */
+function tdGfTurns(l){
+  var out = [];
+  for(var i = 0; i + 1 < (l || []).length; i += 2) out.push({c:l[i], r:l[i + 1]});
+  return out;
+}
 function tdGfRulerDraw(x, g, bx, P, W, H, R, cs){
   var cellOf = function(q){ return tdGfCellAt(g, ((+q.fx || 0) * W - bx.x) / bx.s, ((+q.fy || 0) * H - bx.y) / bx.s); };
   var A = cellOf(R.a), B = cellOf(R.b), n = tdGfSteps(g, A, B);
   /* Movement counts the painted squares, and goes red where a wall or a closed door is in the way (cat_rbmap.js) */
-  var mv = (R.mv && typeof tdMapMoveOf === 'function') ? tdMapMoveOf(g, A, B) : null;
+  var hit = R.tok ? tdGfFind(R.tok) : null, pts = [A].concat(R.pts || [], [B]);
+  var mv = R.mv ? tdMvPath(g, pts, hit && tdMvFlies(hit.t)) : null;
   var ink = (mv && mv.cost < 0) ? (tdGfCss(cs, '--gf-blocked') || 'red')
     : (tdGfCss(cs, '--seat-' + R.seat) || tdGfCss(cs, '--go') || 'gold');
   var ma = tdGfMid(g, A.c, A.r), mb = tdGfMid(g, B.c, B.r), pa = P(ma.x, ma.y), pb = P(mb.x, mb.y);
@@ -851,11 +875,14 @@ function tdGfRulerDraw(x, g, bx, P, W, H, R, cs){
   x.globalAlpha = 1;
   x.lineWidth = 3; x.lineCap = 'round';
   x.setLineDash([9, 6]);
-  x.beginPath(); x.moveTo(pa.x, pa.y); x.lineTo(pb.x, pb.y); x.stroke();
+  x.beginPath();
+  pts.forEach(function(p, i){ var m = tdGfMid(g, p.c, p.r), q = P(m.x, m.y); if(i) x.lineTo(q.x, q.y); else x.moveTo(q.x, q.y); });
+  x.stroke();
   x.setLineDash([]);
+  pts.slice(1, -1).forEach(function(p){ var m = tdGfMid(g, p.c, p.r), q = P(m.x, m.y); x.beginPath(); x.arc(q.x, q.y, 4, 0, Math.PI * 2); x.fill(); });
   x.beginPath(); x.arc(pa.x, pa.y, 4.5, 0, Math.PI * 2); x.fill();
   if(mv) n = mv.cost;
-  var words = (n < 0) ? 'Blocked' : n + (g.sh === 'hex' ? ' hex' : ' sq') + ' · ' + (n * TD_GF_FT) + ' ft';
+  var words = (n < 0) ? 'Blocked' : tdMvWords(g, mv ? hit : null, n);
   x.font = '600 13px Cinzel, serif';
   var bw = x.measureText(words).width + 16, bh = 22;
   var lx = Math.max(2, Math.min(W - bw - 2, pb.x + 12)), ly = Math.max(2, Math.min(H - bh - 2, pb.y - bh - 10));
@@ -1006,9 +1033,9 @@ function tdGfTokEnd(cancel){
 }
 /* Anybody else's is asked of its owner and drawn there now; their own move, when it comes, puts it in the same square. */
 function tdGfMoveTok(hit, c, r){
-  var a = {t:'gmove', uid:hit.t.uid, c:c, r:r};
+  var n = tdMvCost(hit.t, c, r), a = {t:'gmove', uid:hit.t.uid, c:c, r:r, mv:[tdMvTurn(), n]};
   if(hit.b === TD.board) tdDo(a);
-  else if(tdRbAsk(hit.seat, {op:'gmove', tok:hit.t.uid, c:c, r:r})) tdApplyTo(hit.b, a);
+  else if(tdRbAsk(hit.seat, {op:'gmove', tok:hit.t.uid, c:c, r:r, n:n})) tdApplyTo(hit.b, a);
   tdRender();
 }
 
@@ -1114,7 +1141,9 @@ function tdGfCardLeft(a, extra){
 function tdGfRulStart(ev, view, mv){
   var u = tdGfUnitAt(view, ev.clientX, ev.clientY);
   if(!u) return;
-  GF.rul = {view:view, a:{fx:u.fx, fy:u.fy}, b:{fx:u.fx, fy:u.fy}, held:true, mv:!!mv};
+  GF.rul = {view:view, a:{fx:u.fx, fy:u.fy}, b:{fx:u.fx, fy:u.fy}, held:true, mv:!!mv, pts:[], tok:''};
+  var el = (mv && ev.target.closest) ? ev.target.closest('.td-gtok') : null;
+  if(el) GF.rul.tok = el.getAttribute('data-gtok');
   tdGfRulSend();
   tdGfOverSoon();
 }
@@ -1126,8 +1155,11 @@ function tdGfRulMove(ev){
   R.b = {fx:u.fx, fy:u.fy};
   tdGfOverSoon();
 }
-function tdGfRulEnd(){
+/* off: put down, not let go of: nothing was measured. */
+function tdGfRulEnd(off){
+  var R = GF.rul;
   GF.rul = null;
+  if(R && R.mv && !off) tdMvDone(R);
   tdGfRulSend();
   tdGfOverSoon();
 }
@@ -1148,18 +1180,22 @@ function tdGfPtrExtra(at){
   var r4 = function(n){ return Math.round(Math.max(0, Math.min(1, n)) * 1e4) / 1e4; };
   at.rx = r4(R.a.fx);
   at.ry = r4(R.a.fy);
-  if(R.mv) at.rm = true;
+  if(!R.mv) return;
+  at.rm = true;
+  if(R.pts.length) at.rp = R.pts.reduce(function(l, p){ l.push(p.c, p.r); return l; }, []);
+  /* a token the players cannot see is not named to them (tdFogHidden, cat_rbmap.js) */
+  var hit = R.tok ? tdGfFind(R.tok) : null;
+  if(hit && !(hit.b === TD.board && (hit.t.hid || tdFogHidden(TD.board).toks[R.tok]))) at.rt = R.tok;
 }
 window.tdGfPtrExtra = tdGfPtrExtra;
 
 function tdGfDown(ev){
-  if(GF.drag || GF.pan || GF.adjDrag || GF.conn || (GF.rul && GF.rul.held) || (typeof MAP !== 'undefined' && MAP.drag)) return;
+  if(GF.drag || GF.pan || GF.conn || (GF.rul && GF.rul.held) || (typeof MAP !== 'undefined' && MAP.drag)) return;
   var view = tdGfViewOf(ev.target);
   if(!view) return;
   var mid = (ev.button === 1);
   if(ev.button !== 0 && !mid) return;
-  if(!mid && GF.adj && tdGfIsDm() && tdGfAdjStart(ev, view)){ tdGfTake(ev); return; }
-  /* the Ruler's dropdown, the DM's Paint and Fog: each takes a press on a card or a token too (cat_rbmap.js) */
+  /* the Ruler's dropdown, the DM's Fog: each takes a press on a card or a token too (cat_rbmap.js) */
   if(!mid && typeof tdMapDown === 'function' && tdMapDown(ev, view)) return;
   if(!mid && GF.ruler){ tdGfTake(ev); tdGfRulStart(ev, view); return; }
   var t = ev.target;
@@ -1177,7 +1213,6 @@ function tdGfMove(ev){
   else if(GF.conn) tdGfConnMove(ev);
   else if(GF.pan) tdGfPanMove(ev);
   else if(GF.rul && GF.rul.held) tdGfRulMove(ev);
-  else if(GF.adjDrag) tdGfAdjMove(ev);
   else if(typeof MAP !== 'undefined' && MAP.drag) tdMapMove(ev);
   tdGfGhost(ev);
 }
@@ -1185,8 +1220,7 @@ function tdGfUp(ev, cancel){
   if(GF.drag) tdGfTokEnd(cancel);
   if(GF.conn) tdGfConnEnd(ev, cancel);
   if(GF.pan) tdGfPanEnd();
-  if(GF.rul && GF.rul.held) tdGfRulEnd();
-  if(GF.adjDrag) tdGfAdjEnd(cancel);
+  if(GF.rul && GF.rul.held) tdGfRulEnd(cancel);
   if(typeof MAP !== 'undefined' && MAP.drag) tdMapUp(ev, cancel);
 }
 /* Esc lets go of one thing at a time (HANDOFF §85.5). */
@@ -1196,16 +1230,13 @@ function tdGfKey(ev){
   if(document.getElementById('tdGfIconPick')){ ev.stopImmediatePropagation(); tdGfPickClose(); return; }
   if(GF.drag){ tdGfTokEnd(true); return; }
   if(GF.conn){ tdGfConnEnd(null, true); return; }
-  if(GF.adjDrag){ tdGfAdjEnd(true); return; }
-  /* a stroke or a drag under way, then your last area or line that is not Permanent, then Paint or Fog (cat_rbmap.js) */
+  /* a stroke or a drag under way, then your last area or line that is not Permanent, then Fog (cat_rbmap.js) */
   if(typeof tdMapEsc === 'function' && tdMapEsc(ev)) return;
   if(GF.ruler){
     GF.ruler = false;
-    if(GF.rul) tdGfRulEnd();
+    if(GF.rul) tdGfRulEnd(true);
     tdRender();
-    return;
   }
-  if(GF.adj) tdGfAdjToggle();
 }
 
 function tdGfClick(ev){
@@ -1216,7 +1247,9 @@ function tdGfClick(ev){
   var b = t.closest('#tdBoard .td-gbar [data-gf]');
   if(b){ tdGfBar(b.getAttribute('data-gf'), b); return; }
   var ic = t.closest('[data-gficon]');
-  if(ic){ ev.preventDefault(); tdGfPickOpen(ic); }
+  if(ic){ ev.preventDefault(); tdGfPickOpen(ic); return; }
+  /* a door or the stairs of the dungeon that is up (cat_rbdunmap.js) */
+  dunClick(ev);
 }
 function tdGfBar(gf, btn){
   var g = tdGfGrid(), r = btn.getBoundingClientRect(), x = r.left, y = r.bottom + 4;
@@ -1225,10 +1258,6 @@ function tdGfBar(gf, btn){
       if(g.sh !== gf) tdGfSetGrid({sh:gf}, 'shape');
       return;
     case 'size': tdGfSizeMenu(x, y); return;
-    case 'pic':
-      if(GF.adj){ tdGfAdjToggle(); return; }
-      tdGfPicMenu(x, y);
-      return;
     case 'ln': tdGfSetGrid({ln:(g.ln === false) ? undefined : false}, 'lines'); return;
     case 'pers':
       if(!tdGfIsDm()) return;
@@ -1240,12 +1269,12 @@ function tdGfBar(gf, btn){
     case 'rul':
       if(typeof tdMapBar === 'function'){ tdMapBar(gf, x, y); return; }
       GF.ruler = !GF.ruler;
-      if(GF.ruler) GF.adj = false;
-      else if(GF.rul) tdGfRulEnd();
+      if(!GF.ruler && GF.rul) tdGfRulEnd(true);
       tdRender();
       return;
     case 'fit': tdGfFit(); return;
     default:
+      if(dunBar(gf, x, y, btn)) return;
       if(typeof tdMapBar === 'function') tdMapBar(gf, x, y);
   }
 }
@@ -1253,6 +1282,7 @@ function tdGfSetGrid(patch, say){
   if(!tdGfIsDm()) return false;
   var g = tdGfGrid(), n = {sh:g.sh, c:g.c, r:g.r};
   if(g.ln === false) n.ln = false;
+  if(g.nb) n.nb = true;
   if(g.pic) n.pic = g.pic;
   Object.keys(patch).forEach(function(k){
     if(patch[k] === undefined) delete n[k]; else n[k] = patch[k];
@@ -1281,6 +1311,9 @@ function tdGfSizeMenu(x, y){
       var c = tdGfNumIn(v[0], 1, TG_GRID_MOST, g.c), r = tdGfNumIn(v[1], 1, TG_GRID_MOST, g.r);
       tdCloseMenu();
       if(c !== g.c || r !== g.r) tdGfSetGrid({c:c, r:r}, 'size');
+    }}, {label:g.sh === 'hex' ? 'Number the hexes' : 'Number the squares', on:!!g.nb, box:true, act:function(){
+      tdCloseMenu();
+      tdGfSetGrid({nb:g.nb ? undefined : true});
     }}], '', x, y);
   tdGfMenuFocus();
 }
@@ -1342,6 +1375,7 @@ function tdGfFreeCell(from){
 
 /* Its owner renames and removes it, the DM anybody's by asking them; only the DM sizes and turns one (HANDOFF §85.3). */
 function tdGfMenu(ev){
+  if(GF.rul && GF.rul.held && GF.rul.mv){ ev.preventDefault(); tdMvCorner(); return true; }
   var el = (ev.target && ev.target.closest) ? ev.target.closest('.td-gtok') : null;
   /* off a token: a door, an area or a line under the pointer (cat_rbmap.js) */
   if(!el || !tdGfViewOf(el)) return (typeof tdMapMenu === 'function') && tdMapMenu(ev);
@@ -1386,6 +1420,7 @@ function tdGfMenu(ev){
       if((t.col || '') !== s.col) tdGfTokSet(uid, {col:s.col}, 'gcol');
     }});
   if(t.cd) rows.push({label:'Disconnect', act:function(){ tdCloseMenu(); tdGfConnect(uid, ''); }});
+  rows = rows.concat(tdGfTokExtra(hit));
   /* the DM's own: never sent while hidden (tdFogRedact, cat_rbmap.js) */
   if(mine && dm) rows.push({label:t.hid ? 'Show to players' : 'Hide from players', act:function(){
     tdCloseMenu();
@@ -1413,6 +1448,10 @@ function tdGfTokSet(uid, patch, op){
   else if(op === 'gsize'){ req.w = a.w; req.h = a.h; }
   else if(op === 'grot') req.rot = a.rot;
   else if(op === 'gcol') req.col = a.col;
+  else if(op === 'gcond') req.v = a.cn;
+  else if(op === 'gaura') req.v = a.au;
+  else if(op === 'gmo') req.v = a.mo;
+  else if(op === 'gmv') req.v = 0;
   if(!tdRbAsk(hit.seat, req)) return false;
   tdApplyTo(hit.b, a);
   tdRender();
@@ -1446,11 +1485,17 @@ function tdGfReq(m, by){
   switch(m.op){
     case 'gmove':
       if(t.c === m.c && t.r === m.r) return false;
-      return !!tdDo({t:'gmove', uid:t.uid, c:m.c, r:m.r});
+      return !!tdDo({t:'gmove', uid:t.uid, c:m.c, r:m.r, mv:[tdMvTurn(), m.n == null ? tdMvCost(t, m.c, m.r) : m.n]});
+    /* taken along to another floor of the dungeon by the DM (dunFloorTo) */
+    case 'gfloor': return dmBy && !!tdDo({t:'gset', uid:t.uid, c:m.c, r:m.r, m:m.m});
     case 'glab':  return dmBy && !!tdDo({t:'gset', uid:t.uid, lab:m.lab});
     case 'gsize': return dmBy && !!tdDo({t:'gset', uid:t.uid, w:m.w, h:m.h});
     case 'grot':  return dmBy && !!tdDo({t:'gset', uid:t.uid, rot:m.rot});
     case 'gcol':  return dmBy && (t.col || '') !== m.col && !!tdDo({t:'gset', uid:t.uid, col:m.col});
+    case 'gcond': return dmBy && !!tdDo({t:'gset', uid:t.uid, cn:m.v});
+    case 'gaura': return dmBy && !!tdDo({t:'gset', uid:t.uid, au:m.v});
+    case 'gmo':   return dmBy && !!tdDo({t:'gset', uid:t.uid, mo:m.v});
+    case 'gmv':   return dmBy && !!tdDo({t:'gset', uid:t.uid, mv:0});
     case 'gconn':
       if((t.cd || '') === m.cd || (m.cd && !tdGfOpenCard(m.cd))) return false;
       return !!tdDo({t:'gset', uid:t.uid, cd:m.cd});
@@ -1735,11 +1780,9 @@ function tdGfIconSet(ic){
   tdRender();
 }
 
-/* A map carries its picture's name (tdGfHash), not the picture: that is kept once, by name, in this browser and asked of the DM by whoever lacks it (HANDOFF §85.4).
+/* None is put under a map any more (session 104); one saved before still has its own. A map carries its picture's name (tdGfHash), not the picture: that is kept once, by name, in this browser and asked of the DM by whoever lacks it (HANDOFF §85.4).
    Version 2 adds the saved maps' own store beside it (tdMapsBoot, cat_rbdm.js). */
 var TD_GF_DB = 'conjure_rbgrid', TD_GF_STORE = 'pics';
-var TD_GF_PIC_PX = 2048;
-var TD_GF_PIC_MOST = 1400000;
 var TD_GF_PIC_TAKE = 3000000;
 var TD_GF_PIC_OK = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+\/]+=*$/;
 /* Two 32-bit FNV-1a hashes; maps already saved carry these names, which tdGfPicValid checks, so it must not change. */
@@ -1762,11 +1805,12 @@ function tdGfDb(){
   if(GF.dbq) return GF.dbq;
   GF.dbq = new Promise(function(res){
     try{
-      var rq = indexedDB.open(TD_GF_DB, 2);
+      var rq = indexedDB.open(TD_GF_DB, 3);
       rq.onupgradeneeded = function(){
         var db = rq.result;
         if(!db.objectStoreNames.contains(TD_GF_STORE)) db.createObjectStore(TD_GF_STORE, {keyPath:'id'});
         if(!db.objectStoreNames.contains('maps')) db.createObjectStore('maps', {keyPath:'k'});
+        if(!db.objectStoreNames.contains('kept')) db.createObjectStore('kept', {keyPath:'k'});
       };
       rq.onsuccess = function(){
         var db = rq.result;
@@ -1839,7 +1883,7 @@ function tdGfPicPrune(keep){
   });
 }
 function tdGfPicNeed(){
-  var p = GF.live || tdGfGrid().pic;
+  var p = tdGfGrid().pic;
   if(!p) return;
   var id = p.id;
   if(GF.imgs[id] || GF.loading[id]) return;
@@ -1867,6 +1911,7 @@ function tdGfPicAsk(id){
 }
 function tdGfOnMsg(msg, fromId){
   if(!msg) return false;
+  if(dunOnMsg(msg, fromId)) return true;
   if(msg.t === 'want' && msg.pic){
     if(!msg.to || msg.to === TBL.you) tdGfPicServe(msg.pic, fromId);
     return true;
@@ -1922,157 +1967,6 @@ function tdGfPicPart(msg, fromId){
   tdGfPicLoad(id, data);
 }
 
-function tdGfPicMenu(x, y){
-  if(!tdGfIsDm()) return;
-  var g = tdGfGrid(), p = g.pic, rows = [];
-  rows.push({label:(p ? 'Choose another picture…' : 'Choose a picture…'),
-             act:function(){ tdCloseMenu(); tdGfPicChoose(); }});
-  if(p){
-    rows.push({label:'Move or resize it', act:function(){ tdCloseMenu(); tdGfAdjToggle(); }});
-    if(p.x || p.y || p.w !== 1 || p.h !== 1)
-      rows.push({label:'Stretch it over the map', act:function(){ tdCloseMenu(); tdGfPicFit(); }});
-    rows.push({sep:true});
-    rows.push({label:'Take it off', act:function(){ tdCloseMenu(); tdGfPicOff(); }});
-  }
-  tdCloseMenu();
-  tdShowMenu('The picture under the map', rows, '', x, y);
-}
-function tdGfPicChoose(){
-  var inp = document.createElement('input');
-  inp.type = 'file';
-  inp.accept = 'image/*';
-  inp.addEventListener('change', function(){
-    var f = inp.files && inp.files[0];
-    if(!f) return;
-    var rd = new FileReader();
-    rd.onload = function(){ tdGfPicTake(String(rd.result || '')); };
-    rd.onerror = function(){ if(typeof toast === 'function') toast('That picture could not be read'); };
-    rd.readAsDataURL(f);
-  });
-  inp.click();
-}
-function tdGfPicTake(raw){
-  tdGfPicShrink(raw, function(data){
-    if(!data){ if(typeof toast === 'function') toast('That picture could not be read'); return; }
-    if(!tdGfIsDm()) return;
-    var id = tdGfHash(data);
-    delete GF.missing[id];
-    tdGfPicPut(id, data).then(function(ok){
-      if(!ok && typeof toast === 'function')
-        toast('This browser would not keep the picture, so it will be gone once the page is closed');
-    });
-    tdGfPicLoad(id, data);
-    tdGfSetGrid({pic:{id:id, x:0, y:0, w:1, h:1}}, 'pic');
-  });
-}
-/* A JPEG has nothing to see through, so a picture made smaller is drawn on the map's paper colour (--gf-pic-bg). */
-function tdGfPicShrink(raw, done){
-  if(typeof raw !== 'string' || raw.indexOf('data:image/') !== 0){ done(null); return; }
-  var img = new Image();
-  img.onload = function(){
-    var w = img.naturalWidth, h = img.naturalHeight;
-    if(!w || !h){ done(null); return; }
-    if(Math.max(w, h) <= TD_GF_PIC_PX && raw.length <= TD_GF_PIC_MOST && TD_GF_PIC_OK.test(raw)){ done(raw); return; }
-    var s = Math.min(1, TD_GF_PIC_PX / Math.max(w, h)), out = null;
-    var bg = tdGfCss(getComputedStyle(document.documentElement), '--gf-pic-bg') || 'white';
-    for(var k = 0; k < 7; k++){
-      var cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
-      var c = document.createElement('canvas');
-      c.width = cw; c.height = ch;
-      var x = c.getContext('2d');
-      if(!x){ out = null; break; }
-      x.fillStyle = bg;
-      x.fillRect(0, 0, cw, ch);
-      x.drawImage(img, 0, 0, cw, ch);
-      try{ out = c.toDataURL('image/jpeg', 0.86); }catch(_){ out = null; break; }
-      if(out.length <= TD_GF_PIC_MOST) break;
-      s *= 0.8;
-    }
-    done((out && out.length <= TD_GF_PIC_MOST && TD_GF_PIC_OK.test(out)) ? out : null);
-  };
-  img.onerror = function(){ done(null); };
-  img.src = raw;
-}
-function tdGfPicFit(){
-  var p = tdGfGrid().pic;
-  if(p) tdGfSetGrid({pic:{id:p.id, x:0, y:0, w:1, h:1}}, 'move');
-}
-function tdGfPicOff(){
-  GF.adj = false;
-  GF.live = null;
-  GF.adjDrag = null;
-  tdGfSetGrid({pic:undefined}, 'nopic');
-}
-
-/* Drawn as it goes on the DM's screen alone (GF.live); let go, it is one move on the map, for everybody. */
-function tdGfAdjToggle(){
-  if(GF.adj){
-    GF.adj = false; GF.live = null; GF.adjDrag = null;
-    tdRender();
-    return;
-  }
-  if(!tdGfIsDm() || !tdGfGrid().pic) return;
-  GF.adj = true;
-  GF.ruler = false;
-  if(typeof MAP !== 'undefined'){ MAP.paint = false; MAP.fog = false; }
-  if(GF.rul) tdGfRulEnd();
-  tdRender();
-}
-function tdGfAdjStart(ev, view){
-  var p = tdGfGrid().pic, u = p ? tdGfUnitAt(view, ev.clientX, ev.clientY) : null;
-  if(!u) return false;
-  var bx = u.bx, z = (GF.view.z > 1.0001) ? GF.view.z : 1;
-  var q = {x:u.ux / bx.u.w, y:u.uy / bx.u.h}, tx = 10 / (bx.w * z), ty = 10 / (bx.h * z);
-  var corners = [['nw', p.x, p.y], ['ne', p.x + p.w, p.y], ['sw', p.x, p.y + p.h], ['se', p.x + p.w, p.y + p.h]];
-  var mode = '';
-  for(var i = 0; i < 4; i++){
-    if(Math.abs(q.x - corners[i][1]) <= tx && Math.abs(q.y - corners[i][2]) <= ty){ mode = corners[i][0]; break; }
-  }
-  if(!mode){
-    if(q.x < p.x || q.x > p.x + p.w || q.y < p.y || q.y > p.y + p.h) return false;
-    mode = 'move';
-  }
-  GF.adjDrag = {view:view, mode:mode, q0:q, p0:{id:p.id, x:p.x, y:p.y, w:p.w, h:p.h},
-                x:ev.clientX, y:ev.clientY, moved:false};
-  GF.live = {id:p.id, x:p.x, y:p.y, w:p.w, h:p.h};
-  return true;
-}
-function tdGfAdjMove(ev){
-  var d = GF.adjDrag;
-  d.view = tdGfLiveView(d.view);
-  if(!d.view) return;
-  if(!d.moved){
-    if(Math.abs(ev.clientX - d.x) + Math.abs(ev.clientY - d.y) < 3) return;
-    d.moved = true;
-  }
-  var u = tdGfUnitAt(d.view, ev.clientX, ev.clientY);
-  if(!u) return;
-  var q = {x:u.ux / u.bx.u.w, y:u.uy / u.bx.u.h}, p0 = d.p0, MIN = 0.02, n;
-  if(d.mode === 'move'){
-    n = {x:p0.x + q.x - d.q0.x, y:p0.y + q.y - d.q0.y, w:p0.w, h:p0.h};
-  } else {
-    var east = (d.mode === 'ne' || d.mode === 'se'), south = (d.mode === 'sw' || d.mode === 'se');
-    var fx = east ? p0.x : p0.x + p0.w, fy = south ? p0.y : p0.y + p0.h;
-    var w = Math.max(MIN, east ? q.x - fx : fx - q.x), h = Math.max(MIN, south ? q.y - fy : fy - q.y);
-    if(!ev.shiftKey){
-      var k = Math.max(w / p0.w, h / p0.h);
-      w = Math.max(MIN, p0.w * k); h = Math.max(MIN, p0.h * k);
-    }
-    w = Math.min(8, w); h = Math.min(8, h);
-    n = {x:east ? fx : fx - w, y:south ? fy : fy - h, w:w, h:h};
-  }
-  GF.live = {id:p0.id, x:Math.max(-4, Math.min(4, n.x)), y:Math.max(-4, Math.min(4, n.y)), w:n.w, h:n.h};
-  tdGfApplySoon();
-}
-function tdGfAdjEnd(cancel){
-  var d = GF.adjDrag, live = GF.live;
-  GF.adjDrag = null;
-  GF.live = null;
-  if(cancel || !d || !d.moved || !live || !tdGfIsDm()){ tdGfApplySoon(); return; }
-  var r4 = function(v){ return Math.round(v * 1e4) / 1e4; };
-  tdGfSetGrid({pic:{id:live.id, x:r4(live.x), y:r4(live.y), w:r4(live.w), h:r4(live.h)}}, 'move');
-}
-
 function tdGfPicsOf(maps, done){
   var ids = [];
   (maps || []).forEach(function(m){
@@ -2117,8 +2011,9 @@ function tdGfMapNow(out, idx){
   }).filter(Boolean);
   if(ts.length) out.gtoks = ts;
   if(typeof tdMapLayersOf === 'function') tdMapLayersOf(b, out);
+  dunMapNow(b, out);
   /* A map never named, with players' tokens on it, is kept when the DM switches away, so they have a map to come back with. */
-  if(tdGfTable() && !b.gpers && !b.map && tdGfPlayersOn('')) out.held = true;
+  if(tdGfTable() && !b.gpers && !b.map && dunKeys('').some(tdGfPlayersOn)) out.held = true;
   return out;
 }
 window.tdGfMapNow = tdGfMapNow;
@@ -2140,12 +2035,17 @@ function tdGfMapClean(m, out){
     if(ts.length) out.gtoks = ts;
   }
   if(m && typeof tdMapLayersClean === 'function') tdMapLayersClean(m, out);
+  dunMapClean(m, out);
   return out;
 }
 window.tdGfMapClean = tdGfMapClean;
 function tdGfMapActOf(m, act){
   act.grid = (m && m.grid) ? tgGrid(m.grid) : null;
-  if(TD.board && TD.board.gpers) act.gkeep = true;
+  dunMapAct(m, act);
+  /* another floor of the dungeon that is up: the map is the same one, so nobody's view goes back to Fit and Persistent
+     tokens stay on the floor they are on */
+  if(m && m.stay) act.stay = true;
+  if(TD.board && TD.board.gpers && !act.stay) act.gkeep = true;
   else act.gtoks = ((m && m.gtoks) || []).map(function(t){
     var o = tgGTok(t, true);
     if(!o) return null;
@@ -2161,9 +2061,10 @@ function tdGfMapActOf(m, act){
 window.tdGfMapActOf = tdGfMapActOf;
 /* A map only named or renamed (`keep`) never comes here, so only a switch counts in `gn` and resets everybody's view. */
 function tdGfMapDown(b, a){
-  b.gn = (b.gn || 0) + 1;
+  if(!a.stay) b.gn = (b.gn || 0) + 1;
   var g = a.grid ? tgGrid(a.grid) : null;
   if(g) b.grid = g; else delete b.grid;
+  dunMapDown(b, a);
   if(typeof tdMapLayersDown === 'function') tdMapLayersDown(b, a);
   if(a.gkeep) return;
   var ts = (Array.isArray(a.gtoks) ? a.gtoks.slice(0, 500) : []).map(function(t){ return tgGTok(t); }).filter(Boolean);
@@ -2175,7 +2076,7 @@ window.tdGfMapDown = tdGfMapDown;
 function tdGfMapLeft(side, prev){
   var now = tdFoeOf(side);
   if(!prev || !now || !TD.board || TD.watching || !(tdRbIsDm(now) || tdRbIsDm(prev))
-     || (prev.gn || 0) === (now.gn || 0)) return;
+     || ((prev.gn || 0) === (now.gn || 0) && (prev.dun ? prev.dun.fl : 0) === (now.dun ? now.dun.fl : 0))) return;
   var lost = tdGfToks(TD.board).filter(function(t){ return t.cd && tdUidSide(t.cd) === side && !tdFindIn(now, t.cd); });
   lost.forEach(function(t){ tdDo({t:'gset', uid:t.uid, cd:''}); });
   if(lost.length) tdRender();
@@ -2190,15 +2091,24 @@ function tdGfTag(was, now, gone){
 }
 function tdGfMapSwitching(kept, name){
   if(!tdGfTable() || !tdGfIsDm()) return;
-  var cur = String(TD.board.map || '').toLowerCase(), now = String(name || '').toLowerCase();
-  if(TD.board.gpers){ if(cur !== now) tdGfTag(cur, now); return; }
-  if(!cur && kept) tdGfTag('', String(kept).toLowerCase());
+  var cur = String(TD.board.map || '').toLowerCase(), to = tdMapFind(name);
+  if(TD.board.gpers){
+    var at = tdGfMapKey(), now = dunKey(name, (to && to.dun) ? to.dun.fl : 0);
+    if(at !== now) tdGfTag(at, now);
+    return;
+  }
+  if(!cur && kept) tdGfRetagAll('', kept);
+}
+/* The players' tokens on a map, on every floor of it that has some (dunKey). */
+function tdGfRetagAll(was, name, gone){
+  var to = dunKeys(name);
+  dunKeys(was).forEach(function(k, i){ if(!i || tdGfPlayersOn(k)) tdGfTag(k, gone ? '' : to[i], gone); });
 }
 window.tdGfMapSwitching = tdGfMapSwitching;
 function tdGfRetag(was, name){
   if(!tdGfTable() || !tdGfIsDm()) return;
   var w = String(was || '').toLowerCase(), n = String(name || '').toLowerCase();
-  if(w !== n) tdGfTag(w, n);
+  if(w !== n) tdGfRetagAll(w, n);
 }
 window.tdGfRetag = tdGfRetag;
 /* Its players' tokens go with it: left tagged with a map that can never come down again, nobody could see, move or remove them. */
@@ -2206,7 +2116,7 @@ function tdGfMapGone(name){
   if(!tdGfTable() || !tdGfIsDm()) return;
   var k = String(name || '').toLowerCase();
   if(!k || k === String(TD.board.map || '').toLowerCase()) return;
-  tdGfTag(k, '', true);
+  tdGfRetagAll(k, '', true);
   if(typeof tblSendState === 'function') tblSendState();
 }
 window.tdGfMapGone = tdGfMapGone;

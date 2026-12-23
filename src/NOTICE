@@ -32,5 +32,15 @@ Third-party code and fonts keep their own licences:
                     (https://www.gnu.org/licenses/agpl-3.0.html). Its licence
                     header is kept in the file.
 
+  src/dungeon_engine.html, tools/dungeon
+                    The dungeon generator and its drawing, from Atlas VTT
+                    (https://github.com/atlas-vtt/atlas-vtt), Copyright (C)
+                    2025-2026 Fabian Urbanek, changed by Conjure UCG LLC in
+                    December 2026, under the GNU Affero General Public
+                    License, version 3 only. Its source, with the changes, is
+                    in tools/dungeon. It includes clipper2-ts, under the Boost
+                    Software License 1.0, and earcut, Copyright (c) 2026
+                    Mapbox, under the ISC licence.
+
 src/fonts.css is part of the build but is not published here: the fonts it
 embeds are not ours to license.

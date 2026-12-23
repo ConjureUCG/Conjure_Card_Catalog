@@ -545,7 +545,7 @@ function tdActionWords(a, board, before, beforeName){
     case 'give': case 'ungift': case 'dmdeck': case 'map':
                     return (typeof tdDmActionWords === 'function') ? tdDmActionWords(a, board, before, beforeName) : '';
     case 'grid': case 'gpers': case 'gtok': case 'gmove': case 'gset': case 'gdel':
-    case 'gtag': case 'label': case 'gicon':
+    case 'gtag': case 'label': case 'gicon': case 'dun': case 'dunset':
                     return (typeof tdGfActionWords === 'function') ? tdGfActionWords(a, board, before, beforeName) : '';
     case 'dmg': case 'dmrole':
                     return (typeof tdPlayActionWords === 'function') ? tdPlayActionWords(a, board, before, beforeName) : '';
@@ -4990,6 +4990,7 @@ var TD_TOP_ICONS = {
   save:"<path d='M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z'/><path d='M17 21v-8H7v8M7 3v5h8'/>",
   del:"<path d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6'/>",
   log:"<path d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/>",
+  dungeon:"<path d='M5 21V6h3v3h2.5V6h3v3H16V6h3v15z'/><path d='M10 21v-5a2 2 0 0 1 4 0v5'/>",
   /* (session 101) the 3D table's switch (cat_table3d.js): a table in perspective */
   table3d:"<path d='M2 19l4-12h12l4 12z'/><path d='M4.7 13h14.6'/><path d='M12 7v12'/>"
 };
@@ -5024,7 +5025,7 @@ function tdRenderBar(){
     tdBarPut(bar, tdTopBtn('reset', 'tdRewClear()', 'Start Over', 'Start the specification over')
       + "<span class='td-stat'>" + tdPoolNoun() + " deck <b>"
       + tdRewPool().length + "</b></span>"
-      + (tdIsEncounter() ? tdMoreMenuHTML(true)
+      + (tdIsEncounter() ? tdTopBtn('dungeon', 'dunBuildOpen()', 'Dungeon Builder', 'Make a dungeon, and load it to the map') + tdMoreMenuHTML(true)
           + ((TD.board && TD.board.map) ? "<span class='td-stat'>Map <b>" + e(TD.board.map) + "</b></span>" : '')
         : ''));
     tdTopRowFit();
@@ -7022,7 +7023,7 @@ function tdShowMenu(title, rows, subs, x, y){
       + (pick ? " aria-checked='" + (r.on ? 'true' : 'false') + "'" : '')
       + (r.name ? " aria-label='" + e(r.name) + "'" : '') + ">"
       + (pick ? "<span class='td-mtick' aria-hidden='true'>" + (r.on ? '&#10003;' : '') + "</span>" : '')
-      + (r.chip ? "<span class='td-mchip" + (r.chipLine ? ' td-mchip-ln' : '') + "' aria-hidden='true' style='--mc:" + r.chip + "'></span>" : '')
+      + (r.chip ? "<span class='td-mchip' aria-hidden='true' style='--mc:" + r.chip + "'></span>" : '')
       + e(r.label)
       + (r.hint ? "<span class='td-mhint'>" + e(r.hint) + "</span>" : '') + "</button>";
   }
@@ -7073,6 +7074,13 @@ function tdShowMenu(title, rows, subs, x, y){
             + " style='--gt:" + s.css + (s.hex ? ';--pc:' + s.hex : '') + "' title='" + e(s.name) + "' aria-label='" + e(s.name) + "'"
             + " aria-pressed='" + (s.on ? 'true' : 'false') + "'" + (s.gone ? " disabled aria-disabled='true'" : '') + "></button>";
         }).join('') + "</div>";
+    /* r.chips: [{label, on, chip, name, many, act}], small choices side by side, one of them on, or with many any number. */
+    if(r.chips) return "<div class='td-mchips' role='group' aria-label='" + e(r.label || '') + "'>"
+      + r.chips.map(function(c, j){
+          return "<button type='button' class='td-mc' role='" + (c.many ? 'menuitemcheckbox' : 'menuitemradio') + "' data-mi='" + i + "' data-mj='" + j + "'"
+            + " aria-checked='" + (c.on ? 'true' : 'false') + "'" + (c.name ? " aria-label='" + e(c.name) + "' title='" + e(c.name) + "'" : '') + ">"
+            + (c.chip ? "<span class='td-mchip' aria-hidden='true' style='--mc:" + c.chip + "'></span>" : '') + e(c.label) + "</button>";
+        }).join('') + "</div>";
     if(r.field) return "<div class='td-mfield'>"
       + "<input type='number' class='td-mfield-in' id='tdMField'"
       + " value='" + e(String(r.value)) + "' step='1' data-mi='" + i + "'"
@@ -7106,6 +7114,7 @@ function tdShowMenu(title, rows, subs, x, y){
       return;
     }
     if(r.swatches){ var sw = r.swatches[+b.getAttribute('data-mj') || 0]; if(sw && !sw.gone) r.act(sw); return; }
+    if(r.chips){ var ch = r.chips[+b.getAttribute('data-mj') || 0]; if(ch) ch.act(ev); return; }
     if(typeof r.act === 'function') r.act(ev);
   });
   m.addEventListener('keydown', function(ev){

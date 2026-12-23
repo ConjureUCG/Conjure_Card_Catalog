@@ -1,0 +1,174 @@
+/* The Dungeon Builder (cat_rbbuild.js, cat_rbdraw.js), and the two small windows a dungeon on the table opens (cat_rbdunmap.js). HANDOFF §103. */
+
+/* Over the page, under the menus and toasts. */
+.dunb{position:fixed;inset:0;z-index:8700;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);
+  font-family:'Crimson Pro',serif;font-size:1rem;line-height:1.3}
+html.dunb-open{overflow:hidden}
+.dunb-wh.wh.wh{flex:0 0 auto;padding:8px 12px 8px 16px}
+.dunb-bar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 12px;background:var(--s1);border-bottom:1px solid var(--b1)}
+.dunb-gap{flex:1 1 0}
+.dunb .dunb-name{width:240px;flex:0 1 240px;height:26px;padding:0 9px}
+.dunb-main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr)}
+
+/* Buttons side by side that are one choice. */
+.dunb-seg{display:inline-flex;flex-wrap:nowrap}
+.dunb-seg > .nb.nb + .nb{margin-left:-1px}
+.dunb-seg > .nb.nb:is(.on,:hover){position:relative;z-index:1}
+.dunb .nb.dunb-i{--nb-px:0px}
+.dunb-seg > .nb.dunb-i{width:32px}
+
+/* ── The panel ── */
+.dunb-side{min-height:0;overflow:hidden auto;scrollbar-gutter:stable;background:var(--s1);border-right:1px solid var(--b1)}
+.dunb-tabs{position:sticky;top:0;z-index:2;display:flex;background:var(--s2);border-bottom:1px solid var(--b1)}
+.dunb-tabs > button{flex:1 1 0;height:38px;border:0;border-bottom:2px solid transparent;background:none;color:var(--td);cursor:pointer;
+  font-family:var(--btn-font);font-size-adjust:var(--btn-adjust);font-weight:600;font-size:15px;letter-spacing:.02em}
+.dunb-tabs > button:hover{background:var(--hv-fill)}
+.dunb-tabs > button[aria-selected=true]{color:var(--tx);border-bottom-color:var(--go)}
+.dunb-pane{padding:10px 12px 16px}
+.dunb-h{margin:12px 0 6px;color:var(--tx);font-family:'Cinzel',serif;font-weight:700;font-size:.86rem;letter-spacing:.02em}
+.dunb-h:first-child{margin-top:0}
+.dunb-h:empty{margin:6px 0 4px;border-top:1px solid var(--b1)}
+.dunb-row{display:flex;align-items:center;gap:8px;margin:8px 0;min-height:26px}
+.dunb-l{flex:0 0 84px;color:var(--tx);font-size:.98rem;line-height:1.1}
+.dunb-row > input[type=range]{flex:1 1 0;min-width:0;accent-color:var(--go)}
+.dunb-row > .ed2-input{flex:1 1 0;min-width:0;height:30px;padding:0 8px}
+.dunb-row > .ed2-input.dunb-no{flex:0 0 72px}
+.dunb-o{flex:0 0 auto;min-width:40px;text-align:right;color:var(--td);font-size:.92rem}
+.dunb-seg.dunb-col{flex-direction:column;flex:1 1 0}
+.dunb-seg.dunb-col > .nb + .nb{margin:-1px 0 0}
+.dunb-grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.dunb-grid2 > .nb.nb{--nb-h:32px;--nb-fs:15px}
+.dunb-grid2 > .dunb-any{grid-column:1 / -1}
+.dunb-chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.dunb-act{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.dunb-act.dunb-foot2 > .nb{flex:1 1 0}
+.dunb-code{display:flex;gap:5px}
+.dunb-code > input{flex:1 1 0;min-width:0;height:26px;padding:0 8px;background:var(--s2);border:1px solid var(--b1);color:var(--tx);font:inherit;font-size:.92rem}
+.dunb-code > input:focus{outline:none;border-color:var(--go)}
+.dunb-p{margin:6px 0;color:var(--td)}
+
+/* A switch: on is gold, its knob to the right. */
+.dunb-tick{display:flex;align-items:center;gap:9px;width:100%;min-height:30px;padding:2px 0;border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.dunb-tick > i{position:relative;flex:0 0 auto;width:32px;height:18px;border-radius:9px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--b2);transition:background .15s}
+.dunb-tick > i::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--td);transition:transform .15s,background .15s}
+.dunb-tick[aria-checked=true] > i{background:color-mix(in srgb,var(--go) 45%,var(--s2));box-shadow:inset 0 0 0 1px var(--go)}
+.dunb-tick[aria-checked=true] > i::after{transform:translateX(14px);background:var(--g2)}
+.dunb-tick:hover > i{box-shadow:inset 0 0 0 1px var(--b2),0 0 8px var(--hv-glow)}
+
+.dunb-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px}
+.dunb-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:58px;padding:4px 2px;cursor:pointer;
+  background:var(--s2);border:1px solid var(--b1);color:var(--td);font-family:var(--btn-font);font-size-adjust:var(--btn-adjust);font-weight:600;font-size:12px;line-height:1.05}
+.dunb-tool .ico{width:22px;height:22px;stroke-width:1.6}
+.dunb-tool:hover{background:var(--hv-fill);box-shadow:0 0 8px var(--hv-glow)}
+.dunb-tool[aria-pressed=true]{color:var(--tx);border-color:var(--go);background:color-mix(in srgb,var(--go) 22%,var(--s2))}
+
+/* A style in its own colours: its floor, its rock and its water, edged in its ink. */
+.dunb-styles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.dunb-style{display:flex;flex-direction:column;gap:4px;padding:4px;cursor:pointer;background:var(--s2);border:1px solid var(--b1);color:var(--td);
+  font-family:var(--btn-font);font-size-adjust:var(--btn-adjust);font-weight:600;font-size:13px}
+.dunb-style > i{display:block;height:34px;border:2px solid var(--k);
+  background:linear-gradient(90deg,var(--r) 0 26%,var(--k) 26% 29%,var(--f) 29% 74%,var(--w) 74%)}
+.dunb-style:hover{background:var(--hv-fill);box-shadow:0 0 8px var(--hv-glow)}
+.dunb-style[aria-pressed=true]{color:var(--tx);border-color:var(--go);box-shadow:0 0 0 1px var(--go)}
+
+/* Rooms kept as stamps, and the dungeons that come ready made. */
+.dunb-stamps{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:8px 0}
+.dunb-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin:6px 0 10px}
+.dunb-stamp{position:relative;min-width:0}
+.dunb-stampb{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0;box-sizing:border-box;padding:5px;cursor:pointer;background:var(--s2);border:1px solid var(--b1);color:var(--tx);
+  font-family:var(--btn-font);font-size-adjust:var(--btn-adjust);font-weight:600;font-size:13px;line-height:1.15}
+.dunb-stampb > canvas{display:block;width:100%;height:auto}
+.dunb-stampb > span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dunb-stampb:hover{background:var(--hv-fill);box-shadow:0 0 8px var(--hv-glow)}
+.dunb-stampb[aria-pressed=true]{border-color:var(--go);box-shadow:0 0 0 1px var(--go)}
+.dunb-stampx{position:absolute;right:3px;top:3px;display:flex;gap:2px;opacity:0}
+.dunb-stamp:hover > .dunb-stampx,.dunb-stamp:focus-within > .dunb-stampx{opacity:1}
+@media (hover:none){.dunb-stampx{opacity:1}}
+.dunb-stampx > button{display:flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;cursor:pointer;background:var(--s1);border:1px solid var(--b1);color:var(--tx);font-size:12px}
+.dunb-stampx > button:hover{background:var(--hv-fill)}
+.dunb-stampx .ico{width:14px;height:14px}
+
+/* ── The drawing ── */
+.dunb-stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at center,var(--s2),var(--bg) 85%)}
+.dunb-stage > canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dunb-over{outline:none;touch-action:none;cursor:crosshair}
+.dunb-over[data-cur=move]{cursor:default}
+.dunb-over[data-cur=grab]{cursor:grab}
+.dunb-over[data-cur=pan]{cursor:grabbing}
+.dunb-lift{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.dunb-lift > .nb.nb{width:46px;--nb-px:0px;--nb-fill:var(--s1)}
+.dunb-lift > .nb.nb.on{background:color-mix(in srgb,var(--go) 30%,var(--s1))}
+.dunb-foot{position:absolute;left:10px;right:10px;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;gap:4px 8px;pointer-events:none;font-size:.95rem;color:var(--tx)}
+.dunb-foot > span{padding:1px 9px;background:color-mix(in srgb,var(--s1) 85%,transparent)}
+.dunb-foot > span:empty{display:none}
+.dunb-warn{color:var(--re-ink)}
+.dunb-sel{position:absolute;right:10px;top:10px;z-index:2;width:270px;max-height:calc(100% - 20px);overflow:auto;box-sizing:border-box;padding:10px 12px;background:var(--s1);border:1px solid var(--b2);box-shadow:0 6px 24px var(--sh)}
+.dunb-sel[hidden]{display:none}
+.dunb-sel > .ed2-input,.dunb-sel > .ed2-textarea{display:block;margin:7px 0;box-sizing:border-box}
+.dunb-sel > .ed2-textarea,.dun-note .ed2-textarea{resize:vertical;min-height:80px;font:inherit}
+.dunb-selh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:'Cinzel',serif;font-size:1rem;color:var(--tx)}
+.dunb-wait{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:1.2rem;color:var(--tx);background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.dunb-busy .dunb-wait{display:flex}
+
+/* ── Its menus, and the Load window ── */
+.dunb-pop{position:fixed;z-index:5;min-width:210px;max-width:340px;max-height:min(70vh,560px);overflow:auto;box-sizing:border-box;padding:8px;background:var(--s1);border:1px solid var(--b2);box-shadow:0 8px 30px var(--sh)}
+.dunb-mi{display:flex;align-items:baseline;justify-content:space-between;gap:14px;width:100%;padding:6px 8px;border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.dunb-mi:hover:not(:disabled){background:var(--hv-fill)}
+.dunb-mi:disabled{opacity:.45;cursor:default}
+.dunb-mi small{color:var(--td);font-size:.88rem;white-space:nowrap}
+.dunb-pop > .dunb-h:not(:empty){padding:0 8px}
+.dunb-pop > .dunb-p{padding:0 8px}
+.dunb-mid{left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,92vw);max-width:none;padding:0}
+.dunb-popin{padding:10px 16px 14px}
+.dunb-pop.dunb-wide{width:min(760px,94vw);max-height:min(82vh,760px)}
+
+/* ── On the table: a room's notes, and the wall height in the Dungeon menu ── */
+.dun-note{position:fixed;z-index:8600;width:min(320px,92vw);box-sizing:border-box;padding:10px 12px;background:var(--s1);border:1px solid var(--b2);color:var(--tx);box-shadow:0 8px 30px var(--sh);font-family:'Crimson Pro',serif}
+.dun-note-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.dun-note-h > b{font-family:'Cinzel',serif}
+.dun-note-h > b:empty{display:none}
+.dun-note-h > .ed2-input{flex:1 1 0;min-width:0}
+.dun-note .ed2-textarea{display:block;width:100%;box-sizing:border-box}
+.dun-tall{display:flex;align-items:center;gap:8px;padding:5px 10px;color:var(--tx)}
+.dun-tall > input{flex:1 1 0;min-width:70px;accent-color:var(--go)}
+.dun-tall > b{min-width:44px;text-align:right;font-weight:600}
+
+/* ── Saves: tables, packs and storage (cat_rbsaves.js) ── */
+.rbs-dlg{width:min(820px,96vw);max-height:min(86vh,860px);display:flex;flex-direction:column}
+.rbs-tabs{display:flex;flex:0 0 auto;gap:4px;padding:0 16px;border-bottom:1px solid var(--b1)}
+.rbs-tab{padding:9px 14px 8px;cursor:pointer;background:none;border:0;border-bottom:2px solid transparent;color:var(--td);
+  font-family:var(--btn-font);font-size-adjust:var(--btn-adjust);font-weight:600;font-size:15px}
+.rbs-tab:hover{color:var(--tx)}
+.rbs-tab[aria-selected=true]{color:var(--tx);border-bottom-color:var(--g2)}
+.rbs-body{flex:1 1 auto;min-height:220px;overflow:auto;padding:12px 16px 16px}
+.rbs-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rbs-h{display:flex;align-items:center;gap:10px;margin:14px 0 6px;color:var(--tx);font-weight:600;font-size:16px}
+.rbs-h > b{margin-left:auto;font-weight:600;font-size:15px}
+.rbs-none{margin:0;padding:8px 2px;color:var(--td)}
+.rbs-row{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;margin:0 0 5px;padding:6px 8px;background:var(--s2);border:1px solid var(--b1);border-radius:6px;color:var(--tx);text-align:left}
+.rbs-row > .td-mapname{flex:1 1 auto;min-width:0;margin-left:4px}
+.rbs-row .td-mapname > small{display:block;margin-top:1px;color:var(--td);font-size:13px}
+.rbs-row > .td-mapact,.rbs-row > .td-mapdel{height:28px}
+.rbs-pick{cursor:pointer;font:inherit}
+.rbs-pick:hover:not(:disabled){background:var(--hv-fill);box-shadow:0 0 8px var(--hv-glow)}
+.rbs-pick[aria-pressed=true]{border-color:var(--g2)}
+.rbs-pick:disabled{opacity:.6;cursor:default}
+.rbs-tick{flex:0 0 auto;width:16px;height:16px;border:1px solid var(--b2);border-radius:3px;background:var(--s1)}
+.rbs-pick[aria-pressed=true] > .rbs-tick{border-color:var(--g2);background:linear-gradient(var(--g2),var(--g2)) center/8px 8px no-repeat var(--s1)}
+.rbs-tag{flex:0 0 auto;padding:2px 9px;border:1px solid var(--b2);border-radius:10px;color:var(--td);font-size:13px}
+.rbs-tag.rbs-new{border-color:var(--gr);color:var(--tx)}
+.rbs-tag.rbs-over{border-color:var(--re);color:var(--re-hi)}
+.rbs-warn{display:flex;align-items:center;gap:6px;color:var(--re-hi)}
+.rbs-warn .ico{width:16px;height:16px}
+.rbs-in{flex:1 1 200px;min-width:0;height:34px;box-sizing:border-box;padding:0 10px;background:var(--s1);border:1px solid var(--b2);border-radius:4px;color:var(--tx);font:inherit}
+.rbs-pn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:17px}
+.rbs-store{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(60px,34%) 74px;align-items:center;gap:10px;padding:5px 2px}
+.rbs-store > i{font-style:normal;text-align:right;color:var(--td)}
+.rbs-store > b{font-weight:600;text-align:right}
+.rbs-bar{display:block;height:8px;border-radius:4px;background:var(--s3);overflow:hidden}
+.rbs-bar > span{display:block;height:100%;border-radius:4px;background:var(--g2)}
+.rbs-all{height:12px;border-radius:6px}
+.rbs-offer{position:fixed;right:18px;bottom:18px;z-index:8000;display:flex;align-items:center;gap:10px;max-width:min(620px,calc(100vw - 36px));box-sizing:border-box;padding:12px 14px;background:var(--s1);border:1px solid var(--g2);border-radius:8px;box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.rbs-offert{flex:1 1 auto;min-width:0}
+.rbs-offert > b{display:block;font-size:18px;font-weight:600}
+.rbs-offert > small{display:block;color:var(--td);font-size:14px}

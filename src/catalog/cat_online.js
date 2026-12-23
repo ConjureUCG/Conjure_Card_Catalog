@@ -1369,6 +1369,7 @@ function tboOnJoined(m, wasPhase){
   }
   /* A connection that dropped in the waiting room and came back after Start missed the deal, so it deals now. */
   if(wasPhase === 'waiting' && !TBL.watch) tboDeal();
+  else if(typeof tdTsJoined === 'function') tdTsJoined();
   if(tboDialogOpen() && TBO.view === 'room') tblCloseSetup();
 }
 function tboOnPeer(m){

@@ -234,6 +234,7 @@ function tdDmActionWords(a, board, before, beforeName){
            : a.op === 'del' ? 'put away the ' + (a.name || 'old') + ' deck' : '';
     case 'map':
       if(a.took) return '';
+      if(a.stay) return dunFloorWords(a);
       if(a.keep) return a.name ? 'named the map ' + a.name : 'cleared the map name';
       return 'switched the map to ' + (a.name || 'an unnamed map');
   }
@@ -997,6 +998,7 @@ function tdMapClean(m){
   var out = {name:name, cards:cards, toks:toks};
   if(typeof tdGfMapClean === 'function') tdGfMapClean(m, out);
   if(typeof m.notes === 'string' && m.notes) out.notes = m.notes.slice(0, TD_MAP_NOTES_MOST);
+  if(m.preset === true) out.preset = true;
   return out;
 }
 /* Each read field by field, the first of a name kept. */
@@ -1156,10 +1158,12 @@ function tdMapFreeName(base){
 function tdMapPut(name, now){
   var k = name.toLowerCase();
   var list = tdMapsLoad().filter(function(m){ return m.name.toLowerCase() !== k; });
-  var rec = {name:name};
+  var rec = {name:name}, had = tdMapFind(name);
+  if(had && had.preset) rec.preset = true;
   Object.keys(now).forEach(function(f){ if(f !== 'name' && f !== 'held') rec[f] = now[f]; });
   list.push(rec);
   if(!tdMapsWrite(list)) return false;
+  rbVerPut(had, rec);
   if(typeof tdNotesKept === 'function') tdNotesKept(k);
   return true;
 }
@@ -1208,6 +1212,12 @@ function tdMapSwitch(name){
   var say = function(w){ if(typeof toast === 'function') toast(w); };
   if(!m){ say('There is no map called ' + name); return false; }
   if((TD.board.map || '').toLowerCase() === m.name.toLowerCase()){ say(m.name + ' is the map on the Field'); return false; }
+  if(m.preset){
+    var copy = JSON.parse(JSON.stringify(m));
+    copy.name = tdMapFreeName(m.name.slice(0, 54)); delete copy.preset;
+    if(!tdMapsWrite(tdMapsLoad().concat([copy]))) return false;
+    m = copy;
+  }
   var kept = tdMapKeep();
   if(typeof tdGfMapSwitching === 'function') tdGfMapSwitching(kept, m.name);
   tdDo(tdMapAct(m));
@@ -1250,6 +1260,7 @@ function tdMapDelete(name){
     return false;
   var k = m.name.toLowerCase();
   if(!tdMapsWrite(tdMapsLoad().filter(function(x){ return x.name.toLowerCase() !== k; }))) return false;
+  rbVerDrop(m.name);
   if(TD.board && (TD.board.map || '').toLowerCase() === k && tdMapsHere()){
     tdDo({t:'map', name:'', keep:true});
     if(typeof tdGfRetag === 'function') tdGfRetag(m.name, '');
@@ -1331,10 +1342,12 @@ function tdMapsMenuPart(alone){
           + (on ? " aria-current='true'" : '') + ">"
           + "<canvas class='td-mapthumb' data-mapthumb='" + nm + "' aria-hidden='true'></canvas>"
           + "<span class='td-mapname'>" + nm
-          + "<small>" + m.cards.length + (m.cards.length === 1 ? ' card' : ' cards')
+          + "<small>" + (m.dun ? dunMapWords(m) : m.cards.length + (m.cards.length === 1 ? ' card' : ' cards'))
           + (on ? ' &middot; on the Field now' : '') + "</small></span></button>"
           + "<button class='td-mapact' data-mapren='" + nm + "' title='Rename'"
           + " aria-label='" + e('Rename the map ' + m.name) + "'>" + uiIco('pen') + "</button>"
+          + "<button class='td-mapact" + (m.preset ? ' on' : '') + "' data-mappre='" + nm + "' aria-pressed='" + !!m.preset + "' title='" + (m.preset ? 'A preset: opening it opens a copy' : 'Mark as preset') + "'"
+          + " aria-label='" + e('Mark the map ' + m.name + ' as a preset') + "'>" + uiIco('star') + "</button>"
           + "<button class='td-mapact' data-mapdup='" + nm + "' title='Duplicate'"
           + " aria-label='" + e('Duplicate the map ' + m.name) + "'>" + uiIco('copy') + "</button>"
           + "<button class='td-mapdel' data-mapdel='" + nm + "'"
@@ -1342,10 +1355,15 @@ function tdMapsMenuPart(alone){
           + "</div>";
       }).join('') + "</div>"
       : "<div class='td-morenone'>No maps saved yet</div>")
+    + item('Dungeon Builder&hellip;', 'dunBuildOpen')
     + item('Save as new map&hellip;', 'tdMapSaveNew')
     + (TD.board.map ? item('Save changes to ' + e(TD.board.map), 'tdMapSaveCur') : '')
     + item('Save maps to file&hellip;', 'tdMapExport')
-    + item('Load maps from file&hellip;', 'tdMapImport');
+    + item('Load maps from file&hellip;', 'tdMapImport')
+    + "<div class='td-moresep' role='separator'></div>"
+    + (alone ? tdTsMenuPart() : '')
+    + "<button class='td-moreitem' role='menuitem' onclick='tdCloseMore();rbSavesOpen(&quot;packs&quot;)'>Packs&hellip;</button>"
+    + "<button class='td-moreitem' role='menuitem' onclick='tdCloseMore();rbSavesOpen(&quot;storage&quot;)'>Storage&hellip;</button>";
 }
 /* A new name for a saved map: the one on the Field takes it too, and so do the players' tokens left on it. */
 function tdMapRename(name){
@@ -1364,6 +1382,7 @@ function tdMapRename(name){
   Object.keys(m).forEach(function(f){ rec[f] = m[f]; });
   rec.name = nn;
   if(!tdMapsWrite(tdMapsLoad().map(function(x){ return x.name.toLowerCase() === k ? rec : x; }))) return false;
+  rbVerRename(m.name, nn);
   if(typeof tdNotesRenamed === 'function') tdNotesRenamed(m.name, nn);
   if(typeof tdGfRetag === 'function') tdGfRetag(m.name, nn);
   if((TD.board.map || '').toLowerCase() === k){
@@ -1381,6 +1400,19 @@ function tdMapCopyName(base){
   for(var i = 2; have[n.toLowerCase()] && i < 1000; i++) n = b + ' (copy ' + i + ')';
   return n;
 }
+/* A preset is set up once and used again: opening it lays a copy under a name of its own, and it stays as it is. */
+function tdMapPreset(name){
+  var k = tdMapName(name).toLowerCase(), m = tdMapFind(name);
+  if(!m) return false;
+  var on = !m.preset, rec = {};
+  Object.keys(m).forEach(function(f){ if(f !== 'preset') rec[f] = m[f]; });
+  if(on) rec.preset = true;
+  if(!tdMapsWrite(tdMapsLoad().map(function(x){ return x.name.toLowerCase() === k ? rec : x; }))) return false;
+  if(typeof toast === 'function') toast(on ? m.name + ' is a preset now' : m.name + ' is no longer a preset');
+  tdRenderBar();
+  return true;
+}
+window.tdMapPreset = tdMapPreset;
 /* The whole map under a new name, its page of notes too; nothing on the Field changes. */
 function tdMapDuplicate(name){
   tdCloseMore();
@@ -1395,6 +1427,7 @@ function tdMapDuplicate(name){
   if(was){ say('There is already a map called ' + was.name); return false; }
   var rec = JSON.parse(JSON.stringify(m));
   rec.name = nn;
+  delete rec.preset;
   if(!tdMapsWrite(tdMapsLoad().concat([rec]))) return false;
   tdRenderBar();
   say('Copied ' + m.name + ' as ' + nn);
@@ -1425,6 +1458,8 @@ window.tdMapsRestore = tdMapsRestore;
 function tdMapChipHTML(){
   if(typeof tdRbOn !== 'function' || !tdRbOn()) return '';
   var b = tdDmBoard(), m = b && b.map;
+  var fl = (b && b.dun && b.dun.n !== 1) ? dunDoc(b.dun.id) : null;
+  if(m && fl && fl.model.floors.length > 1) m += ', ' + dunFloorName(fl, b.dun.fl);
   return m ? "<span class='tbl-chip rb-cmap' title='" + e('The map on the Field: ' + m) + "'>Map <b>"
     + e(m) + "</b></span>" : '';
 }
@@ -1455,6 +1490,8 @@ function tdMapHeard(side, prev){
     if(del){ ev.stopPropagation(); tdMapDelete(del.getAttribute('data-mapdel') || ''); return; }
     var ren = t.closest('[data-mapren]');
     if(ren){ ev.stopPropagation(); tdMapRename(ren.getAttribute('data-mapren') || ''); return; }
+    var pre = t.closest('[data-mappre]');
+    if(pre){ ev.stopPropagation(); tdMapPreset(pre.getAttribute('data-mappre') || ''); return; }
     var dup = t.closest('[data-mapdup]');
     if(dup){ ev.stopPropagation(); tdMapDuplicate(dup.getAttribute('data-mapdup') || ''); return; }
     var mp = t.closest('[data-map]');
