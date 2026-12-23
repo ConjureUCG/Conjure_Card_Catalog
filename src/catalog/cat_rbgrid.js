@@ -27,6 +27,7 @@ function tdGfOwner(){
   return TD.board;
 }
 function tdGfIsDm(){
+  if(TM.real) return false;                     /* Table mode draws what the players see (cat_tablemode.js) */
   return !!TD.board && !TD.watching && tdGfOwner() === TD.board;
 }
 window.tdGfIsDm = tdGfIsDm;
@@ -552,6 +553,8 @@ function tdGfPanOf(view){ return view ? view.querySelector(':scope > .td-gpan') 
 function tdGfFrame(view){
   var pan = tdGfPanOf(view);
   if(!pan) return;
+  if(tmMirrors()) return tmAs(tdGfFrame, [view]);
+  if(TM.on) tmLay(view);
   var sec = view.closest('.td-zone'), bar = sec ? sec.querySelector(':scope > .td-gbar') : null;
   if(bar) sec.style.setProperty('--gf-bar-h', bar.offsetHeight + 'px');
   var W = pan.offsetWidth, H = pan.offsetHeight, gbox = pan.querySelector(':scope > .td-gbox');
@@ -563,7 +566,11 @@ function tdGfFrame(view){
   }
   /* Only a map switched (`gn`, the owner's count) puts the view back to Fit; one renamed or resized keeps it. */
   var key = tdGfViewKey();
-  if(key !== GF.vkey){ GF.vkey = key; GF.view = {z:1, cx:0.5, cy:0.5}; }
+  if(key !== GF.vkey){ GF.vkey = key; GF.view = {z:1, cx:0.5, cy:0.5}; TM.key = ''; }
+  if(TM.on){
+    tmCover(view);
+    if(TM.key !== key){ TM.key = key; GF.view = tmFit(view); }
+  }
   tdGfClamp(view);
   view.classList.toggle('td-gruling', !!GF.ruler || (typeof tdMapToolOn === 'function' && tdMapToolOn()));
   tdGfPicNeed();
@@ -587,23 +594,29 @@ function tdGfClamp(view){
   var v = GF.view;
   if(view) v.z = Math.min(v.z, tdGfZMax(view));
   if(!(v.z > 1.0001)){ v.z = 1; v.cx = 0.5; v.cy = 0.5; return; }
-  var m = 0.5 / v.z;
-  v.cx = Math.max(m, Math.min(1 - m, v.cx));
-  v.cy = Math.max(m, Math.min(1 - m, v.cy));
+  var pan = GF.vw ? tdGfPanOf(view || document.querySelector('#tdBoard .td-gview')) : null;
+  var mx = Math.min(0.5, 0.5 / v.z * tdGfVw(pan) / ((pan && pan.offsetWidth) || 1));
+  var my = Math.min(0.5, 0.5 / v.z * tdGfVh(pan) / ((pan && pan.offsetHeight) || 1));
+  v.cx = Math.max(mx, Math.min(1 - mx, v.cx));
+  v.cy = Math.max(my, Math.min(1 - my, v.cy));
 }
+/* The view's own size: the pan's, but in Table mode, where the view is the screen and the pan keeps the Field's shape
+   (cat_tablemode.js tmLay: GF.vw, GF.vh). */
+function tdGfVw(pan){ return GF.vw || (pan ? pan.offsetWidth : 1); }
+function tdGfVh(pan){ return GF.vh || (pan ? pan.offsetHeight : 1); }
 /* A spot (x, y) of the pan is at (tx + z·x, ty + z·y) in the body; the canvases draw through the same numbers. */
 function tdGfXf(W, H){
-  var v = GF.view, z = (v.z > 1.0001) ? v.z : 1;
-  return {z:z, tx:(z > 1 ? W / 2 - z * v.cx * W : 0), ty:(z > 1 ? H / 2 - z * v.cy * H : 0)};
+  var v = GF.view, z = (v.z > 1.0001) ? v.z : 1, w = GF.vw || W, h = GF.vh || H, off = z > 1 || w > W + 1 || h > H + 1;
+  return {z:z, tx:(off ? w / 2 - z * v.cx * W : 0), ty:(off ? h / 2 - z * v.cy * H : 0)};
 }
 function tdGfApply(view){
   var pan = tdGfPanOf(view);
   if(!pan) return;
   var W = pan.offsetWidth, H = pan.offsetHeight, f = tdGfXf(W, H);
-  if(!GF.unscaling) pan.style.transform = (f.z > 1)
+  if(!GF.unscaling) pan.style.transform = (f.z > 1 || f.tx || f.ty)
     ? 'translate(' + f.tx.toFixed(2) + 'px,' + f.ty.toFixed(2) + 'px) scale(' + f.z.toFixed(5) + ')' : '';
   /* Clipped only while zoomed, so at Fit an Action's effects round a card near the edge still spill over it (HANDOFF §85.5). */
-  view.classList.toggle('td-gzoom', f.z > 1);
+  view.classList.toggle('td-gzoom', f.z > 1 || TM.on);
   tdGfDraw(view, W, H, f);
   tdGfDrawOver(view, W, H, f);
 }
@@ -628,14 +641,15 @@ function tdGfOverSoon(){
     for(var i = 0; i < vs.length; i++){
       var pan = tdGfPanOf(vs[i]);
       if(!pan) continue;
-      var W = pan.offsetWidth, H = pan.offsetHeight;
-      tdGfDrawOver(vs[i], W, H, tdGfXf(W, H));
+      var W = pan.offsetWidth, H = pan.offsetHeight, a = [vs[i], W, H, tdGfXf(W, H)];
+      if(tmMirrors()) tmAs(tdGfDrawOver, a); else tdGfDrawOver.apply(null, a);
     }
   });
 }
 window.tdGfOverSoon = tdGfOverSoon;
 function tdGfFit(){
   GF.view = {z:1, cx:0.5, cy:0.5};
+  TM.key = '';                                  /* in Table mode, to the grid (tmFit) */
   tdGfApplySoon();
 }
 window.tdGfFit = tdGfFit;
@@ -644,7 +658,7 @@ window.tdGfFit = tdGfFit;
 function tdGfUnscaled(fn){
   /* on ConJure's 3D table the map lies in the table's perspective (cat_table3d_rb.js): unturned too while measured */
   var laid = typeof t3dMapUnlay === 'function' && !!document.querySelector('#tdBoard .td-gview.td-t3d-map');
-  if(GF.unscaling || (!(GF.view.z > 1.0001) && !laid)) return false;
+  if(GF.unscaling || (!(GF.view.z > 1.0001) && !laid && !TM.on)) return false;
   var pans = document.querySelectorAll('#tdBoard .td-gpan');
   if(!pans.length) return false;
   var was = [], i;
@@ -724,7 +738,7 @@ function tdGfCss(cs, name){
 function tdGfDraw(view, W, H, f){
   var can = view.querySelector(':scope > .td-gcan');
   if(!can || !W || !H) return;
-  var x = tdGfCanvas(can, W, H);
+  var vw = GF.vw || W, vh = GF.vh || H, x = tdGfCanvas(can, vw, vh);
   if(!x) return;
   var g = tdGfGrid(), bx = tdGfBox(g, W, H), cs = getComputedStyle(can);
   x.save();
@@ -753,9 +767,9 @@ function tdGfDraw(view, W, H, f){
   if(g.ln !== false){
     x.strokeStyle = cs.color;
     x.lineWidth = 1 / f.z;
-    tdGfLines(x, g, bx, f, W, H);
+    tdGfLines(x, g, bx, f, vw, vh);
   }
-  if(g.nb) mtNumbers(x, g, bx, f, W, H, cs);
+  if(g.nb) mtNumbers(x, g, bx, f, vw, vh, cs);
   if(typeof tdMapDrawAbove === 'function') tdMapDrawAbove(x, g, bx, f, cs);
   x.restore();
   /* on ConJure's 3D table this canvas is the Field's picture under the cards (cat_table3d_rb.js) */
@@ -814,7 +828,7 @@ function tdGfRound(x, l, t, w, h, r){
 function tdGfDrawOver(view, W, H, f){
   var can = view.querySelector(':scope > .td-gover');
   if(!can || !W || !H) return;
-  var x = tdGfCanvas(can, W, H);
+  var vw = GF.vw || W, vh = GF.vh || H, x = tdGfCanvas(can, vw, vh);
   if(!x) return;
   var g = tdGfGrid(), bx = tdGfBox(g, W, H), cs = getComputedStyle(view);
   var P = function(ux, uy){ return {x:f.tx + (bx.x + ux * bx.s) * f.z, y:f.ty + (bx.y + uy * bx.s) * f.z}; };
@@ -828,7 +842,7 @@ function tdGfDrawOver(view, W, H, f){
     x.restore();
   }
   dunDrawOver(x, g, bx, P, cs);
-  if(typeof tdMapDrawOver === 'function') tdMapDrawOver(x, g, bx, P, W, H, cs, view);
+  if(typeof tdMapDrawOver === 'function') tdMapDrawOver(x, g, bx, P, vw, vh, cs, view);
   var rulers = [], next = 0;
   if(GF.rul && GF.rul.held && GF.rul.view === view)
     rulers.push({a:GF.rul.a, b:GF.rul.b, seat:tdRbSeat(TD.side), mv:!!GF.rul.mv, pts:GF.rul.pts, tok:GF.rul.tok});
@@ -885,7 +899,7 @@ function tdGfRulerDraw(x, g, bx, P, W, H, R, cs){
   var words = (n < 0) ? 'Blocked' : tdMvWords(g, mv ? hit : null, n);
   x.font = '600 13px Cinzel, serif';
   var bw = x.measureText(words).width + 16, bh = 22;
-  var lx = Math.max(2, Math.min(W - bw - 2, pb.x + 12)), ly = Math.max(2, Math.min(H - bh - 2, pb.y - bh - 10));
+  var lx = Math.max(2, Math.min((GF.vw || W) - bw - 2, pb.x + 12)), ly = Math.max(2, Math.min((GF.vh || H) - bh - 2, pb.y - bh - 10));
   x.fillStyle = tdGfCss(cs, '--ink-dark') || 'black';
   x.globalAlpha = 0.88;
   tdGfRound(x, lx, ly, bw, bh, 7); x.fill();
@@ -922,18 +936,32 @@ function tdGfWheel(ev){
   var v = GF.view, z0 = (v.z > 1.0001) ? v.z : 1;
   if(dy > 0 && z0 <= 1) return;
   ev.preventDefault();
-  var z1 = Math.max(1, Math.min(tdGfZMax(view), z0 * Math.exp(-dy * 0.0015)));
+  tdGfZoomAt(view, ev.clientX, ev.clientY, z0 * Math.exp(-dy * 0.0015));
+}
+/* The wheel's, and two fingers' (cat_touch.js): what lies at that place on the screen stays there. */
+function tdGfZoomAt(view, x, y, z){
+  var v = GF.view, z0 = (v.z > 1.0001) ? v.z : 1;
+  var z1 = Math.max(1, Math.min(tdGfZMax(view), z));
   if(Math.abs(z1 - z0) < 1e-4) return;
   var r = view.getBoundingClientRect();
   if(!r.width || !r.height) return;
-  /* the spot under the pointer stays under it */
-  var vx = (ev.clientX - r.left) / r.width, vy = (ev.clientY - r.top) / r.height;
-  var l3 = tdGfLocal(view, ev.clientX, ev.clientY);
+  var vx = (x - r.left) / r.width, vy = (y - r.top) / r.height;
+  var l3 = tdGfLocal(view, x, y);
   if(l3){ vx = l3.x / l3.w; vy = l3.y / l3.h; }
-  var nz = (z1 > 1.0001) ? z1 : 1;
-  v.cx += (vx - 0.5) * (1 / z0 - 1 / nz);
-  v.cy += (vy - 0.5) * (1 / z0 - 1 / nz);
+  var nz = (z1 > 1.0001) ? z1 : 1, pan = tdGfPanOf(view);
+  v.cx += (vx - 0.5) * (1 / z0 - 1 / nz) * tdGfVw(pan) / (pan.offsetWidth || 1);
+  v.cy += (vy - 0.5) * (1 / z0 - 1 / nz) * tdGfVh(pan) / (pan.offsetHeight || 1);
   v.z = nz;
+  tdGfClamp(view);
+  tdGfApplySoon();
+}
+/* The map moved by as much as from one place on the screen to another, on the 3D table through its perspective. */
+function tdGfPanBy(view, x0, y0, x1, y1){
+  var v = GF.view, pan = tdGfPanOf(view), W = pan ? pan.offsetWidth : 0, H = pan ? pan.offsetHeight : 0;
+  if(!(v.z > 1.0001) || !W || !H) return;
+  var a = tdGfLocal(view, x0, y0), b = tdGfLocal(view, x1, y1);
+  v.cx -= (a && b ? b.x - a.x : x1 - x0) / (W * v.z);
+  v.cy -= (a && b ? b.y - a.y : y1 - y0) / (H * v.z);
   tdGfClamp(view);
   tdGfApplySoon();
 }

@@ -286,6 +286,7 @@ function tblHandle(m){
     /* Every accepted join is an arrival: a Leave and a join inside one 400 ms tick never looked off to it, so no opening board crossed (tblRejoinSync). */
     _tblWasOn = false;
     TBL.replaced = false;
+    tblDiffReset();
     /* A seat given back keeps the turn it knew, as every state says where it went since (tblStateFrom); a new seat has none. */
     if(!m.back){ TBL.turn = ''; TBL.turnBy = ''; TBL.rbt = null; }
     if(m.key && !m.watch) tblSeatKeySet(TBL.room, m.key);
@@ -382,6 +383,7 @@ function tblHandle(m){
     return;
   }
   if(m.t === 'peer'){
+    tblDiffPeer(m);
     /* A watcher is not an opponent: it must not replace TBL.peer, and its leaving must not clear a half (tdFoeClear); it is only counted and listed. */
     if(m.watch){
       TBL.watchers = Math.max(0, (TBL.watchers || 0) + (m.join ? 1 : -1));
@@ -421,14 +423,18 @@ function tblHandle(m){
     /* TBL.lastFrom and TBL.gotCount are read by the checks (checktable.js). */
     /* A relay from before `to` sends such a message to everyone, so one meant for another seat (a draft pack, say) is dropped here. */
     if(m.msg && typeof m.msg.to === 'string' && m.msg.to && TBL.you && m.msg.to !== TBL.you) return;
+    /* a half that came as its difference is made whole first (cat_tbldiff.js) */
+    var raw = tblDiffIn(m.msg, m.id);
+    if(!raw) return;
     /* Only the checked copy (tgInbound) reaches TBL.onMsg, never the message as it arrived. */
-    var clean = tgInbound(m.msg, m.id);
+    var clean = tgInbound(raw, m.id);
     if(!clean) return;
+    tblDiffHeard(clean, m.id);
     TBL.lastFrom = clean;
     TBL.gotCount = (TBL.gotCount || 0) + 1;
     if(typeof TBL.onMsg === 'function'){
       /* Rethrown on its own, so the next message is still read and the browser still reports the error. */
-      try{ TBL.onMsg(clean, m.id); }catch(e){ setTimeout(function(){ throw e; }, 0); }
+      try{ TBL.onMsg(clean, m.id); if(raw.part) tblDiffAfter(m.id); }catch(e){ setTimeout(function(){ throw e; }, 0); }
     }
     return;
   }
@@ -445,7 +451,7 @@ function tblDropped(msg){
   var t = (msg && msg.t) || '';
   if(TBL_CHEAP[t]) return;
   /* A snapshot is the repair, not the damage: its retry would otherwise add one to the warning every 400 ms. */
-  if(t === 'state') return;
+  if(t === 'state' || t === 'diff') return;
   var first = !TBL.unsent;
   TBL.unsent = (TBL.unsent || 0) + 1;
   if(!TBL_RESENT[t]) TBL.unsentLost = (TBL.unsentLost || 0) + 1;
@@ -865,7 +871,7 @@ function tblOnAction(a, before){
   }
   TBL.since = (TBL.since || 0) + 1;
   /* a full snapshot every 25 actions, for a reconnect or a late spectator to start from */
-  if(TBL.since >= 25 || fog === 'state') tblSendState();
+  if(TBL.since >= 25 || fog === 'state') tblSendState(TBL.since >= 25);
   else if(a.t === 'zshow') tblGearFollow(a.zone);
   if(a.t === 'phase') tblRenderPanel();
 }
@@ -902,13 +908,13 @@ function tblRedactedState(){
   if(typeof tdMyColor === 'function') d.color = tdMyColor();
   return d;
 }
-function tblSendState(){
+/* whole: not as its difference from the last (cat_tbldiff.js): somebody has none to add it to. */
+function tblSendState(whole){
   if(!tblOn() || TBL.phase === 'waiting') return false;
-  TBL.since = 0;
   /* The turn travels with the board, or a reconnect or a new watcher heard nobody held it mid-turn. */
-  var sent = tblSend({t:'state', board:tblRedactedState(), turn:TBL.turn || ''});
+  var sent = tblSendHalf(whole === true);
   /* Then whatever you are showing, again: the snapshot replaces your half on their side whole, shown zones included. */
-  if(sent) tblLiveZones().forEach(tblPushShown);
+  if(sent) tblLiveZones().forEach(function(z){ tblPushShown(z, true); });
   /* and a Rebirth DM whose turn it is (cat_rbplay.js) */
   if(sent && typeof tdRbTurnResend === 'function') tdRbTurnResend();
   return sent;
@@ -1009,7 +1015,7 @@ function tblActFrom(a, fromId, by){
   var half = tdFoeOf(side);
   if(!half){
     /* No board from them yet: ask for their state rather than drift from here on. */
-    tblSend({t:'want'});
+    tblSend({t:'want', d:1});
     return;
   }
   /* read before the action is applied: afterwards the card has already moved */
@@ -1154,9 +1160,10 @@ TBL.onMsg = function(msg, fromId){
 
   if(msg.t === 'act'){ tblActFrom(msg.a, fromId, msg.by); return; }
   if(msg.t === 'want'){
+    if(msg.d === 2) return;                      /* said only that it reads differences (tblDiffPeer) */
     if(typeof tboSendSeat === 'function') tboSendSeat();
     if(typeof drOnWant === 'function') drOnWant(fromId);
-    tblSendState();
+    tblSendState(true);
     tblLiveZones().forEach(tblPushShown);
     return;
   }
@@ -1215,9 +1222,9 @@ TBL.onMsg = function(msg, fromId){
 
 /* Its own function, not the interval's body, so a check can call it rather than wait 400 ms. */
 function tblRejoinSync(){
-  var sent = (TBL.watch || TBL.phase === 'waiting') ? true : tblSendState();
+  var sent = (TBL.watch || TBL.phase === 'waiting') ? true : tblSendState(true);
   /* Both, always - the 'want' is not skipped because the state failed. */
-  if(!tblSend({t:'want'})) sent = false;
+  if(!tblSend({t:'want', d:1})) sent = false;
   /* only once the snapshot went: the socket can die again between 'joined' and this tick */
   if(sent) tblUnsentClear();
   return sent;
@@ -1274,17 +1281,21 @@ function tblLiveZones(){
 
 /* What was pushed is remembered, so a zone no longer open gets an explicit unshown rather than leaving its cards in their copy. */
 TBL.pushed = TBL.pushed || {};
-function tblPushShown(zone){
+/* again: after a half, when what they have of it already is not sent again (cat_tbldiff.js). */
+function tblPushShown(zone, again){
   if(!tblOn()) return false;
   var cards = tblGranted(zone);
   if(!cards){
     if(!TBL.pushed[zone]) return false;
     delete TBL.pushed[zone];
+    tblShownSent(zone, null);
     return tblSend({t:'unshown', zone:zone});
   }
   TBL.pushed[zone] = 1;
-  return tblSend({t:'shown', zone:zone, cards:cards,
-                  total:(TD.board.zones[zone] || []).length});
+  var msg = {t:'shown', zone:zone, cards:cards, total:(TD.board.zones[zone] || []).length};
+  if(again === true && !tblShownNew(zone, msg)) return true;
+  tblShownSent(zone, msg);
+  return tblSend(msg);
 }
 
 function tblGrant(zone, scope, n, sticky){
@@ -1297,6 +1308,7 @@ function tblGrant(zone, scope, n, sticky){
 function tblUngrant(zone){
   if(!TBL.grants[zone]) return;
   delete TBL.grants[zone];
+  tblShownSent(zone, null);
   tblSend({t:'unshown', zone:zone});
   tblGearFollow(zone);
   tblFeed('You stopped showing your ' + tblZoneLabel(zone));

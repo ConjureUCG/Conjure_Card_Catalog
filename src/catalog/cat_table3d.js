@@ -260,7 +260,7 @@ function t3dBackUrl(k){
 }
 function t3dHand(){
   /* the Hand alone: Rebirth's Armament is its own section on the table (cat_table3d_rb.js t3dRbGeom, the author) */
-  var hand = (TD.board.zones && TD.board.zones.hand) || [];
+  var hand = TM.on ? [] : (TD.board.zones && TD.board.zones.hand) || [];
   return { cards: hand.map(function(it){
              return { uid: it.uid, face: t3dFace(it, true) || { name: t3dName(it), __u: null }, kind: 'c', tag: null, token: false };
            }),
@@ -374,7 +374,7 @@ function t3dDrop(){
 /* The table fills the room under the board's top. */
 function t3dSize(board){
   var top = board.getBoundingClientRect().top + (window.scrollY || 0);
-  var h = Math.max(560, Math.round(window.innerHeight - Math.max(0, top - (window.scrollY || 0)) - 12));
+  var h = TM.on ? window.innerHeight : Math.max(560, Math.round(window.innerHeight - Math.max(0, top - (window.scrollY || 0)) - 12));
   if(h !== T3D.sized){ T3D.sized = h; board.style.setProperty('--td3d-h', h + 'px'); }
 }
 function t3dSoon(){
@@ -384,6 +384,7 @@ function t3dSoon(){
 }
 /* Called when the board has drawn itself (cat_stage3d.js's watch): the table follows. */
 function t3dSync(){
+  if(tmMirrors()) return tmAs(t3dSync, []);
   var board = document.getElementById('tdBoard');
   T3D.syncN = (T3D.syncN || 0) + 1;              /* the page drawn afresh: what is cut out of it is cut again (t3dHandCut) */
   if(!t3dWanted() || !board){ if(T3D.scene) t3dDrop(); else t3dMkDrop(); return false; }
@@ -763,6 +764,7 @@ function t3dRideFrame(ts){
    dice, the columns, the lanes' buttons, Rebirth's map, the turn rail clear of the log. */
 function t3dPlace(){
   if(!T3D.scene || T3D.placing) return;
+  if(tmMirrors()) return tmAs(t3dPlace, []);
   T3D.placing = true;
   try{
     T3D.cvRect = T3D.scene.canvas.getBoundingClientRect();     /* one measure for the frame (t3dScr) */
@@ -1320,7 +1322,7 @@ function t3dDropCard(uid, x, y, grab){
    easings held (testdeck.css .td-fitflat), so nothing of it is ever seen. The layout grows it half again (t3dGeom). */
 function t3dFlatCw(board){
   if(typeof tdFitTable !== 'function') return;
-  var key = window.innerWidth + 'x' + window.innerHeight + ':' + board.querySelectorAll('.td-half').length;
+  var key = (TM.on ? 'tm' : '') + window.innerWidth + 'x' + window.innerHeight + ':' + board.querySelectorAll('.td-half').length;
   if(T3D.cwKey === key && T3D.cw) return;
   var on = board.classList.contains('td-3d');
   board.classList.add('td-fitflat');
@@ -1695,7 +1697,7 @@ function t3dGemMapScale(){
   var r = typeof t3dRbMapRect === 'function' ? t3dRbMapRect() : null, view = typeof t3dRbView === 'function' ? t3dRbView() : null;
   var pan = view ? view.querySelector(':scope > .td-gpan') : null, W = pan ? pan.offsetWidth : 0;
   if(!r || !W || r.x1 === r.x0) return 0;
-  return Math.abs(r.x1 - r.x0) / W * (typeof t3dRbZoom === 'function' ? t3dRbZoom() : 1);
+  return Math.abs(r.x1 - r.x0) / tdGfVw(pan) * (typeof t3dRbZoom === 'function' ? t3dRbZoom() : 1);
 }
 /* Where a counter on Rebirth's map lies (the seat's own units), worked out as a map card's place is (cat_table3d_rb.js
    t3dRbSlot): its page piece's middle, laid out in the map's pan (its own left and top, unturned), then through the
@@ -1712,7 +1714,8 @@ function t3dGemMapAt(el){
   while(n && n !== pan){ ox += n.offsetLeft; oy += n.offsetTop; n = n.offsetParent; }
   if(n !== pan) return null;
   var vx = f.tx + f.z * (ox + el.offsetWidth / 2), vy = f.ty + f.z * (oy + el.offsetHeight / 2);
-  return { x: r.x0 + vx / W * (r.x1 - r.x0), y: r.y0 - vy / H * (r.y0 - r.y1), out: vx < 0 || vy < 0 || vx > W || vy > H };
+  var vw = tdGfVw(pan), vh = tdGfVh(pan);
+  return { x: r.x0 + vx / vw * (r.x1 - r.x0), y: r.y0 - vy / vh * (r.y0 - r.y1), out: vx < 0 || vy < 0 || vx > vw || vy > vh };
 }
 function t3dGems(board){
   var lib = T3D.lib, S = T3D.scene;

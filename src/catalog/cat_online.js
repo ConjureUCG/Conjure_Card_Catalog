@@ -1797,7 +1797,7 @@ function tbsRefresh(){
 /* Every board is asked for again too: a card this catalogue did not know was left off its half (tdHydrate), and with the Saga here it shows. */
 function tbsAfter(){
   tbsSend(false);
-  if(tblOn() && TBL.phase !== 'waiting') tblSend({t:'want'});
+  if(tblOn() && TBL.phase !== 'waiting') tblSend({t:'want', d:1});
   tbsRefresh();
 }
 /* Followed only when you say so: the address came from their machine, so you are told its site and nothing is fetched before yes. */

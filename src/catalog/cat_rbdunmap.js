@@ -13,7 +13,7 @@ function dunHash(s){ return 'd' + tdGfHash(s).slice(1); }
 function dunKeep(s){ var id = dunHash(s); DUNM.txt[id] = s; return id; }
 function dunDoc(id){
   if(DUNM.docs[id]) return DUNM.docs[id];
-  var s = DUNM.txt[id], E = s ? dunEngine() : null, d = null;
+  var s = DUNM.txt[id] || DUNM.pubs[id], E = s ? dunEngine() : null, d = null;       /* pubs: what your players were given, drawn in Table mode */
   if(!E || DUNM.docs[id] === null) return null;
   try{ d = E.unpack(s); }catch(_){ d = null; }
   DUNM.docs[id] = d;
@@ -290,17 +290,23 @@ function dunNeed(id){
   var a = DUNM.asked[id] || (DUNM.asked[id] = {n:0, t:0});
   if(a.t) return;
   var s = (typeof TBL !== 'undefined' && TBL.seats) ? TBL.seats[tdGfSeatOf(tdGfOwner())] : null;
-  if(s && s.id && tblOn() && tblSend({t:'want', dun:id, to:s.id})) a.n++;
+  if(s && s.id && tblOn() && tblSend(DUNM.had && !a.n ? {t:'want', dun:id, has:DUNM.had, to:s.id} : {t:'want', dun:id, to:s.id})) a.n++;
   if(a.n >= 3) DUNM.missing[id] = 'This dungeon has not arrived from the DM';
   a.t = setTimeout(function(){ a.t = 0; tdGfApplySoon(); }, a.n >= 3 ? 60000 : 6000);
 }
-function dunServe(id, toId){
+/* has: the one they had before it. A room uncovered is a few words more, so they are sent those (cat_tbldiff.js), and ask
+   again for the whole when it comes out as another (dunPart). */
+function dunServe(id, toId, has){
   var s = DUNM.pubs[id];
   if(!s || !tdGfIsDm() || !toId || !tdGfTable()) return;
   if(!tblSideOf(toId) && !(TBL.watchList || []).some(function(w){ return w && w.id === toId; })) return;
   var k = toId + '|' + id;
   if(Date.now() - (DUNM.sent[k] || 0) < 3000) return;
   DUNM.sent[k] = Date.now();
+  if(has && has !== id && DUNM.pubs[has]){
+    var was = JSON.parse(DUNM.pubs[has]), p = tblDiff(was, JSON.parse(s)) || {o:{}}, d = JSON.stringify(p);
+    if(d.length < s.length * .7 && JSON.stringify(tblPatch(was, p, 0)) === s){ tblSend({t:'gdun', to:toId, id:id, i:0, n:1, from:has, part:d}); return; }
+  }
   var n = Math.max(1, Math.ceil(s.length / TD_GF_PART));
   for(var i = 0; i < n; i++) tblSend({t:'gdun', to:toId, id:id, i:i, n:n, part:s.slice(i * TD_GF_PART, (i + 1) * TD_GF_PART)});
 }
@@ -317,14 +323,16 @@ function dunPart(msg, fromId){
   clearTimeout(a.t);
   delete DUNM.asked[id];
   var data = p.bits.join('');
+  if(msg.from){ try{ data = JSON.stringify(tblPatch(JSON.parse(DUNM.txt[msg.from]), JSON.parse(data), 0)); }catch(_){ data = ''; } }
   if(dunHash(data) !== id || !dunRead(data)) return;
   DUNM.txt[id] = data;
+  DUNM.had = id;
   delete DUNM.missing[id];
   tdGfApplySoon();
   if(typeof t3dSoon === 'function' && typeof T3D !== 'undefined' && T3D.scene){ T3D.scene.dirty = true; t3dSoon(); }
 }
 function dunOnMsg(msg, fromId){
-  if(msg.t === 'want' && msg.dun){ if(!msg.to || msg.to === TBL.you) dunServe(msg.dun, fromId); return true; }
+  if(msg.t === 'want' && msg.dun){ if(!msg.to || msg.to === TBL.you) dunServe(msg.dun, fromId, msg.has); return true; }
   if(msg.t === 'gdun'){ if(msg.to && msg.to === TBL.you) dunPart(msg, fromId); return true; }
   return false;
 }
@@ -367,6 +375,8 @@ function dunRules(){
   if(!E || !doc.model.floors[d.fl]) return null;
   var key = d.id + '|' + d.fl + '|' + d.x + '|' + d.y + '|' + JSON.stringify((d.dr && d.dr[d.fl]) || 0);
   if(DUNM.rules && DUNM.rules.key === key) return DUNM.rules;
+  /* the one before kept: in Table mode the players' and yours are asked for by turns */
+  if(DUNM.rules0 && DUNM.rules0.key === key){ var r0 = DUNM.rules0; DUNM.rules0 = DUNM.rules; return (DUNM.rules = r0); }
   var st = E.standing(doc, d.fl, dunStates(d)), P, f = st.model.floors[d.fl];
   try{ P = E.play(st, d.fl); }catch(_){ return null; }
   var shut = {}, block = {}, glass = {};
@@ -380,6 +390,7 @@ function dunRules(){
     q.cells.forEach(function(c){ block[(c.x - d.x) + ',' + (c.y - d.y)] = 1; });
   });
   var at = function(c, r){ return (c + d.x) + ',' + (r + d.y); };
+  DUNM.rules0 = DUNM.rules;
   return (DUNM.rules = {key:key, P:P, doc:st, fi:d.fl,
     wall:function(c, r){ return !P.cost.has(at(c, r)) || !!block[c + ',' + r]; },
     shut:function(e){ return !!shut[e[0] + ',' + e[1] + ',' + e[2]]; },
@@ -441,11 +452,11 @@ function dunDoorOf(q){
 function dunDoorRows(q){
   var s = dunDoorOf(q), rows = [], go = function(v, say){ return function(){ tdCloseMenu(); dunDoorSet(q.key, v, say); }; };
   if(s.secret && !s.found) rows.push({label:'Reveal the secret door', act:go(s.v | 2, 'found a secret door')});
-  if(s.locked) rows.push({label:'Unlock', hint:s.dc != null ? 'Difficulty ' + s.dc : '', act:go(s.v | 4, 'unlocked a door')});
+  if(s.locked) rows.push({label:'Unlock', hint:(s.dc != null && !TM.on) ? 'Difficulty ' + s.dc : '', act:go(s.v | 4, 'unlocked a door')});
   else if(s.lock && !s.open) rows.push({label:'Lock again', act:go(s.v & ~4, 'locked a door')});
   if(!s.secret || s.found) rows.push({label:s.open ? 'Close the door' : (s.locked ? 'Open it anyway' : 'Open the door'),
     act:go(s.open ? s.v & ~1 : s.v | 1, s.open ? 'closed a door' : 'opened a door')});
-  if(s.secret && s.found) rows.push({label:'Hide the secret door', act:go(0, '')});
+  if(s.secret && s.found && !TM.on) rows.push({label:'Hide the secret door', act:go(0, '')});
   return rows;
 }
 function dunRoomCells(u){
@@ -566,7 +577,7 @@ function dunClick(ev){
   if(!view || !p || Math.abs(ev.clientX - p.x) + Math.abs(ev.clientY - p.y) > 5) return false;
   if(ev.target.closest('.td-card, .td-group, .td-token, .td-gtok, button, a, input, select, textarea, label, .td-resolve, .td-zacts')) return false;
   var u = tdGfUnitAt(view, ev.clientX, ev.clientY), at = u ? dunUnder(u.ux, u.uy) : null;
-  if(!at) return false;
+  if(!at || (TM.on && !tmSees(u, at))) return false;
   if(at.door){
     var s = dunDoorOf(at.door);
     if(s.locked || (s.secret && !s.found)) tdShowMenu(s.secret && !s.found ? 'Secret door' : 'Locked door', dunDoorRows(at.door), '', ev.clientX, ev.clientY);
@@ -580,7 +591,8 @@ function dunClick(ev){
 function dunMenuRows(u){
   if(!dunOn() || !tdGfIsDm()) return [];
   var at = dunUnder(u.ux, u.uy);
-  if(!at) return [];
+  if(!at || (TM.on && !tmSees(u, at))) return [];
+  if(TM.on) return (at.door ? dunDoorRows(at.door) : []).concat(at.stair ? dunStairRows(at.stair) : []);
   return (at.door ? dunDoorRows(at.door) : []).concat(at.stair ? dunStairRows(at.stair) : [], dunRoomRows(at));
 }
 /* A room's number, name and notes: a card by the pointer, the DM's alone, kept in the dungeon itself. */

@@ -735,7 +735,7 @@ function tdMapDown(ev, view){
   if(MAP.fog){
     if(!tdGfIsDm()){ MAP.fog = false; return false; }
     tdGfTake(ev);
-    if(MAP.fm === 'room' && dunOn()){ dunFogRoom(u); return true; }
+    if(MAP.fm === 'room' && dunOn()){ tdMapTap(ev, view, function(){ dunFogRoom(u); }); return true; }
     MAP.drag = {kind:'fog', view:view, on:MAP.fm !== 'uncover', cells:{}, last:null, x:ev.clientX, y:ev.clientY, moved:false,
                 rect:ev.shiftKey ? {a:tdGfCellAt(u.g, u.ux, u.uy), b:null} : null};
     tdMapStroke(MAP.drag, u);
@@ -746,8 +746,8 @@ function tdMapDown(ev, view){
   tdGfTake(ev);
   if(rt === 'rul' || rt === 'mv'){ tdGfRulStart(ev, view, rt === 'mv'); return true; }
   if(!TD.board || TD.watching) return true;
-  if(rt === 'ping'){ tdMapPing(u.ux, u.uy); return true; }
-  if(rt === 'noise'){ tdMapNoiseAt(tdGfCellAt(u.g, u.ux, u.uy), MAP.noise); return true; }
+  if(rt === 'ping'){ tdMapTap(ev, view, function(){ tdMapPing(u.ux, u.uy); }); return true; }
+  if(rt === 'noise'){ tdMapTap(ev, view, function(){ tdMapNoiseAt(tdGfCellAt(u.g, u.ux, u.uy), MAP.noise); }); return true; }
   if(rt === 'draw'){
     MAP.drag = {kind:'draw', view:view, pts:[[u.ux, u.uy]], x:ev.clientX, y:ev.clientY, moved:false};
     return true;
@@ -758,6 +758,11 @@ function tdMapDown(ev, view){
   return true;
 }
 window.tdMapDown = tdMapDown;
+/* What one press does: a finger's waits until it is lifted, as a second may follow it to move the map (cat_touch.js). */
+function tdMapTap(ev, view, go){
+  if(ev.pointerType !== 'touch'){ go(); return; }
+  MAP.drag = {kind:'tap', view:view, go:go, x:ev.clientX, y:ev.clientY, moved:false};
+}
 function tdMapMove(ev){
   var d = MAP.drag;
   d.view = tdGfLiveView(d.view);
@@ -782,7 +787,8 @@ function tdMapUp(ev, cancel){
   var d = MAP.drag;
   MAP.drag = null;
   if(!cancel && d){
-    if(d.kind === 'fog') tdMapFogDone(d);
+    if(d.kind === 'tap') d.go();
+    else if(d.kind === 'fog') tdMapFogDone(d);
     else if(d.kind === 'draw') tdMapLineDone(d);
     else if(d.kind === 'area') tdMapAreaDone(d);
   }
@@ -990,7 +996,7 @@ function tdMapMenu(ev){
   var u = tdGfUnitAt(view, ev.clientX, ev.clientY), o = tdGfOwner();
   if(!u || !o) return false;
   var rows = [];
-  if(tdGfIsDm()){
+  if(tdGfIsDm() && !(TM.on && !tmSees(u))){
     var e = tdMapEdgeAt(u.g, u.ux, u.uy, 0.3, false), v = e ? tdMapEdges(o)[tdMapEdgeKey(e)] : 0;
     if(v === 2 || v === 3) rows.push({label:(v === 2) ? 'Open door' : 'Close door', act:function(){
       tdCloseMenu();
@@ -1112,7 +1118,7 @@ function tdFogHidden(b){
   tdGfToks(b).forEach(function(t){
     if(t.hid || (any && tdFogCoversTok(g, fog, t))) out.toks[t.uid] = 1;
   });
-  if(any && b.zones && b.zones.field && typeof tdRbLayout === 'function'){
+  if(any && b.zones && b.zones.field && tdGfTable()){       /* off a table: the page's own to say (cat_tablemode.js tmCover) */
     var field = b.zones.field, C = tdRbCardPct(), at = tdRbLayout(tdRbFieldBoards(), null).at;
     var bx = tdGfBox(g, RB_FIELD_ASPECT, 1);
     field.forEach(function(it){
@@ -1165,9 +1171,11 @@ function tdFogEdgeHid(g, fog, e){
 /* The state as the players get it: no card, counter, token, paint, wall or door of the DM's under the fog, and no
    hidden token. */
 function tdFogRedact(d){
-  if(!d || !tdFogOn()){ FOG.sent = ''; return; }
+  /* Table mode's copy (cat_tablemode.js) is asked for off a table too, and sends nothing */
+  if(!TM.asking) FOG.sent = '';
+  if(!d || !(tdFogOn() || (TM.asking && tdGfIsDm()))) return;
   var h = tdFogHidden(TD.board);
-  FOG.sent = tdFogSig(h);
+  if(!TM.asking) FOG.sent = tdFogSig(h);
   if(d.zones && Array.isArray(d.zones.field)) d.zones.field = d.zones.field.filter(function(o){ return !h.cards[o.uid]; });
   if(Array.isArray(d.tokens)) d.tokens = d.tokens.filter(function(t){ return !(t.on && h.cards[t.on]); });
   if(Array.isArray(d.gtoks)){

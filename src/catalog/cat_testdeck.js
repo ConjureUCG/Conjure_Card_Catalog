@@ -158,6 +158,7 @@ function tdLogReset(){
   TD.logOn = !!TD.board;
   TD.undoFloor = 0;                /* see tdUndoFloorHere */
   TD.undoWhy = '';
+  TD.redo = null; TD.kept = null;
   /* Passes die with the old game: both are keyed by a position a new game starts over from. */
   TD.passers = null; TD.skip = null;
 }
@@ -181,6 +182,7 @@ function tdDo(a){
   if(typeof tdFxBefore === 'function') tdFxBefore(TD.board, a, before);
   fn(TD.board, a);
   if(TD.logOn) TD.log.push(a);
+  if(TD.redo && !tdRedoKeeps(a)) TD.redo = null;
   /* The record is written here, not at each call site, so no action can forget to say what it did. */
   tdFeedPush('me', tdActionWords(a, TD.board, before, beforeName));
   /* Effects play only here and in tblActFrom: a replay, an undo or a resync comes through neither. */
@@ -215,6 +217,12 @@ function tdReplay(log, upTo){
   TD.board = board;
   var end = (upTo == null) ? log.length - 1 : Math.max(0, Math.min(upTo, log.length - 1));
   for(var i = 1; i <= end; i++) tdApply(log[i]);
+  /* A log read back from the browser (tdLogBack): what its actions make is read field by field, as a saved board is. */
+  if(log[0].read){
+    var safe = tdHydrate(tgBoard(tdSerialize()));
+    if(!safe) return false;
+    TD.board = safe;
+  }
   return true;
 }
 
@@ -236,18 +244,40 @@ function tdUndo(soon){
   var last = TD.log[j], k = j, start = j;
   while(k > 0 && TD.log[k] && TD.log[k].grave && (TD.log[k].t === 'gdel' || TD.log[k].t === 'gset')) k--;
   if(k < j && TD.log[k] && TD.log[k].t === 'move' && k >= floor) start = k;
+  /* And the fog that opened by itself for your own token's move, or your door, goes back with it (cat_rbsee.js). */
+  while(k > floor && TD.log[k] && TD.log[k].see === 3) k--;
+  if(k < j && last.see === 3) start = k;
   /* A Rewards card the DM gave is asked back first, and not undone when it cannot be (cat_rbdm.js). */
   if(typeof tdDmUndoGive === 'function' && !tdDmUndoGive(last)) return false;
-  var keep = TD.log.slice(0, start).concat(TD.log.slice(j + 1));
+  /* A gift asked back is not given again by Redo: the player's copy is gone. */
+  if(last.t === 'give') TD.redo = null;
+  else (TD.redo = TD.redo || []).push({at:start, acts:TD.log.slice(start, j + 1)});
+  return tdLogTo(TD.log.slice(0, start).concat(TD.log.slice(j + 1)), start, soon);
+}
+/* What Undo took back, put back where it stood. The lines, areas and fog that came since stay (tdRedoKeeps); anything else
+   done since has emptied the list (tdDo). */
+function tdRedoKeeps(a){
+  return a.see === 2 || a.see === 3 || (typeof TD_MAP_MARKS !== 'undefined' && !!TD_MAP_MARKS[a.t]);
+}
+function tdCanRedo(){ return !!(TD.logOn && TD.redo && TD.redo.length); }
+function tdRedo(soon){
+  if(!tdCanRedo()) return false;
+  var r = TD.redo.pop(), at = Math.min(r.at, TD.log.length);
+  return tdLogTo(TD.log.slice(0, at).concat(r.acts, TD.log.slice(at)), at, soon);
+}
+/* The board as this log leaves it, for Undo and Redo; it is the one there was up to action `from`. */
+function tdLogTo(log, from, soon){
   var was = TD.logOn; TD.logOn = false;
   /* How far this board has heard the DM's map changes stays, so none is heard twice (cat_rbgrid.js). */
   var gts = TD.board ? TD.board.gtseen : null;
-  tdReplay(keep);
+  tdReplay(log);
   if(gts != null && TD.board && !(TD.board.gtseen >= gts)) TD.board.gtseen = gts;
   TD.logOn = was;
-  TD.log = keep;
+  TD.log = log;
+  /* the board the save starts its log from (tdSavedLog) */
+  if(TD.kept && TD.kept.at > from) TD.kept = null;
   if(soon === true) tdRenderSoon(); else tdRender();
-  /* At a table an undo sends your whole half, as a reconnect gets it, since a replay reaches no tblOnAction; and it
+  /* At a table it sends your whole half, as a reconnect gets it, since a replay reaches no tblOnAction; and it
      saves. */
   if(typeof tblOn === 'function' && tblOn()){
     try{
@@ -261,7 +291,7 @@ function tdUndo(soon){
 }
 /* Undo takes back only what came after TD.undoFloor: past a turn handed on, or a gift the DM took back (why says
    which). */
-function tdUndoFloorHere(why){ TD.undoFloor = (TD.log || []).length; TD.undoWhy = why || ''; }
+function tdUndoFloorHere(why){ TD.undoFloor = (TD.log || []).length; TD.undoWhy = why || ''; TD.redo = null; }
 function tdCanUndo(){
   return !!(TD.logOn && TD.log.length > 1 && TD.log.length - 1 >= (TD.undoFloor || 1));
 }
@@ -4399,7 +4429,8 @@ function tdFitTable(){
       + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
     return play.getBoundingClientRect().height <= own + 1;
   };
-  var cwTop = function(two){ return (ctrs && !two) ? TD_RB_CW_MAX : TD_CW_MAX; };
+  /* a TV's cards may be larger (cat_tablemode.js); the 3D table's keep their share of it */
+  var cwTop = function(two){ return (TM.on && !t3d) ? 240 : (ctrs && !two) ? TD_RB_CW_MAX : TD_CW_MAX; };
   /* Rebirth's Essence area shares its row with Deck, Grave and the Hand (testdeck.css): room for its tally at its widest,
      all seven colours, whatever is down now, so a card keeps its size as a Level grows; then a card and a quarter, as its
      stacks close up and cover one another (tdEssStacks). A phone lays the area out its own way (mobile.css). */
@@ -4420,7 +4451,7 @@ function tdFitTable(){
     return b.scrollHeight <= room && b.scrollWidth <= b.clientWidth + 2;
   };
   /* The last answer is tried first, and kept if it fits and one pixel more would not. */
-  var key = window.innerWidth + 'x' + window.innerHeight
+  var key = (TM.on ? 'tm' : '') + window.innerWidth + 'x' + window.innerHeight
     + ':' + b.querySelectorAll('.td-half').length + ':' + (TD.expandedFoe || '')
     + ':' + tdFocusSeat()
     + ':' + (document.body.classList.contains('rebirth') ? 'rb' : 'mn');
@@ -4992,7 +5023,8 @@ var TD_TOP_ICONS = {
   log:"<path d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/>",
   dungeon:"<path d='M5 21V6h3v3h2.5V6h3v3H16V6h3v15z'/><path d='M10 21v-5a2 2 0 0 1 4 0v5'/>",
   /* (session 101) the 3D table's switch (cat_table3d.js): a table in perspective */
-  table3d:"<path d='M2 19l4-12h12l4 12z'/><path d='M4.7 13h14.6'/><path d='M12 7v12'/>"
+  table3d:"<path d='M2 19l4-12h12l4 12z'/><path d='M4.7 13h14.6'/><path d='M12 7v12'/>",
+  tv:"<rect x='2' y='4' width='20' height='13' rx='2'/><path d='M8 21h8M12 17v4'/>"
 };
 function tdTopSvg(icon){
   return "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'"
@@ -5025,15 +5057,15 @@ function tdRenderBar(){
     tdBarPut(bar, tdTopBtn('reset', 'tdRewClear()', 'Start Over', 'Start the specification over')
       + "<span class='td-stat'>" + tdPoolNoun() + " deck <b>"
       + tdRewPool().length + "</b></span>"
-      + (tdIsEncounter() ? tdTopBtn('dungeon', 'dunBuildOpen()', 'Dungeon Builder', 'Make a dungeon, and load it to the map') + tdMoreMenuHTML(true)
+      + (tdIsEncounter() ? tdTopBtn('dungeon', 'dunBuildOpen()', 'Dungeon Builder', 'Make a dungeon, and load it to the map') + tmBtnHTML() + tdMoreMenuHTML(true)
           + ((TD.board && TD.board.map) ? "<span class='td-stat'>Map <b>" + e(TD.board.map) + "</b></span>" : '')
         : ''));
     tdTopRowFit();
     return;
   }
   /* Spectating: only taking the position away. */
-  if(TD.watching){ tdBarPut(bar, tdMoreMenuHTML()); tdTopRowFit(); return; }
-  var canUndo = tdCanUndo();
+  if(TD.watching){ tdBarPut(bar, tmBtnHTML() + tdMoreMenuHTML()); tdTopRowFit(); return; }
+  var canUndo = tdCanUndo(), canRedo = tdCanRedo();
   /* No Draw button: D and 1 to 9 draw from the keys, and the Deck's right-click has Draw and Draw X. Shuffle wears
      the Copy counter's purple. */
   var colHTML =
@@ -5047,6 +5079,10 @@ function tdRenderBar(){
                       + (TD.log.length - 1) + ' to step back')
                    : 'Nothing to undo yet')
         + "'>" + uiIco('undo') + " Undo</button>"
+      + "<button class='dv-pbtn dv-pbtn-sm td-undo td-redo' id='tdRedoBtn' aria-label='Redo'"
+        + (canRedo ? '' : ' disabled')
+        + " onclick='tdRedo()' title='" + (canRedo ? 'Redo (Ctrl+Y)' : 'Nothing to redo')
+        + "'>" + uiIco('redo') + "</button>"
     + "</span>";
   /* The counter row that carries this host may not be built yet. */
   var _pb = document.getElementById('tdPlayBar');
@@ -5057,6 +5093,7 @@ function tdRenderBar(){
     + tdTopBtn('keys', 'tdToggleKeySheet()', 'Shortcuts', 'The keys this page answers to')
     + tdTopBtn('reset', 'tdResetCounters()', 'Reset Counters', 'Clears the values and the counters not on a card')
     + (typeof t3dBtnHTML === 'function' ? t3dBtnHTML() : '')
+    + tmBtnHTML()
     + tdResumeBtnHTML()
     + tdMoreMenuHTML()
     + tdForgetBtnHTML());
@@ -5163,6 +5200,7 @@ window.tdRenderSoon = tdRenderSoon;
 function tdRender(){
   var host = document.getElementById('tdBoard');
   if(!host) return;
+  if(tmMirrors()) return tmAs(tdRender, arguments, true);
   tdFrameMark();
   tdSeatColorsSync();
   /* Bound before the returns below (a spectator with no board, no deck, the deal, the pool pages), each guarded, so
@@ -5242,6 +5280,7 @@ function tdRender(){
       var eb = document.getElementById('tdEncBoard');
       if(eb && TD.board){
         eb.innerHTML = halfHTML(TD.board, false);
+        if(TM.on) tmLay(eb.querySelector('.td-gview'));
         tdPaintFaces(eb);
         var encMine = eb.querySelector('.td-half-mine');
         tdReflowFree(encMine, TD.board);
@@ -5269,6 +5308,7 @@ function tdRender(){
       + halfHTML(sb, true, pl) + "</div>";
   });
   host.innerHTML = html;
+  if(TM.on) tmLay(host.querySelector('.td-gview'));
   var nHalves = host.querySelectorAll('.td-half').length;
   host.classList.toggle('td-two', nHalves > 1);
   host.classList.toggle('td-seats3', nHalves === 3);
@@ -5415,6 +5455,7 @@ function tdReflowFree(host, board){
     if(!items || !items.length) return;
     var body = host.querySelector('.td-zone' + tdSel(z.id, 'data-zone') + ' .td-zbody');
     if(!body) return;
+    body = tdGfPanOf(body) || body;
     /* In the half's own directions: it may be on its side. */
     var rot = tdRotOf(host);
     var br = tdLocalSize(body.getBoundingClientRect(), rot);
@@ -5597,8 +5638,8 @@ function tdSeedCharacter(){
   tdSeedCharacterReport(miss);
 }
 
-/* The serialized board, the record in words and the room are kept, written a moment after each action. The log is
-   not: it grows without bound in a few megabytes of storage, so undo starts again from a resumed position. */
+/* The serialized board, the record in words, the room and the end of the log are kept, written a moment after each
+   action. Not the whole log, which grows without bound in a few megabytes of storage. */
 var TD_SAVE_KEY = 'conjure_td_saved_';
 /* The debounce can leave the last move in flight when the tab goes; pagehide fires for a close, a navigation and a
    phone switching apps, where unload does not. */
@@ -5619,11 +5660,64 @@ function tdSaveNow(){
   var save = {v:1, at:Date.now(), board:d, feed:(TD.feed || []).slice(-300),
               table:(typeof TBL !== 'undefined' && TBL.status === 'on')
                 ? {room:TBL.room, name:TBL.name} : null};
-  /* Quota or private mode: throwing here would lose the move that triggered it. */
+  var log = tdSavedLog();
+  if(log) save.log = log;
+  /* Quota or private mode: throwing here would lose the move that triggered it. Without the log it may still fit. */
   try{ localStorage.setItem(tdSaveKey(), JSON.stringify(save)); }
-  catch(_){ return false; }
+  catch(_){
+    if(!log) return false;
+    delete save.log;
+    try{ localStorage.setItem(tdSaveKey(), JSON.stringify(save)); }catch(_){ return false; }
+  }
   tdSavedRemember(save);
   return true;
+}
+/* The end of the log and the board it starts from, so Undo works on after Resume: what Undo could still take back, at
+   most TD_KEEP_ACTS actions and TD_KEEP_CHARS characters. The start is moved on in strides (TD.kept), as each step of it
+   is a board built. */
+var TD_KEEP_ACTS = 100, TD_KEEP_CHARS = 300000;
+function tdSavedLog(){
+  var L = TD.log, floor = Math.max(1, TD.undoFloor || 1);
+  if(!TD.logOn || !L.length || L[0].t !== 'init' || L.length <= floor) return null;
+  var from = L.length, n = 0;
+  while(from > floor && L.length - from < 2 * TD_KEEP_ACTS){
+    n += JSON.stringify(L[from - 1]).length;
+    if(n > TD_KEEP_CHARS) break;
+    from--;
+  }
+  if(from >= L.length) return null;
+  var K = TD.kept;
+  if(!K || K.at < from || K.at > L.length){
+    /* far enough on that the next move of it is a stride away */
+    var to = Math.max(from, L.length - from >= 2 * TD_KEEP_ACTS ? L.length - TD_KEEP_ACTS : from);
+    var base = (K && K.at <= to) ? K : {at:1, board:L[0].board, read:L[0].read};
+    var mine = TD.board, zs = tdZShowFrom(base.board);
+    try{
+      TD.board = tdHydrate(base.board);
+      if(zs) TD.board.zshow = zs;
+      for(var i = base.at; i < to; i++) tdApply(L[i]);
+      K = TD.kept = {at:to, board:tdSerialize(), read:base.read};
+    }catch(_){ K = null; }
+    finally { TD.board = mine; }
+    if(!K) return null;
+  }
+  return {board:K.board, acts:L.slice(K.at)};
+}
+/* The log a saved game came with, put under the board just resumed: only when it leads to that very board, so a log from
+   another copy of the site, or a card gone from the catalogue since, leaves Undo starting here instead. */
+function tdLogBack(s, was){
+  var g = s && s.log;
+  /* sat in another seat than the save's: its pieces are that seat's now, as tdAdoptSide has made the board's */
+  if(g && was !== TD.side) g = JSON.parse(JSON.stringify(g).split('"' + was + '·').join('"' + TD.side + '·'));
+  var base = g && tgBoard(g.board);
+  if(!base || !Array.isArray(g.acts) || !g.acts.length) return false;
+  var acts = g.acts.filter(function(a){ return a && typeof a.t === 'string' && Object.prototype.hasOwnProperty.call(TD_ACT, a.t); });
+  if(acts.length !== g.acts.length) return false;
+  var mine = TD.board, here = JSON.stringify(tgBoard(tdSerialize())), log = [{t:'init', seq:TD.seq, board:base, read:true}].concat(acts), ok = false;
+  try{ ok = tdReplay(log) && JSON.stringify(tgBoard(tdSerialize())) === here; }catch(_){}
+  TD.board = mine;
+  if(ok) TD.log = log;
+  return ok;
 }
 var _tdSaveTimer = null;
 function tdSaveSoon(){
@@ -5688,8 +5782,9 @@ function tdResume(){
   if(seat) tdAdoptSide(seat, d.side || seat);
   else tdSetSide(d.side || 'a');
   TD.feed = tgFeed(s.feed);
-  /* The log restarts from the resumed position, so undo cannot step back into a history this machine does not have. */
+  /* The log goes back to where the save's own starts, or restarts here. */
   tdLogReset();
+  tdLogBack(s, d.side || TD.side);
   tdRender();
   /* The others still see the board you had a moment ago. */
   if(seat && typeof tblSendState === 'function') tblSendState();
@@ -6520,7 +6615,17 @@ function tdBindDrag(){
     tdRender();
   }
   board.addEventListener('pointerup', endDrag);
-  board.addEventListener('pointercancel', endDrag);
+  /* taken by the browser, or by a second finger or a held one (cat_touch.js): back where it was */
+  board.addEventListener('pointercancel', function(ev){
+    var d = _tdDrag, was = d && d.moved;
+    if(d){
+      d.moved = false;
+      if(d.from === 'dmdeck') d.from = '';
+      if(d.token){ d.token.x = d.sx; d.token.y = d.sy; }
+    }
+    endDrag(ev);
+    if(was) tdRender();
+  });
   board.addEventListener('pointermove', function(ev){
     if(typeof tblPointerMove === 'function') tblPointerMove(ev);
   });
@@ -7156,7 +7261,7 @@ function tdOpenMenu(uid, x, y){
     .map(function(z){
       return {label:z.label, act:function(){ tdMenuMove(uid, z.id); }};
     });
-  tdShowMenu(at.item.card.name, tdMenuItems(at.item, at.zone), subs, x, y);
+  tdShowMenu((TM.on && at.item.down) ? 'Face-down card' : at.item.card.name, tdMenuItems(at.item, at.zone), subs, x, y);
 }
 
 function tdOpenPileMenu(zoneId, x, y){
@@ -7571,6 +7676,7 @@ function tdBindMenu(){
     /* held down, each repeat steps back at once and the board is drawn once
        a frame (tdRenderSoon) */
     u: [function(ev){ tdUndo(!!(ev && ev.repeat)); }, 'Undo'],
+    y: [function(ev){ tdRedo(!!(ev && ev.repeat)); }, 'Redo'],
     m: [function(){ tdMulligan(); },     'Mulligan — Take a new opening hand'],
     n: [function(){ tdUntapStep(); },    'New turn'],
     /* At a table Space is the top row's Pass (the turn); alone it is the tracker's Pass on the live phase. */
@@ -7676,7 +7782,8 @@ function tdBindMenu(){
 
   /* Not while typing: the counter's value field is in a menu on this page. */
   document.addEventListener('keydown', function(ev){
-    if(ev.key !== 'z' && ev.key !== 'Z') return;
+    var k = String(ev.key).toLowerCase();
+    if(k !== 'z' && k !== 'y') return;
     if(!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
     if(!TD.board) return;
     var t = ev.target;
@@ -7684,7 +7791,7 @@ function tdBindMenu(){
     var pane = document.getElementById('pane-testdeck');
     if(pane && pane.offsetParent === null) return;
     ev.preventDefault();
-    tdUndo(!!ev.repeat);
+    if(k === 'y' || ev.shiftKey) tdRedo(!!ev.repeat); else tdUndo(!!ev.repeat);
   });
   document.addEventListener('keydown', function(ev){
     if(ev.key !== 'Escape') return;

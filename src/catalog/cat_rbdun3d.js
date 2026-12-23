@@ -86,9 +86,9 @@ window.dunTableDrop = dunTableDrop;
 function dunTablePlace(view, r){
   var S = T3D.scene, g = S.seats.get(TD.side || 'a'), pan = tdGfPanOf(view), W = pan ? pan.offsetWidth : 0, H = pan ? pan.offsetHeight : 0, d = dunOn();
   if(!g || !g.group || !W || !H || !d) return;
-  var f = tdGfXf(W, H), bx = tdGfBox(tdGfGrid(), W, H), k = (r.x1 - r.x0) / W, u = f.z * bx.s * k;
+  var f = tdGfXf(W, H), bx = tdGfBox(tdGfGrid(), W, H), vw = tdGfVw(pan), k = (r.x1 - r.x0) / vw, u = f.z * bx.s * k;
   var x0 = r.x0 + (f.tx + f.z * bx.x) * k, y0 = r.y0 - (f.ty + f.z * bx.y) * k, one = f.z * bx.s;
-  var wx = -(f.tx + f.z * bx.x) / one, wy = -(f.ty + f.z * bx.y) / one, ww = W / one, wh = H / one, sh = T3D.mapShade;
+  var wx = -(f.tx + f.z * bx.x) / one, wy = -(f.ty + f.z * bx.y) / one, ww = vw / one, wh = tdGfVh(pan) / one, sh = T3D.mapShade;
   var t = DUNT.old ? Math.min(1, (performance.now() - DUNT.t0) / DUN_STAIR_MS) : 1, ez = dunEase(t), far = 3.2 * u * DUNT.dir;
   var one1 = function(C, z, dim, order){
     var Q = C.stand, q = Q.group, dx = C.box.x - d.x, dy = C.box.y - d.y, V = Q.U;

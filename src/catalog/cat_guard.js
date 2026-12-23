@@ -656,6 +656,7 @@ function tgBeat(m){ var at = tgNum(m.at, 0, 1e15); return at == null ? null : {a
 var TG_IN = {
   beat:     {who:'seat', f:tgBeat},
   beatback: {who:'seat', f:tgBeat},
+  /* and a `diff`, made one before it is read here (cat_tbldiff.js tblDiffIn) */
   state:    {who:'seat', f:function(m, w){
               var turn = tgSeat(m.turn);
               if(m.board === null) return {board:null, turn:turn};
@@ -677,6 +678,8 @@ var TG_IN = {
               if(typeof m.cards === 'string'){ var c = tgStr(m.cards, 120).trim(); if(c) o.cards = c; }
               if(typeof m.pic === 'string' && TG_PIC_ID.test(m.pic)) o.pic = m.pic;
               if(typeof m.dun === 'string' && TG_DUN_ID.test(m.dun)) o.dun = m.dun;
+              if(o.dun && typeof m.has === 'string' && TG_DUN_ID.test(m.has)) o.has = m.has;
+              if(m.d === 1 || m.d === 2) o.d = m.d;
               return o;
             }},
   roll:     {who:'seat', f:function(m){
@@ -894,7 +897,10 @@ var TG_IN = {
               var n = tgInt(m.n, 1, 40), i = tgInt(m.i, 0, 39);
               if(typeof m.id !== 'string' || !TG_DUN_ID.test(m.id) || n !== m.n || i !== m.i || i >= n) return null;
               if(typeof m.part !== 'string' || m.part.length > 200000) return null;
-              return {id:m.id, n:n, i:i, part:m.part};
+              var o = {id:m.id, n:n, i:i, part:m.part};
+              /* what changed since the one named here (cat_rbdunmap.js dunPart) */
+              if(typeof m.from === 'string' && TG_DUN_ID.test(m.from) && n === 1) o.from = m.from;
+              return o;
             }},
   gpic:     {who:'seat', f:function(m){
               var n = tgInt(m.n, 1, 40), i = tgInt(m.i, 0, 39);

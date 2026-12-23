@@ -240,7 +240,8 @@ function t3dRbMapRect(){
   var S = T3D.scene, me = TD.side || 'a', L = S && S.seatLayout(me), f = L && L.lanes && L.lanes[0];
   if(!f || !L.u) return null;
   var r = { x0: f.x0, x1: f.x1, y0: f.y0, y1: f.y1, u: L.u };
-  if(t3dRbTable()){
+  /* in Table mode the whole seat, the Field in it in its own shape (cat_tablemode.js tmLay) */
+  if(t3dRbTable() && !TM.on){
     var A = (typeof RB_FIELD_ASPECT !== 'undefined') ? RB_FIELD_ASPECT : 3, w = r.x1 - r.x0, h = r.y0 - r.y1;
     if(w > h * A){ var cx = (r.x0 + r.x1) / 2; r.x0 = cx - h * A / 2; r.x1 = cx + h * A / 2; }
     else r.y1 = r.y0 - w / A;
@@ -251,6 +252,7 @@ function t3dRbMapRect(){
    map's page is laid as the flat Field is, its buttons, counters and labels in the flat table's proportion to a card
    (t3dRbSync sets it on the map); else the board's --td-cw. */
 function t3dRbCw(board){
+  if(TM.on){ var sz = t3dRbMapSize(board); if(sz) return tmPan(sz.w, sz.h).cw; }
   if(T3D.cw > 0) return T3D.cw;
   var half = t3dMineHalf(board || document.getElementById('tdBoard')), cw = 0;
   try{ cw = parseFloat(getComputedStyle(half || board).getPropertyValue('--td-cw')) || 0; }catch(_){}
@@ -261,6 +263,7 @@ function t3dRbCw(board){
 function t3dRbMapSize(board){
   var r = t3dRbMapRect(), S = T3D.scene, me = TD.side || 'a', L = S && S.seatLayout(me), f = L && L.lanes && L.lanes[0];
   if(!r || !f) return null;
+  if(TM.on) return { w: window.innerWidth, h: Math.round(window.innerWidth * (r.y0 - r.y1) / (r.x1 - r.x0)) };
   var cw = t3dRbCw(board);
   /* at a table the board's own box: RB_FIELD_W (14) cards wide */
   if(t3dRbTable()){
@@ -323,6 +326,7 @@ function t3dRbSync(board){
   }
   t3dRbBar(board);
   t3dRbOthers(board);
+  if(TM.on) tmLay(view);
   t3dRbMat(view);
   t3dRbMapFrame();
   /* the map drawn again only for a new page or a new size: its drawing asks the table to follow it (t3dMapDrawn), so
@@ -393,6 +397,15 @@ function t3dRbGeom(d, ctx, cardH, colW){
   var w = d.w, h = d.h, u = d.u, m = d.m, P = .12 * u, GAP = .2 * u, P2 = .3 * u, SEP = .3 * u;
   /* a table not yet given its size lays out once with no room (its unit below nothing): ConJure's own until it has */
   if(!(u > 0 && w > 0 && h > 0)) return null;
+  /* Table mode: the map alone, the whole of the seat; the rest far off the table, past the camera's reach */
+  if(TM.on){
+    var off = function(l){ return Object.assign({}, l, { x0: 1e4, x1: 1e4 + .01, y0: -1e4, y1: -1e4 - .01 }); };
+    return Object.assign({}, d, {
+      lanes: [t3dRbLane(Object.assign({}, d.lanes[0], { x0: -w / 2, x1: w / 2, y0: h / 2, y1: -h / 2, cardH: cardH }), cardH), off(d.lanes[1]), off(d.lanes[2])],
+      piles: d.piles.map(function(p){ return Object.assign({}, p, { x: 1e4, y: -1e4, yUp: -1e4 }); }), flip: false,
+      fanX0: 0, colX0: 0, colX1: 0, colY0: 0, colY1: 0, colBottom: true, colZ: 0
+    });
+  }
   var left = -w / 2 + m, top = h / 2 - m, bot = -h / 2 + m, xr = w / 2 - m, C = d.lanes;
   /* at a table the shared Field's spots are the same on every screen (cat_rbtable.js tdRbFreeSpot), so none may lie
      under your column: its box starts past it */
@@ -516,7 +529,7 @@ function t3dRbBarAt(){
    their dashed frames only while a card is being dragged (where it may go), else the box is one box (the author). */
 function t3dRbDecor(){
   var S = T3D.scene, g = S && S.seats ? S.seats.get(TD.side || 'a') : null;
-  if(!g || !g.geom || !g.geom.rbBox) return;
+  if(!g || !g.geom || !(g.geom.rbBox || TM.on)) return;
   var hand = S.hand, drag = !!(T3D.drag || (typeof _tdDrag !== 'undefined' && _tdDrag && _tdDrag.uid) || (hand && hand.gestures && hand.gestures.drag));
   [g.zones, g.labels, g.counts].forEach(function(a, j){
     if(!a) return;
@@ -1042,13 +1055,13 @@ function t3dRbSlot(slot, stack, lane, lay){
   while(n && n !== pan){ ox += n.offsetLeft; oy += n.offsetTop; n = n.offsetParent; }
   var px = ox + el.offsetWidth / 2, py = oy + el.offsetHeight / 2;
   var vx = f.tx + f.z * px, vy = f.ty + f.z * py;
-  var out = vx < 0 || vy < 0 || vx > W || vy > H;
+  var vw = tdGfVw(pan), vh = tdGfVh(pan), out = vx < 0 || vy < 0 || vx > vw || vy > vh || (TM.on && !!el.closest('.tm-cov'));
   var mw = r.x1 - r.x0, mh = r.y0 - r.y1;
   /* level on the map: ConJure lifts each card of a lane a little over the one before (BjDOMHQZ2.js: a fiftieth of a
      card's height each), which puts a card off its square in the table's perspective and over the parts' panels; the
      map's cards keep only its few hundredths (eight deep), their order kept */
   var o = lay && lay.slots ? lay.slots.indexOf(slot) : -1, down = (o > 0 && lay.zh > 0) ? .02 * o * lay.zh / T3D_LAYER_Z : 0;
-  return Object.assign({}, slot, { x: r.x0 + vx / W * mw, y: r.y0 - vy / H * mh, hide: out, layer: (slot.layer || 0) - down });
+  return Object.assign({}, slot, { x: r.x0 + vx / vw * mw, y: r.y0 - vy / vh * mh, hide: out, layer: (slot.layer || 0) - down });
 }
 /* The Field lane's cards, at the page card's size (t3dGeom): the table's card height, times the map's zoom. */
 function t3dRbLane(lane, cardH){
@@ -1061,6 +1074,7 @@ function t3dRbLane(lane, cardH){
     var mh = Math.min(h, w / A);
     if(mh > 0) h0 = 1.39609 * A / N * mh;
   }
+  if(TM.on) h0 = Math.min(lane.x1 - lane.x0, (lane.y0 - lane.y1) * TM.asp) * TM.f / T3D_CARD_ASP;
   return Object.assign({}, lane, { rbMap: true, cardFix: true, cardH: h0 * z, cardH0: h0 });
 }
 

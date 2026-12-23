@@ -102,6 +102,7 @@ function tdRbRender(host){
     + tdRbFieldHTML(boards)
     + (TD.board ? tdRbMineHTML(TD.board) : '')
     + "</div>";
+  if(TM.on) tmLay(host.querySelector('.td-gview'));
   tdSyncTopStrip();
   if(!tdRenderCounters()) tdRenderBar();
   tdRbFit(host);
@@ -240,7 +241,7 @@ function tdRbFit(host){
     b.style.setProperty('--td-cw', cw + 'px');
     return b.scrollHeight <= room && wide();
   };
-  var key = window.innerWidth + 'x' + window.innerHeight + ':rb:'
+  var key = (TM.on ? 'tm' : '') + window.innerWidth + 'x' + window.innerHeight + ':rb:'
     + tb.querySelectorAll('.rb-other').length + ':' + (mineEl ? 'p' : 's')
     + ':' + ((TD.board && !TD.watching && TD.board.role) || '');
   var F = _rbFit;
@@ -296,7 +297,7 @@ function tdRbPointerPoint(p){
   if(pan !== body && typeof t3dMapScreen === 'function' && body.classList.contains('td-t3d-map')){
     var W = pan.offsetWidth, H = pan.offsetHeight, f = (typeof tdGfXf === 'function') ? tdGfXf(W, H) : {z:1, tx:0, ty:0};
     var lx = f.tx + f.z * (+p.fx || 0) * W, ly = f.ty + f.z * (+p.fy || 0) * H;
-    if(lx < -1 || ly < -1 || lx > W + 1 || ly > H + 1) return null;
+    if(lx < -1 || ly < -1 || lx > tdGfVw(pan) + 1 || ly > tdGfVh(pan) + 1) return null;
     return t3dMapScreen(body, lx, ly);
   }
   var pt = {x:r.left + (+p.fx || 0) * r.width, y:r.top + (+p.fy || 0) * r.height};

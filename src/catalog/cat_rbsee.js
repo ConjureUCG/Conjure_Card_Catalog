@@ -2,7 +2,7 @@
 
 /* The sight worked out last (sig: which walls and doors it was for), each token's square when the fog last opened for
    it, and the last Movement measured from a token, with its turns. */
-var SEE = {gter:null, gedge:null, dun:'', n:0, was:{}, t:0, path:null};
+var SEE = {gter:null, gedge:null, dun:'', n:0, was:{}, sig:0, t:0, path:null};
 var TD_SEE_KEY = 'conjure_rb_see';
 
 /* ── What stops an eye and a sound ───────────────────────────────────────── */
@@ -109,7 +109,8 @@ function tdSeeOf(t){
 function tdSeeToks(){
   return tdGfVisible().filter(function(v){ return !v.t.hid && (v.b !== TD.board || v.t.me || v.t.pl); });
 }
-/* by: 1 the DM asked for it, 2 the tokens moved (tdMapActionWords says nothing of that). */
+/* by: 1 the DM asked for it, 2 a player's token moved, 3 the DM's own token or a door did, which Undo takes back with it
+   (tdMapActionWords says nothing of either). */
 function tdSeeOpen(toks, by){
   var o = tdGfOwner();
   if(!tdGfIsDm() || !o || !toks.length) return false;
@@ -149,8 +150,9 @@ function tdSeeSoon(){
       now[v.t.uid] = [map, v.t.c, v.t.r, v.t.w || 1, v.t.h || 1, sig].join('|');
       return SEE.was[v.t.uid] !== now[v.t.uid];
     });
-    SEE.was = now;
-    if(toks.length && tdSeeOpen(toks, 2)) tdRenderSoon();
+    var own = sig !== SEE.sig || toks.some(function(v){ return v.b === TD.board; });
+    SEE.was = now; SEE.sig = sig;
+    if(toks.length && tdSeeOpen(toks, own ? 3 : 2)) tdRenderSoon();
   }, 30);
 }
 
@@ -223,7 +225,7 @@ function tdMvPath(g, pts, fly){
 }
 /* A spot in parts of the view to its square, for the view as it is now. */
 function tdMvCells(view){
-  var g = tdGfGrid(), W = view.clientWidth, H = view.clientHeight, bx = tdGfBox(g, W, H);
+  var g = tdGfGrid(), pan = tdGfPanOf(view), W = pan ? pan.offsetWidth : 0, H = pan ? pan.offsetHeight : 0, bx = tdGfBox(g, W, H);
   return (W && H) ? function(q){ return tdGfCellAt(g, ((+q.fx || 0) * W - bx.x) / bx.s, ((+q.fy || 0) * H - bx.y) / bx.s); } : null;
 }
 /* Space, or a right-click, while a Movement is being measured: it turns here. */

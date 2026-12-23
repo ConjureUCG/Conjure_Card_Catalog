@@ -218,7 +218,8 @@ function dunBStageUp(){
   S.ov.addEventListener('pointercancel', dunBCancel);
   S.ov.addEventListener('pointerleave', function(){ if(DUNB && !DUNB.drag){ DUNB.over = null; dunBFrameSoon(); } });
   S.ov.addEventListener('wheel', function(ev){ ev.preventDefault(); dunBZoom(Math.pow(1.0016, -ev.deltaY * (ev.deltaMode ? 24 : 1)), ev); }, {passive:false});
-  S.ov.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
+  /* a finger held still does what the right button does (cat_touch.js), and says so only when it picked something up */
+  S.ov.addEventListener('contextmenu', function(ev){ if(ev.isTrusted || dunBLift(dunBAt(ev))) ev.preventDefault(); });
   if(typeof ResizeObserver !== 'undefined'){ S.watch = new ResizeObserver(function(){ dunBSize(); }); S.watch.observe(el); }
   dunBSize();
 }
@@ -543,9 +544,29 @@ function dunBDown(ev){
   B.fingers[ev.pointerId] = {x:ev.clientX, y:ev.clientY};
   try{ S.ov.setPointerCapture(ev.pointerId); }catch(_){}
   n = Object.keys(B.fingers).length;
-  if(n > 1){ B.drag = null; B.pan = null; B.pinch = null; return; }
+  B.tap = false;
+  if(n > 1){ B.drag = null; B.pan = null; return; }
   if(ev.button === 2 || ev.button === 1 || (ev.button === 0 && ev.shiftKey && B.tool === 'move')){ B.pan = {x:ev.clientX, y:ev.clientY, far:0, right:ev.button === 2, p:dunBAt(ev)}; return; }
   if(ev.button !== 0 || B.busy) return;
+  /* what goes down whole waits for a finger to be lifted: a second one may follow, to move the drawing */
+  if(ev.pointerType === 'touch' && B.tool !== 'move' && B.tab === 'draw' && dunBOnce()){ B.tap = true; B.over = dunBAt(ev); dunBFrameSoon(); return; }
+  dunBPress(ev);
+}
+/* The tools that act on the press itself. */
+function dunBOnce(){
+  var t = DUNB.tool;
+  return t === 'door' || t === 'stair' || t === 'stamp' || (t === 'object' && !dunBSpread());
+}
+/* Picks up what is there, whatever tool is in hand. */
+function dunBLift(p){
+  var B = DUNB, th = dunBUnder(p, true);
+  if(!th) return false;
+  B.tool = 'move'; B.tab = 'draw'; B.sel = th;
+  dunBUI();
+  return true;
+}
+function dunBPress(ev){
+  var B = DUNB;
   if(B.tab !== 'draw'){ B.tab = 'draw'; B.tool = 'move'; dunBUI(); }
   var p = dunBAt(ev), o = B.opt, T = dunBTool(B.tool), c = {x:Math.floor(p.x), y:Math.floor(p.y)}, D = {tool:B.tool, p0:p, p:p, c0:c, c:c, cells:[], seen:{}};
   B.ghost = null;
@@ -619,14 +640,15 @@ function dunBMove(ev){
   dunBFrameSoon();
 }
 function dunBPinch(){ var B = DUNB, l = Object.keys(B.fingers).map(function(k){ return B.fingers[k]; }); return {x:(l[0].x + l[1].x) / 2, y:(l[0].y + l[1].y) / 2, d:Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y)}; }
-function dunBCancel(ev){ var B = DUNB; delete B.fingers[ev.pointerId]; B.drag = B.pan = null; dunBFrameSoon(); }
+function dunBCancel(ev){ var B = DUNB; delete B.fingers[ev.pointerId]; B.drag = B.pan = null; B.tap = false; dunBFrameSoon(); }
 function dunBUp(ev){
-  var B = DUNB, D = B.drag, o = B.opt, pan = B.pan, r = null;
+  var B = DUNB, D = B.drag, o = B.opt, pan = B.pan, r = null, tap = B.tap;
   delete B.fingers[ev.pointerId];
-  B.pan = null; B.drag = null;
+  B.pan = null; B.drag = null; B.tap = false;
+  if(tap){ dunBPress(ev); return; }
   if(pan){
     /* a right click picks up what is under it, whatever tool is in hand */
-    if(pan.right && pan.far < 5){ var th = dunBUnder(pan.p, true); if(th){ B.tool = 'move'; B.tab = 'draw'; B.sel = th; dunBUI(); } }
+    if(pan.right && pan.far < 5) dunBLift(pan.p);
     dunBFrameSoon();
     return;
   }

@@ -44,6 +44,9 @@ src/catalog/cat_rbdm.js
 src/catalog/cat_rbgrid.js
 src/catalog/cat_rbmap.js
 src/catalog/cat_rbsee.js
+src/catalog/cat_tablemode.js
+src/catalog/cat_touch.js
+src/catalog/cat_tbldiff.js
 src/catalog/cat_rbdun.js
 src/catalog/cat_rbdunmap.js
 src/catalog/cat_rbdun3d.js

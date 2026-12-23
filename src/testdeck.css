@@ -593,6 +593,8 @@ body.rebirth .td-zone[data-zone=field]{--td-fill:var(--grey-field)}
 .td-play-bar .td-barcol .dv-pbtn{flex:1 1 0;min-width:0;
   display:flex;align-items:center;justify-content:center;
   font-size:.74rem;padding:3px 4px;min-height:29px;white-space:nowrap}
+/* Redo is its icon alone, so Shuffle and Undo keep their words. */
+.td-play-bar .td-barcol .td-redo,#tdBoard.td-3d .td-play-bar .td-barcol .td-redo{flex:0 0 29px}
 
 /* A class, as showTab writes .dp's inline display back on every tab change; !important beats minimizeDeckPanel's inline one. */
 .dp.td-panel-fold{display:none!important}
@@ -1639,7 +1641,7 @@ body.light .ed2-btn.tbl-tool.tbl-purple{color:var(--spect-ink);background:rgba(1
 #tdBoard.td-3d .td-play .td-ctr-stat.td-t3d-typing .td-ctr-orbbox{filter:drop-shadow(0 0 7px #f5ecd0b3)}
 /* your name, your hand's size at its right (cat_table3d.js t3dCols), over your life */
 #tdBoard.td-3d .td-play .td-ctr-row > .td-t3d-mine{order:-1;display:flex;flex-direction:column;align-items:stretch;min-width:0}
-/* Shuffle and Undo, side by side */
+/* Shuffle, Undo and Redo, side by side */
 #tdBoard.td-3d .td-play .td-ctr-row > .td-play-bar{order:2;align-self:stretch}
 #tdBoard.td-3d .td-play-bar .td-barcol{display:flex;flex-direction:row;gap:5px}
 #tdBoard.td-3d .td-play-bar .td-barcol .dv-pbtn{flex:1 1 0;min-width:0;min-height:28px;height:28px;padding:0 3px;gap:3px;font-size:.68rem}
@@ -2871,6 +2873,11 @@ body.light{--gf-fill:#e8e9ec;--gf-line:rgba(26,20,16,.28)}
 .td-gsp{flex:1 1 auto}
 /* touch-action:none, so a finger pans the map, not the page. */
 .td-gview{position:relative;touch-action:none}
+/* a finger held still opens the menu (cat_touch.js), not the browser's own over words it picked out */
+@media (pointer:coarse){
+  #tdBoard,.dunb-over,.tbl-chip{-webkit-touch-callout:none}
+  .td-zone,.td-gview,.tbl-chip{-webkit-user-select:none;user-select:none}
+}
 .td-gview.td-gzoom{overflow:hidden}
 .td-gview.td-gpanning,.td-gview.td-gpanning *{cursor:grabbing}
 .td-gview.td-gruling,.td-gview.td-gruling *{cursor:crosshair}
@@ -3008,6 +3015,32 @@ button.tbl-av.td-gav:hover{box-shadow:0 0 0 3px var(--hv-glow)}
 .td-mform-l{display:flex;flex-direction:column;gap:2px;flex:1 1 0;min-width:0;
   font-family:'Crimson Pro',serif;font-size:.74rem;color:var(--tm)}
 .td-mform-in{width:100%;min-width:52px}
+
+/* Table mode (cat_tablemode.js, HANDOFF §103.9): the page is the board, no Hand on it, and in Rebirth the map alone, the
+   screen's own size. */
+body.tm-on{overflow:hidden}
+body.tm-on > header,body.tm-on #tdTable,body.tm-on #tdTop,body.tm-on :is(#tdFeed,#tblChat,#tdDmWin,#tdNotesWin),
+body.tm-on #tdBoard :is(.td-zone[data-zone=hand],.td-handarea,.td-t3d-handsel,.td-t3d-zshow,.td-t3d-eyebox,.td-t3d-eyes,.td-zeye){display:none!important}
+body.tm-on #pane-testdeck{padding:0;margin:0;max-width:none}
+/* the Essence takes the Hand's room beside it */
+body.tm-on #tdBoard .td-half:not(.td-compact) > .td-zone[data-zone=essarea]{grid-column:essarea-start / hand-end}
+body.tm-map #tdBoard{position:fixed;inset:0;z-index:700;margin:0;padding:0;max-width:none;border:0;border-radius:0;overflow:hidden;
+  background:var(--bg)}
+body.tm-map #tdBoard.td-3d > .td-t3d{top:0}
+/* in the board itself, no box of its own round it: the cards' own 3D layer (cat_stage3d.js) lies between the map and them */
+body.tm-map #tdBoard:not(.td-3d) :is(.rb-table,.td-half,.td-encboard,.td-zone.td-gfz){display:contents!important}
+body.tm-map #tdBoard :is(.rb-table,.td-half,.td-encboard,.td-zone.td-gfz)::before,
+body.tm-map #tdBoard :is(.rb-table,.td-half,.td-encboard,.td-zone.td-gfz)::after{display:none!important}
+body.tm-map #tdBoard:not(.td-3d) .td-zone > .td-gview{position:absolute;inset:0;width:auto;height:auto;max-width:none;max-height:none;
+  margin:0;border:0;border-radius:0;background:none;overflow:hidden}
+body.tm-map #tdBoard :is(.td-zone:not(.td-gfz),.td-zhdr,.td-midline,.td-gbar,.td-zacts,.td-esstally,.td-play,.rb-others,.td-t3d-rail,.td-t3d-rbstrip,.td-t3d-colrow,.td-t3d-lay){display:none!important}
+body.tm-map #tdBoard .tm-cov{display:none!important}
+/* on the Encounter page the board lies beside the draw's own panels */
+body.tm-map #tdBoard:has(> #tdEncBoard) > :not(#tdEncBoard,.mf-slabstage-layer){display:none!important}
+body.tm-still,body.tm-still *{cursor:none!important}
+.tm-bar{position:fixed;right:14px;top:14px;z-index:8700;display:flex;gap:8px;padding:8px;border:1px solid var(--bd);border-radius:12px;
+  background:var(--pan);transition:opacity .25s ease}
+body.tm-still .tm-bar{opacity:0;pointer-events:none}
 
 /* Last in the file, so .spect-ink wins over its line's colour (HANDOFF §12.1 D). */
 .spect-ink,.tbl-cm b.spect-ink{color:var(--spect-ink)}
