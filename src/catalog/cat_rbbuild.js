@@ -7,17 +7,19 @@
      live, liveIds   it is the dungeon on the table, and the floors as the table last had them
      name, saved     what it is called, and the saved map it came from
      ask             what Generate asks for (make.ts Asked); tab, tool, opt: the panel and the tool in hand
-     sel             what is picked up (edit.ts Thing) */
+     sel             what is picked up (edit.ts Thing)
+     own, who        which map's steps those are, a map opened over another being one step like any; each map's {name, saved, named}
+     marking, spot   a link is being given a spot, and the spot (cat_rbways.js) */
 var DUNB = null;
 var DUNB_DRAFT = 'conjure-dungeon-draft', DUNB_COVER = 'conjure-dungeon-covered', DUNB_STEPS = 120;
-var DUNB_THEMES = {any:'Surprise Me', fortress:'Fortress', mansion:'Haunted Mansion', cavern:'Cavern', forest:'Forest', catacombs:'Catacombs', tower:'Tower',
+var DUNB_THEMES = {any:'Surprise Me', fortress:'Fortress', mansion:'Mansion', cavern:'Cavern', forest:'Forest', catacombs:'Catacombs', tower:'Tower',
   house:'House', tavern:'Tavern', shop:'Shop', temple:'Temple'};
 var DUNB_STYLES = {crayon:'Crayon', parchment:'Scriptorium', masonry:'Keep', print:'Ink', stipple:'Graphite', blueprint:'Cyanotype', night:'Lantern', sepia:'Umber', moss:'Barrow',
   ice:'Rime', volcanic:'Ember', sandstone:'Ochre', sewer:'Cistern', vellum:'Oxblood', slate:'Flint', contrast:'Jet', drafting:'Survey'};
 var DUNB_GROUPS = {liquids:'Water and worse', nature:'Condition', layout:'Layout', secrets:'Secret rooms'};
 var DUNB_TAGS = {secret:'More secrets', 'no-secrets':'No secrets', string:'Rooms in a line', round:'Round rooms', square:'Square rooms', deep:'Uneven ground', flat:'Flat'};
 var DUNB_GRIDS = {off:'None', dotted:'Dotted', dashed:'Dashed', solid:'Solid', broken:'Broken'};
-var DUNB_UPPER = {smaller:'Smaller going up', same:'Same outline', mixed:'Mixed'};
+var DUNB_UPPER = {smaller:['Smaller', 'Smaller going up'], same:['Same', 'The same outline all the way up'], mixed:['Mixed', '']};
 var DUNB_UP = {fortress:1, mansion:1, tower:1, house:1, tavern:1, shop:1, temple:1};              /* the buildings: their floors go up, each on the one below */
 
 var DUNB_PLAIN = {house:1, tavern:1, shop:1};                                                         /* no boss room in these */
@@ -41,7 +43,7 @@ function dunBuildOpen(o){
   if(!E){ dunBSay('This browser could not start the Dungeon Builder'); return false; }
   var d = o.live ? dunOn() : null, doc = d ? dunDoc(d.id) : null;
   if(o.live && !doc){ dunBSay('There is no dungeon on the table'); return false; }
-  var B = DUNB = {doc:null, txt:'', pic:'', fi:0, ids:[], idN:0, hist:[], at:-1, live:!!doc, liveIds:null, name:'', saved:'', named:false, ask:dunBAsk0(), keepSeed:false,
+  var B = DUNB = {doc:null, txt:'', pic:'', fi:0, ids:[], idN:0, hist:[], at:-1, live:!!doc, liveIds:null, name:'', saved:'', named:false, own:0, who:[], ask:dunBAsk0(), keepSeed:false,
     tab:doc ? 'draw' : 'make', tool:'move', opt:{}, sel:null, busy:'', flat:dunView() === 'flat', undoPic:0};
   B.opt = {brush:1, box:false, wide:1, wall:'thin', wallOff:false, door:'door', level:1, liquid:'water', bank:'natural', stairW:2, stairL:3, stairTurn:0, stairUp:true, object:'column', turn:0, scale:1, snap:true, stamp:'', stampTurn:0, stampFlip:false};
   B.focus = document.activeElement;
@@ -116,7 +118,7 @@ function dunBKeep(drawn){
 function dunBStep(){
   var B = DUNB;
   B.hist.length = B.at + 1;
-  B.hist.push({txt:B.txt, pic:B.pic, ids:B.ids.slice(), fi:B.fi});
+  B.hist.push({txt:B.txt, pic:B.pic, ids:B.ids.slice(), fi:B.fi, own:B.own});
   if(B.hist.length > DUNB_STEPS) B.hist.shift();
   B.at = B.hist.length - 1;
   B.geo = null;
@@ -129,6 +131,7 @@ function dunBGo(way){
   if(!h || B.busy) return;
   B.at = to;
   B.doc = dunRead(h.txt); B.txt = h.txt; B.pic = h.pic; B.ids = h.ids.slice(); B.sel = null; B.geo = null;
+  if(h.own !== B.own){ B.who[B.own] = dunBWho(); B.own = h.own; Object.assign(B, B.who[h.own]); }
   /* on the floor that change was made on */
   var on = way < 0 ? was : h, k = B.ids.indexOf(on.ids[on.fi]);
   B.fi = k >= 0 ? k : Math.min(h.fi, B.ids.length - 1);
@@ -136,6 +139,14 @@ function dunBGo(way){
   dunBUI();
   dunBDraft();
   if(B.live) dunBLiveSoon();
+}
+function dunBWho(){ var B = DUNB; return {name:B.name, saved:B.saved, named:B.named}; }
+/* Another map in hand from here on. A step back past this goes back to the one before, under its own name. */
+function dunBOwn(name, saved){
+  var B = DUNB;
+  B.who[B.own] = dunBWho();
+  B.own = B.who.length;
+  B.name = name; B.saved = saved; B.named = !!name; B.marking = false; B.spot = null;
 }
 /* One edit of the engine's (edit.ts), on the floor shown. Null when it can't be done, the reason said. */
 function dunBDo(op){
@@ -149,7 +160,7 @@ function dunBDo(op){
     dunBSay('A dungeon can be ' + (TG_GRID_MOST - DUN_BORDER * 2) + ' squares each way at most');
     return null;
   }
-  if(op.t !== 'note' && op.t !== 'lock') B.sel = r.made || null;
+  if(E.draws(op)) B.sel = r.made || null;
   dunBKeep(E.draws(op));
   return r;
 }
@@ -349,7 +360,7 @@ function dunBOpenTxt(txt, name, saved){
   var B = DUNB;
   if(B.busy) return;
   dunBPopShut();
-  B.name = name || ''; B.saved = saved || ''; B.named = !!name;
+  dunBOwn(name || '', saved || '');
   if(dunBTake(txt, 0)) B.tab = 'draw';
   dunBUI();
 }
@@ -359,8 +370,8 @@ function dunBFrameUp(){
   var B = DUNB, el = B.el = document.createElement('div');
   el.id = 'dunB'; el.className = 'dunb';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Dungeon Builder');
-  el.innerHTML = "<header class='wh dunb-wh'><span class='wh-t'>Dungeon Builder</span><button type='button' class='ed2-btn close-x nb nb-red nb-m wh-x' data-b='close'>Close &#10005;</button></header>"
-    + "<div class='dunb-bar'></div><div class='dunb-main'><aside class='dunb-side' aria-label='Tools'></aside>"
+  el.innerHTML = "<div class='dunb-bar'><div class='dunb-barl'></div><span class='wh-t'>Dungeon Builder</span><div class='dunb-barr'></div></div>"
+    + "<div class='dunb-main'><aside class='dunb-side' aria-label='Tools'></aside>"
     + "<div class='dunb-stage'><canvas class='dunb-gl' aria-hidden='true'></canvas><canvas class='dunb-over' tabindex='0' aria-label='The floor being drawn'></canvas>"
     + "<div class='dunb-lift' role='group' aria-label='Floors'></div><div class='dunb-sel' hidden></div>"
     + "<div class='dunb-foot'><span class='dunb-tip'></span><span class='dunb-warn' role='status'></span></div><div class='dunb-wait' role='status'></div></div></div>";
@@ -382,10 +393,23 @@ function dunBSeg(k, now, list, label){
     return dunBBtn('set:' + k + ':' + v[0], v[1], String(now) === String(v[0]), v[2]);
   }).join('') + "</div>";
 }
-function dunBTick(act, on, words, tip){
-  return "<button type='button' class='dunb-tick' role='switch' data-b='" + act + "' aria-checked='" + !!on + "'" + (tip ? " title='" + e(tip) + "'" : '') + "><i></i><span>" + words + "</span></button>";
+function dunBTick(act, on, words, tip, off){
+  return "<button type='button' class='dunb-tick' role='switch' data-b='" + act + "' aria-checked='" + !!on + "'" + (tip ? " title='" + e(tip) + "'" : '') + (off ? ' disabled' : '') + "><i></i><span>" + words + "</span></button>";
 }
 function dunBRow(label, inner){ return "<div class='dunb-row'><span class='dunb-l'>" + label + "</span>" + inner + "</div>"; }
+function dunBPair(inner){ return "<div class='dunb-pair'>" + inner + "</div>"; }
+/* One choice along a row, each button as wide as the next. */
+function dunBEven(btns){ return "<div class='dunb-seg dunb-even'>" + btns.join('') + "</div>"; }
+/* Buttons that share one row, however many: their words are drawn as small as that takes (dunBFitRows). */
+function dunBFitRow(btns){ return "<div class='dunb-fit'>" + btns.join('') + "</div>"; }
+function dunBFitRows(host){
+  host.querySelectorAll('.dunb-fit').forEach(function(row){
+    for(var fs = 14; fs >= 9; fs -= .25){
+      row.style.setProperty('--fit', fs + 'px');
+      if(row.scrollWidth <= row.clientWidth) break;
+    }
+  });
+}
 /* A part of the window drawn again only when it reads differently, and its fields filled apart: a field left by pressing a
    button must not take that button away from under the press. */
 function dunBPut(el, html, vals){
@@ -402,12 +426,13 @@ function dunBPut(el, html, vals){
 function dunBUI(){
   var B = DUNB;
   if(!B || !B.doc) return;
-  dunBPut(B.el.querySelector('.dunb-bar'), dunBBarHTML(), {name:B.name});
+  dunBPut(B.el.querySelector('.dunb-barl'), dunBBarL(), {name:B.name});
+  dunBPut(B.el.querySelector('.dunb-barr'), dunBBarR());
   var side = B.el.querySelector('.dunb-side'), at = side.scrollTop, tab = side.getAttribute('data-tab');
-  dunBPut(side, "<div class='dunb-tabs' role='tablist'>" + [['make', 'Generate'], ['draw', 'Draw'], ['look', 'Look']].map(function(t){
+  if(dunBPut(side, "<div class='dunb-tabs' role='tablist'>" + [['make', 'Generate'], ['draw', 'Draw'], ['look', 'Look']].map(function(t){
     return "<button type='button' role='tab' data-b='tab:" + t[0] + "' aria-selected='" + (B.tab === t[0]) + "'>" + t[1] + "</button>";
   }).join('') + "</div><div class='dunb-pane'>" + (B.tab === 'make' ? dunBMakeHTML() : B.tab === 'look' ? dunBLookHTML() : dunBDrawHTML()) + "</div>",
-    B.tab === 'make' ? {code:dunBCode()} : null);
+    B.tab === 'make' ? {code:dunBCode()} : null)) dunBFitRows(side);
   side.setAttribute('data-tab', B.tab);
   dunSPics(side);
   if(tab === B.tab) side.scrollTop = at;
@@ -415,70 +440,75 @@ function dunBUI(){
   dunBSelUI();
   dunBFootUI();
 }
-function dunBBarHTML(){
-  var B = DUNB, ico = function(n, w){ return uiIco(n) + (w ? '<span>' + w + '</span>' : ''); };
+function dunBBarL(){
+  var B = DUNB;
   return (B.live ? "<span class='dunb-seg' role='group' aria-label='Play or edit'>" + dunBBtn('close', 'Play', false, 'Back to the table') + dunBBtn('none', 'Edit', true) + "</span>" : '')
     + "<input class='ed2-input dunb-name' type='text' maxlength='60' data-bi='name' placeholder='Dungeon name' aria-label='Dungeon name'>"
-    + "<span class='dunb-seg'>" + dunBBtn('undo', ico('undo'), null, 'Undo (Ctrl+Z)', 'dunb-i', B.at <= 0) + dunBBtn('redo', ico('redo'), null, 'Redo (Ctrl+Y)', 'dunb-i', B.at >= B.hist.length - 1) + "</span>"
-    + "<span class='dunb-seg' role='group' aria-label='View'>" + dunBBtn('view:3d', '3D', !B.flat) + dunBBtn('view:flat', 'Flat', B.flat) + "</span>" + dunBBtn('fit', 'Fit', null, 'The whole floor (0)')
-    + "<span class='dunb-gap'></span>"
-    + dunBBtn('open', 'Open &#9662;') + dunBBtn('savemenu', ico('save', 'Save &#9662;'), null, '', 'nb-green')
-    + (B.live ? '' : dunBBtn('load', 'Load to table', null, '', 'nb-gold'));
+    + "<span class='dunb-seg'>" + dunBBtn('undo', uiIco('undo'), null, 'Undo (Ctrl+Z)', 'dunb-i', B.at <= 0) + dunBBtn('redo', uiIco('redo'), null, 'Redo (Ctrl+Y)', 'dunb-i', B.at >= B.hist.length - 1) + "</span>"
+    + "<span class='dunb-seg' role='group' aria-label='View'>" + dunBBtn('view:3d', '3D', !B.flat) + dunBBtn('view:flat', 'Flat', B.flat) + "</span>" + dunBBtn('fit', 'Fit', null, 'The whole floor (0)');
+}
+function dunBBarR(){
+  return dunBBtn('open', 'Open &#9662;') + dunBBtn('savemenu', uiIco('save') + '<span>Save &#9662;</span>', null, '', 'nb-green')
+    + (DUNB.live ? '' : dunBBtn('load', 'Load to table', null, '', 'nb-gold'))
+    + "<button type='button' class='ed2-btn close-x nb nb-red nb-s' data-b='close'>Close &#10005;</button>";
 }
 function dunBLiftUI(){
   var B = DUNB, n = B.doc.model.floors.length, up = dunEngine().stackOf(B.doc.model).rise === 'up', h = '';
   if(up && n < TG_DUN_MOST) h += dunBBtn('above', uiIco('plus'), null, 'Add a floor on top', 'nb-green dunb-i');
   dunFloorsOrder(B.doc).forEach(function(i){ h += dunBBtn('floor:' + i, e(dunFloorName(B.doc, i, true)), i === B.fi, dunFloorName(B.doc, i)); });
   if(n < TG_DUN_MOST) h += dunBBtn('below', uiIco('plus'), null, up ? 'Add a basement' : 'Add a level below', 'nb-green dunb-i');
-  dunBPut(B.el.querySelector('.dunb-lift'), h + dunBBtn('floormenu', '&#9662;', null, 'This floor', 'dunb-more'));
+  dunBPut(B.el.querySelector('.dunb-lift'), h + dunBBtn('floormenu', '&#9662;', null, 'This floor', 'dunb-more') + dunBWayList());
 }
 
 /* ── Generate ────────────────────────────────────────────────────────────── */
 function dunBMakeHTML(){
   var B = DUNB, a = B.ask, E = dunEngine(), any = a.theme === 'any', most = any ? 4 : E.floorsMost(a.theme), small = E.SMALL.has(a.theme), five = a.five && !small, h = '';
-  h += "<div class='dunb-act dunb-foot2'>" + dunBBtn('presets', 'Presets') + "</div><div class='dunb-h'>Type</div><div class='dunb-grid2'>" + E.THEME_IDS.concat('any').map(function(t){ return dunBBtn('ask:theme:' + t, DUNB_THEMES[t], a.theme === t, '', t === 'any' ? 'dunb-any' : ''); }).join('') + "</div>";
-  h += dunBRow('Size', "<div class='dunb-seg'>" + ['small', 'medium', 'large'].map(function(t){ return dunBBtn('tag:' + t, dunBCap(t), a.tags.indexOf(t) >= 0); }).join('') + "</div>");
-  var fl = []; for(var i = 1; i <= most; i++) fl.push([i, i]);
-  h += dunBRow('Floors', "<div class='dunb-seg'>" + fl.map(function(v){ return dunBBtn('ask:floors:' + v[0], v[1], !five && Math.min(a.floors, most) === v[0], '', '', five); }).join('') + "</div>");
+  var no = any ? new Map() : E.refusedTags(a.theme, a.tags);
+  var group = function(g){
+    return g.tags.filter(function(t){ return any || E.takesTag(a.theme, t); }).map(function(t){
+      var beside = no.get(t);
+      return dunBBtn('tag:' + t, DUNB_TAGS[t] || dunBCap(t), a.tags.indexOf(t) >= 0 && !beside, beside ? 'Not together with ' + (DUNB_TAGS[beside] || dunBCap(beside)) : '', '', !!beside);
+    });
+  };
+  var code = dunBCode(), fl = [], by = {};
+  h += dunBPair(dunBBtn('presets', 'Presets') + dunBTick('notes', B.notes, 'Write room notes', 'A name and notes in every room without its own'));
+  h += "<div class='dunb-act dunb-foot2'>" + dunBBtn('make', uiIco('dice') + '<span>Generate</span>', null, '', 'nb-green nb-m') + dunBBtn('blank', 'Start empty', null, '', 'nb-plain nb-m') + "</div>";
+  h += dunBRow('Seed code', "<input class='dunb-code' type='text' data-bi='code' spellcheck='false' autocomplete='off' placeholder='Paste a code' aria-label='Seed code'>");
+  h += dunBPair(dunBTick('keepseed', B.keepSeed, 'Keep Seed') + dunBBtn('copycode', 'Copy', null, '', '', !code) + dunBBtn('usecode', 'Use', null, 'Make the dungeon this code stands for'));
+  h += "<div class='dunb-h dunb-hc'>Type</div><div class='dunb-types'>" + E.THEME_IDS.concat('any').map(function(t){ return dunBBtn('ask:theme:' + t, DUNB_THEMES[t], a.theme === t, '', t === 'any' ? 'dunb-any' : ''); }).join('') + "</div>";
+  h += dunBRow('Size', dunBEven(['small', 'medium', 'large'].map(function(t){ return dunBBtn('tag:' + t, dunBCap(t), a.tags.indexOf(t) >= 0); })));
+  for(var i = 1; i <= most; i++) fl.push(i);
+  h += dunBRow('Floors', dunBEven(fl.map(function(n){ return dunBBtn('ask:floors:' + n, n, !five && Math.min(a.floors, most) === n, '', '', five); })));
   if((any || DUNB_UP[a.theme]) && a.floors > 1 && !five)
-    h += dunBRow('Upper floors', "<div class='dunb-seg dunb-col'>" + E.UPPER.map(function(u){ return dunBBtn('ask:upper:' + u, DUNB_UPPER[u], a.upper === u); }).join('') + "</div>");
+    h += dunBRow('Upper', dunBEven(E.UPPER.map(function(u){ return dunBBtn('ask:upper:' + u, DUNB_UPPER[u][0], a.upper === u, DUNB_UPPER[u][1]); })));
+  E.TAG_GROUPS.forEach(function(g){ by[g.id] = group(g); });
+  ['liquids', 'nature', 'secrets'].forEach(function(k){ if(by[k].length) h += dunBRow(DUNB_GROUPS[k], dunBFitRow(by[k])); });
   if(!any && !DUNB_UP[a.theme] && a.floors > 1 && !five) h += dunBTick('ask:lineUp', a.lineUp, 'Line up floors');
   if(!DUNB_PLAIN[a.theme]) h += dunBTick('ask:boss', a.boss, 'Boss room');
   if(!small) h += dunBTick('ask:five', a.five, 'Five-room dungeon', 'On one floor');
-  h += dunBTick('notes', B.notes, 'Write room notes', 'A name and notes in every room without its own');
   h += dunBRow('Water level', "<input type='range' min='-1' max='10' step='1' data-bi='water' value='" + (a.water == null ? -1 : Math.round(a.water * 10)) + "' aria-label='Water level'><output class='dunb-o'>" + (a.water == null ? 'As it falls' : Math.round(a.water * 100) + '%') + "</output>");
-  var no = any ? new Map() : E.refusedTags(a.theme, a.tags);
-  E.TAG_GROUPS.forEach(function(g){
-    if(g.id === 'size') return;
-    var tags = g.tags.filter(function(t){ return any || E.takesTag(a.theme, t); });
-    if(!tags.length) return;
-    h += "<div class='dunb-h'>" + DUNB_GROUPS[g.id] + "</div><div class='dunb-chips'>" + tags.map(function(t){
-      var beside = no.get(t);
-      return dunBBtn('tag:' + t, DUNB_TAGS[t] || dunBCap(t), a.tags.indexOf(t) >= 0 && !beside, beside ? 'Not together with ' + (DUNB_TAGS[beside] || dunBCap(beside)) : '', '', !!beside);
-    }).join('') + "</div>";
-  });
-  h += "<div class='dunb-act dunb-foot2'>" + dunBBtn('make', uiIco('dice') + '<span>Generate</span>', null, '', 'nb-green nb-m') + dunBBtn('blank', 'Start empty', null, '', 'nb-plain nb-m') + "</div>";
-  h += dunBTick('keepseed', B.keepSeed, 'Keep the same seed');
-  var code = dunBCode();
-  h += "<div class='dunb-h'>Seed code</div><div class='dunb-code'><input type='text' data-bi='code' spellcheck='false' autocomplete='off' placeholder='Paste a code' aria-label='Seed code'>"
-    + dunBBtn('copycode', 'Copy', null, '', '', !code) + dunBBtn('usecode', 'Use', null, 'Make the dungeon this code stands for') + "</div>";
+  if(by.layout.length) h += "<div class='dunb-h'>" + DUNB_GROUPS.layout + "</div><div class='dunb-chips'>" + by.layout.join('') + "</div>";
   return h;
 }
 
 /* ── Look ────────────────────────────────────────────────────────────────── */
 function dunBLookHTML(){
   var B = DUNB, d = B.doc, E = dunEngine();
-  return "<div class='dunb-h'>Style</div><div class='dunb-styles'>" + E.STYLE_IDS.map(function(s){
+  return "<div class='dunb-h dunb-hc'>Grid lines</div>" + dunBFitRow(E.GRIDS.map(function(g){ return dunBBtn('look:grid:' + g, DUNB_GRIDS[g], d.grid === g); }))
+    + dunBPair(dunBTick('look:props', d.props, 'Objects') + dunBTick('look:mono', d.mono, 'Black and white'))
+    + dunBRow('Wall height', "<input type='range' min='0' max='200' step='5' data-bi='high' value='" + Math.round((d.high == null ? 1 : d.high) * 100) + "' aria-label='Wall height'><output class='dunb-o'>" + Math.round((d.high == null ? 1 : d.high) * 100) + '%</output>')
+    + "<div class='dunb-h dunb-hc'>Style</div><div class='dunb-styles'>" + E.STYLE_IDS.map(function(s){
       var c = E.dungeonStyle(s).colors;
       return "<button type='button' class='dunb-style' data-b='look:style:" + s + "' aria-pressed='" + (d.style === s) + "' style='--f:" + c.floor + ";--k:" + c.ink + ";--r:" + c.rock + ";--w:" + c.water + "'><i></i><span>" + DUNB_STYLES[s] + "</span></button>";
-    }).join('') + "</div>"
-    + "<div class='dunb-h'>Grid lines</div>" + "<div class='dunb-chips'>" + E.GRIDS.map(function(g){ return dunBBtn('look:grid:' + g, DUNB_GRIDS[g], d.grid === g); }).join('') + "</div>"
-    + dunBTick('look:props', d.props, 'Objects') + dunBTick('look:mono', d.mono, 'Black and white')
-    + dunBRow('Wall height', "<input type='range' min='0' max='200' step='5' data-bi='high' value='" + Math.round((d.high == null ? 1 : d.high) * 100) + "' aria-label='Wall height'><output class='dunb-o'>" + Math.round((d.high == null ? 1 : d.high) * 100) + '%</output>');
+    }).join('') + "</div>";
 }
 
 /* ── Menus and the Load window ───────────────────────────────────────────── */
-function dunBPopShut(){ var p = document.getElementById('dunBPop'); if(p) p.remove(); }
+function dunBPopShut(){
+  var p = document.getElementById('dunBPop');
+  if(p) p.remove();
+  if(DUNB && DUNB.spot){ DUNB.spot = null; dunBFrameSoon(); }
+}
 function dunBPop(from, html, cls){
   dunBPopShut();
   var B = DUNB, p = document.createElement('div'), r = from ? from.getBoundingClientRect() : null;
@@ -494,7 +524,7 @@ function dunBPop(from, html, cls){
 }
 function dunBMenu(from, rows){
   dunBPop(from, rows.map(function(r){
-    if(r.head) return "<div class='dunb-h'>" + r.head + "</div>";
+    if(r.head != null) return "<div class='dunb-h'>" + r.head + "</div>";
     if(r.none) return "<p class='dunb-p'>" + r.none + "</p>";
     return "<button type='button' class='dunb-mi' data-b='" + r.b + "'" + (r.off ? ' disabled' : '') + "><span>" + e(r.w) + "</span>" + (r.hint ? '<small>' + e(r.hint) + '</small>' : '') + "</button>";
   }).join(''), 'dunb-menu');
@@ -519,10 +549,10 @@ function dunBLoadHTML(){
 function dunBClick(ev){
   var B = DUNB, el = ev.target.closest('[data-b]'), pop = document.getElementById('dunBPop');
   if(!B) return;
-  if(!el){ if(pop && !pop.contains(ev.target)) dunBPopShut(); return; }
+  if(!el){ if(!pop) dunBWayClick(ev); else if(!pop.contains(ev.target)) dunBPopShut(); return; }
   var p = el.getAttribute('data-b').split(':'), a = p[0], v = p[1], w = p[2], menu = pop && pop.contains(el) && a !== 'cover' && a !== 'loadnow';
   if(menu) dunBPopShut();
-  else if(pop && !pop.contains(el)){ dunBPopShut(); if(pop._from === a) return; }
+  else if(pop && !pop.contains(el)){ dunBPopShut(); if(pop._from === el.getAttribute('data-b')) return; }
   var made = {
     close:dunBuildClose, undo:function(){ dunBGo(-1); }, redo:function(){ dunBGo(1); }, fit:function(){ dunBFit(true); },
     view:function(){ B.flat = v === 'flat'; B.stage.got = null; dunBDrawSoon(); dunBUI(); },
@@ -557,6 +587,7 @@ function dunBClick(ev){
       if(!r){ dunBSay('That is not a whole dungeon code'); return; }
       dunBUseAsked(r);
     },
+    way:function(){ dunBWayAct(v, w, p[3], el); },
     floor:function(){ dunBFloor(+v); }, above:function(){ dunBAddFloor(true); }, below:function(){ dunBAddFloor(false); },
     floormenu:function(){
       var n = dunFloorName(B.doc, B.fi), up = dunEngine().stackOf(B.doc.model).rise === 'up';
@@ -584,7 +615,7 @@ function dunBClick(ev){
   }[a];
   if(made) made(); else dunBToolAct(a, v, w, el);
   var q = document.getElementById('dunBPop');
-  if(q) q._from = a;
+  if(q) q._from = el.getAttribute('data-b');
 }
 function dunBChange(ev){
   var B = DUNB, k = ev.target.getAttribute('data-bi'), v = ev.target.value;
@@ -609,6 +640,7 @@ function dunBKey(ev){
   ev.stopPropagation();
   if(typing){ if(ev.key === 'Enter' && ev.target.tagName === 'INPUT') ev.target.blur(); if(ev.key === 'Escape') ev.target.blur(); return; }
   if(document.getElementById('dunBPop')){ if(ev.key === 'Escape'){ ev.preventDefault(); dunBPopShut(); } return; }
+  if(B.marking && ev.key === 'Escape'){ ev.preventDefault(); B.marking = false; dunBUI(); dunBFrameSoon(); return; }
   if(ev.ctrlKey || ev.metaKey){
     if(k === 'z' || k === 'y'){ ev.preventDefault(); dunBGo(k === 'y' || ev.shiftKey ? 1 : -1); }
     else if(k === 'c'){ ev.preventDefault(); dunSCopy(); }

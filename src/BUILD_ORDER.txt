@@ -52,6 +52,7 @@ src/catalog/cat_rbdunmap.js
 src/catalog/cat_rbdun3d.js
 src/catalog/cat_rbbuild.js
 src/catalog/cat_rbdraw.js
+src/catalog/cat_rbways.js
 src/catalog/cat_rbstamp.js
 src/catalog/cat_rbsaves.js
 src/catalog/cat_rbkeep.js

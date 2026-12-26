@@ -1381,14 +1381,18 @@ function tdMapRename(name){
   var rec = {};
   Object.keys(m).forEach(function(f){ rec[f] = m[f]; });
   rec.name = nn;
-  if(!tdMapsWrite(tdMapsLoad().map(function(x){ return x.name.toLowerCase() === k ? rec : x; }))) return false;
+  if(!tdMapsWrite(dunWRenamed(tdMapsLoad().map(function(x){ return x.name.toLowerCase() === k ? rec : x; }), m.name, nn))) return false;
   rbVerRename(m.name, nn);
   if(typeof tdNotesRenamed === 'function') tdNotesRenamed(m.name, nn);
   if(typeof tdGfRetag === 'function') tdGfRetag(m.name, nn);
   if((TD.board.map || '').toLowerCase() === k){
     tdDo({t:'map', name:nn, keep:true});
     tdMapShow();
-  } else tdRenderBar();
+  } else {
+    var up = dunOn() ? dunRead(DUNM.txt[dunOn().id]) : null;
+    if(up && dunEngine().relead(up, m.name, nn)) dunApply(up, {quiet:true});
+    tdRenderBar();
+  }
   say('Renamed the map to ' + nn);
   return true;
 }

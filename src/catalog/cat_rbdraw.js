@@ -23,7 +23,7 @@ function dunBTool(id){ return DUNB_TOOLS.filter(function(t){ return t.id === id;
 function dunBPick(id){
   var B = DUNB;
   if(!dunBTool(id)) return;
-  B.tool = id; B.tab = 'draw'; B.drag = null;
+  B.tool = id; B.tab = 'draw'; B.drag = null; B.marking = false;
   if(id !== 'move') B.sel = null;
   dunBUI();
   dunBFrameSoon();
@@ -35,7 +35,8 @@ function dunBDrawHTML(){
   h = "<div class='dunb-tools' role='group' aria-label='Drawing tools'>" + DUNB_TOOLS.map(function(t){
     return "<button type='button' class='dunb-tool' data-b='tool:" + t.id + "' aria-pressed='" + (t.id === B.tool) + "' title='" + e(t.w + ' (' + t.k.toUpperCase() + '): ' + t.tip) + "'>" + uiIco(t.i) + "<span>" + t.w + "</span></button>";
   }).join('') + "</div>";
-  if(T.d === 'brush' || (B.tool === 'wall' && o.wall === 'thick') || (B.tool === 'object' && dunBSpread() && o.object !== 'bridge'))
+  var spread = B.tool === 'object' && dunBSpread(), paints = spread && o.object !== 'bridge';
+  if(T.d === 'brush' || (B.tool === 'wall' && o.wall === 'thick') || paints)
     h += dunBRow('Paint with', dunBSeg('brush', o.box ? 'box' : o.brush, [[1, '1'], [2, '2'], [3, '3'], ['box', 'Box']], 'Brush'));
   if(B.tool === 'corridor') h += dunBRow('Width', dunBSeg('wide', o.wide, [[1, '1'], [2, '2'], [3, '3'], [4, '4']], 'Width'));
   if(B.tool === 'wall'){
@@ -54,9 +55,10 @@ function dunBDrawHTML(){
       + "<div class='dunb-act'>" + dunBBtn('turn', 'Turn it', null, 'R') + "</div>";
   }
   if(B.tool === 'object'){
-    var chips = function(home){ return "<div class='dunb-chips'>" + dunEngine().OBJECTS.filter(function(q){ return !!q.home === home; }).map(function(q){ return dunBBtn('set:object:' + q.id, q.name, o.object === q.id); }).join('') + "</div>"; };
-    h += chips(false) + "<div class='dunb-h'>Furniture</div>" + chips(true);
-    if(!dunBSpread()) h += "<div class='dunb-act'>" + dunBBtn('turn', 'Turn it', null, 'R') + "</div>" + dunBTick('snap', o.snap, 'Snap to the grid');
+    var list = function(home){ return "<div class='dunb-objs'>" + dunEngine().OBJECTS.filter(function(q){ return !!q.home === home; }).map(function(q){ return dunBBtn('set:object:' + q.id, q.name, o.object === q.id); }).join('') + "</div>"; };
+    /* one row over them whichever is in hand, so none of them moves when another is picked */
+    if(!paints) h += dunBPair(dunBBtn('turn', 'Turn it', null, 'R', '', spread) + dunBTick('snap', o.snap, 'Snap to the grid', '', spread));
+    h += list(false) + "<div class='dunb-h'>Furniture</div>" + list(true);
   }
   if(B.tool === 'stamp') h += dunSPanel();
   return h;
@@ -417,6 +419,7 @@ function dunBOver(x){
   fill(G.loose, '#ff3b30', .38);
   if(G.loose.length) segs(dunBEdges(G.loose), '#ff5a4d', 1.5);
   dunBLabels(x, f, s);
+  dunBWayOver(x, s, segs);
   /* what is picked up */
   if(B.sel && B.tool === 'move' && dunBThing()){
     var th = B.sel, gone = D && D.th, cells = dunEngine().cellsOfThing(f, th);
@@ -568,6 +571,8 @@ function dunBLift(p){
 }
 function dunBPress(ev){
   var B = DUNB;
+  /* the click that follows is an exit's (cat_rbways.js) */
+  if(B.marking || dunBWayUnder(ev)) return;
   if(B.tab !== 'draw'){ B.tab = 'draw'; B.tool = 'move'; dunBUI(); }
   var p = dunBAt(ev), o = B.opt, T = dunBTool(B.tool), c = {x:Math.floor(p.x), y:Math.floor(p.y)}, D = {tool:B.tool, p0:p, p:p, c0:c, c:c, cells:[], seen:{}};
   B.ghost = null;
@@ -635,8 +640,10 @@ function dunBMove(ev){
     dunBFrameSoon();
     return;
   }
-  var p = dunBAt(ev);
+  var p = dunBAt(ev), way = B.drag ? null : dunBWayUnder(ev);
   B.over = p;
+  S.ov.style.cursor = way ? 'pointer' : '';
+  S.ov.title = way ? (way.to ? 'Go to ' + way.to : 'Link this exit to another map') : '';
   if(B.drag) dunBGather(B.drag, p);
   dunBFrameSoon();
 }

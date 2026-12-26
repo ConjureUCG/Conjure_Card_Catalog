@@ -1003,7 +1003,7 @@ function tdMapMenu(ev){
       tdDo({t:'gdoor', c:e[0], r:e[1], d:e[2], open:v === 2});
       tdGfApplySoon();
     }});
-    rows = rows.concat(dunMenuRows(u));
+    rows = rows.concat(dunMenuRows(u, ev.clientX, ev.clientY));
   }
   var ln = tdMapLineAt(o, u);
   if(ln) rows.push({label:'Erase line', hint:tdMapSideName(ln.s), act:function(){ tdCloseMenu(); tdMapErase('gline', [ln.id]); }});

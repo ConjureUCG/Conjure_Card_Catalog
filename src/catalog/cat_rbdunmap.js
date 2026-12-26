@@ -576,7 +576,8 @@ function dunClick(ev){
   var p = DUNM.press, view = tdGfViewOf(ev.target);
   if(!view || !p || Math.abs(ev.clientX - p.x) + Math.abs(ev.clientY - p.y) > 5) return false;
   if(ev.target.closest('.td-card, .td-group, .td-token, .td-gtok, button, a, input, select, textarea, label, .td-resolve, .td-zacts')) return false;
-  var u = tdGfUnitAt(view, ev.clientX, ev.clientY), at = u ? dunUnder(u.ux, u.uy) : null;
+  var u = tdGfUnitAt(view, ev.clientX, ev.clientY), way = u ? dunWUnder(u) : null, at = u ? dunUnder(u.ux, u.uy) : null;
+  if(way){ tdShowMenu('Exit ' + way.n, dunWRows(way, ev.clientX, ev.clientY), '', ev.clientX, ev.clientY); return true; }
   if(!at || (TM.on && !tmSees(u, at))) return false;
   if(at.door){
     var s = dunDoorOf(at.door);
@@ -587,13 +588,15 @@ function dunClick(ev){
   if(at.stair){ tdShowMenu('Stairs', dunStairRows(at.stair), '', ev.clientX, ev.clientY); return true; }
   return false;
 }
-/* Rows for the map's right-click menu (tdMapMenu). */
-function dunMenuRows(u){
+/* Rows for the map's right-click menu (tdMapMenu), at `x`, `y` on the page. */
+function dunMenuRows(u, x, y){
   if(!dunOn() || !tdGfIsDm()) return [];
   var at = dunUnder(u.ux, u.uy);
   if(!at || (TM.on && !tmSees(u, at))) return [];
   if(TM.on) return (at.door ? dunDoorRows(at.door) : []).concat(at.stair ? dunStairRows(at.stair) : []);
-  return (at.door ? dunDoorRows(at.door) : []).concat(at.stair ? dunStairRows(at.stair) : [], dunRoomRows(at));
+  var way = dunWUnder(u), d = dunOn(), on = !way && dunEngine().onGround(dunDoc(d.id).model.floors[d.fl])(at.x, at.y);
+  return (way ? dunWRows(way, x, y) : []).concat(at.door ? dunDoorRows(at.door) : [], at.stair ? dunStairRows(at.stair) : [], dunRoomRows(at),
+    on ? [{label:'Link this spot to a map…', act:function(){ dunWPick(at.x + ',' + at.y, null, x, y); }}] : []);
 }
 /* A room's number, name and notes: a card by the pointer, the DM's alone, kept in the dungeon itself. */
 function dunNoteOpen(id){
@@ -878,7 +881,7 @@ function dunRise(doc, was, now){
 var DUN_STAIR_MS = 1100;
 function dunEase(k){ return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
 
-/* Room numbers, locks and the secret doors not found yet, for the DM alone, over it (tdGfDrawOver). */
+/* Room and exit numbers, locks and the secret doors not found yet, for the DM alone, over it (tdGfDrawOver). */
 function dunDrawOver(x, g, bx, P, cs){
   if(!dunOn() || !tdGfIsDm()) return;
   var R = dunRules(), d = dunOn();
@@ -909,6 +912,7 @@ function dunDrawOver(x, g, bx, P, cs){
     if(t.secret && !t.found) chip(at, 'S', '#c9a2ff');
     else if(t.locked) chip(at, t.dc != null ? String(t.dc) : 'L', '#ff9d7a');
   });
+  if(dunNums()) dunWHere().forEach(function(w){ dunWDraw(x, w, function(u, v){ return P(u - d.x, v - d.y); }, Math.max(14, Math.min(26, s * .66)), dunWBox(d)); });
   x.restore();
 }
 /* The square nearest a room's middle that is the room's. */
@@ -950,6 +954,7 @@ function dunBarHTML(btn, g){
     + btn('dundown', '&darr;', null, 'A floor down. The tokens stay')
     + btn('dunfl', e(dunFloorName(doc, d.fl)), null, 'Pick a floor')
     + btn('dunup', '&uarr;', null, 'A floor up. The tokens stay') + "</span>";
+  if(dunWHere().length || dunWBack().length) h += btn('dunways', 'Exits &#9662;', null, 'The maps this one leads to');
   return h + btn('dunopt', 'Dungeon &#9662;', null, 'Wall height, room numbers, the grid')
     + btn('size', g.c + ' &times; ' + g.r, null, 'Columns and rows');
 }
@@ -973,6 +978,7 @@ function dunBar(gf, x, y){
       else if(typeof toast === 'function') toast('There is no floor ' + (gf === 'dunup' ? 'above' : 'below') + ' this one');
       return true;
     case 'dunfl':   dunFloorMenu(x, y); return true;
+    case 'dunways': dunWMenu(x, y); return true;
     case 'dunopt':  dunOptMenu(x, y); return true;
   }
   return false;
