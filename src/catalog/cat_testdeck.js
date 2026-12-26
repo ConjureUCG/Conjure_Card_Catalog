@@ -5046,6 +5046,14 @@ function tdLogBtnHTML(){
 }
 window.tdLogBtnHTML = tdLogBtnHTML;
 
+function tdUndoSays(can){ return can ? 'Undo (Ctrl+Z) — ' + (TD.log.length - 1) + ' to step back' : 'Nothing to undo yet'; }
+function tdRedoSays(can){ return can ? 'Redo (Ctrl+Y)' : 'Nothing to redo'; }
+/* The two buttons after something done that draws no more of the board than itself (cat_rbgrid.js tdGfMoved). */
+function tdUndoSync(){
+  var u = document.getElementById('tdUndoBtn'), r = document.getElementById('tdRedoBtn'), a = tdCanUndo(), b = tdCanRedo();
+  if(u){ u.disabled = !a; u.title = tdUndoSays(a); }
+  if(r){ r.disabled = !b; r.title = tdRedoSays(b); }
+}
 function tdRenderBar(){
   /* Each call fits the row once, at its end, and the table skips its own fit meanwhile (_tdInBar). */
   _tdInBar = true;
@@ -5074,15 +5082,10 @@ function tdRenderBar(){
         + uiIco('shuffle') + " Shuffle</button>"
       + "<button class='dv-pbtn dv-pbtn-sm td-undo' id='tdUndoBtn' aria-label='Undo'"
         + (canUndo ? '' : ' disabled')
-        + " onclick='tdUndo()' title='"
-        + (canUndo ? ('Undo (Ctrl+Z) — '
-                      + (TD.log.length - 1) + ' to step back')
-                   : 'Nothing to undo yet')
-        + "'>" + uiIco('undo') + " Undo</button>"
+        + " onclick='tdUndo()' title='" + tdUndoSays(canUndo) + "'>" + uiIco('undo') + " Undo</button>"
       + "<button class='dv-pbtn dv-pbtn-sm td-undo td-redo' id='tdRedoBtn' aria-label='Redo'"
         + (canRedo ? '' : ' disabled')
-        + " onclick='tdRedo()' title='" + (canRedo ? 'Redo (Ctrl+Y)' : 'Nothing to redo')
-        + "'>" + uiIco('redo') + "</button>"
+        + " onclick='tdRedo()' title='" + tdRedoSays(canRedo) + "'>" + uiIco('redo') + "</button>"
     + "</span>";
   /* The counter row that carries this host may not be built yet. */
   var _pb = document.getElementById('tdPlayBar');
@@ -5200,7 +5203,7 @@ window.tdRenderSoon = tdRenderSoon;
 function tdRender(){
   var host = document.getElementById('tdBoard');
   if(!host) return;
-  if(tmMirrors()) return tmAs(tdRender, arguments, true);
+  if(tmMirrors()){ tmAs(tdRender, arguments, true); tdSeeSoon(); return; }       /* the DM's own tokens and fog, not the copy's */
   tdFrameMark();
   tdSeatColorsSync();
   /* Bound before the returns below (a spectator with no board, no deck, the deal, the pool pages), each guarded, so

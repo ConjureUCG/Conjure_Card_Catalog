@@ -474,7 +474,7 @@ function tdGfAfterRender(host){
   for(var i = 0; i < vs.length; i++) tdGfFrame(vs[i]);
   if(typeof tdNotesSync === 'function') tdNotesSync();
   tdSeeSoon();
-  if(vs.length) tdGfWinsOffBar();
+  if(vs.length){ tdGfWinsOffBar(); dunWarm(); }
 }
 /* What a card carries on its art wherever its face is drawn: a copy of each token connected to it, side by side, and the damage on a card with no Health as a red Health icon to their right (Q5 B); a card with Health shows what is left in its own HP icon. */
 function tdGfDecorate(host){
@@ -1064,7 +1064,36 @@ function tdGfMoveTok(hit, c, r){
   var n = tdMvCost(hit.t, c, r), a = {t:'gmove', uid:hit.t.uid, c:c, r:r, mv:[tdMvTurn(), n]};
   if(hit.b === TD.board) tdDo(a);
   else if(tdRbAsk(hit.seat, {op:'gmove', tok:hit.t.uid, c:c, r:r, n:n})) tdApplyTo(hit.b, a);
-  tdRender();
+  tdGfMoved();
+}
+/* A token went from one square to another, or a token's sight lifted some fog, and nothing else changed: the tokens are
+   laid again and the map drawn, and the cards, the Hands and the counters stay as they are (tdRender makes every one of
+   them again). */
+function tdGfMoved(){
+  if(tmMirrors()){ tmAs(tdGfMoved, [], true); tdSeeSoon(); return; }
+  var host = document.getElementById('tdBoard'), vs = host ? host.querySelectorAll('.td-gview') : [];
+  if(_tdFrame.owed || !vs.length || !tdGfOn()) return tdRender();
+  for(var i = 0; i < vs.length; i++){
+    var box = vs[i].querySelector(':scope > .td-gpan > .td-gbox');
+    if(!box) return tdRender();
+    box.innerHTML = tdGfTokensHTML();
+  }
+  if(TM.on) tdGfDecorate(host);                 /* a token gone under the fog, or out of it, on the card it goes with */
+  for(i = 0; i < vs.length; i++) tdGfFrame(vs[i]);
+  tdSeeSoon();
+  tdRenderArrows();
+  tdRenderPointer();
+  tdRenderMoved();
+  tdUndoSync();
+}
+/* The same for what comes from the table, as tdRenderSoon is to tdRender: at once, and then once a frame. */
+function tdGfMovedSoon(){
+  if(GF.rafM){ GF.owedM = true; return; }
+  GF.rafM = requestAnimationFrame(function(){
+    GF.rafM = 0;
+    if(GF.owedM){ GF.owedM = false; tdGfMoved(); }
+  });
+  tdGfMoved();
 }
 
 /* Ctrl+drag from a token onto a card: a line from the token follows the pointer, every card it can go on is outlined, and the card let go over is the one (tdGfConnect). */

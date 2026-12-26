@@ -1035,7 +1035,7 @@ function tblActFrom(a, fromId, by){
     if(byMe) tdFeedPush('me', line); else tblFeedAs('them', line, tblSeatName(by));
   } else tblFeedAs('them', line, tblSeatName(side));
   if(a.uid && !byMe){ tdMarkTheirMove(a.uid, tblSeatName(byOther ? by : side)); tdMovedTick(); }
-  tdRenderSoon();
+  if(a.t === 'gmove') tdGfMovedSoon(); else tdRenderSoon();
   /* Life and hand size are on their chip in the strip. */
   if(a.t === 'count' || a.t === 'ctr' || a.t === 'ctrReset' || a.zone === 'hand'
      || a.to === 'hand' || a.t === 'vanish' || a.t === 'appear'

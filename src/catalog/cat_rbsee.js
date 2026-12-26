@@ -152,7 +152,7 @@ function tdSeeSoon(){
     });
     var own = sig !== SEE.sig || toks.some(function(v){ return v.b === TD.board; });
     SEE.was = now; SEE.sig = sig;
-    if(toks.length && tdSeeOpen(toks, own ? 3 : 2)) tdRenderSoon();
+    if(toks.length && tdSeeOpen(toks, own ? 3 : 2)){ if(TM.on) tdRenderSoon(); else tdGfMovedSoon(); }     /* on a screen for the players, what lay under the fog comes with it */
   }, 30);
 }
 

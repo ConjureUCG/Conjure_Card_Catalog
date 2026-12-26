@@ -72,18 +72,15 @@ var DUN_VERT = 'attribute vec4 aInf;uniform float uWH;uniform vec4 uRect;uniform
   + '  p = vec3(uRect.xy + q * uRect.zw, position.y * uWH); }'
   /* uBack squeezes its depth to the far end, so on the table a card, a die or a panel lies over its walls */
   + ' vP = p; gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, -p.y, p.z, 1.); gl_Position.z = mix(gl_Position.z, gl_Position.w, uBack); }';
-var DUN_FRAG = 'uniform sampler2D uArt;uniform sampler2D uSide;uniform sampler2D uWater;uniform sampler2D uWood;uniform sampler2D uField;uniform sampler2D uOver;'
+var DUN_FRAG = 'uniform sampler2D uArt;uniform sampler2D uSide;uniform sampler2D uWater;uniform sampler2D uWood;uniform sampler2D uField;uniform sampler2D uOver;uniform sampler2D uSun;'
   + 'uniform vec2 uBox;uniform vec4 uRect;uniform float uClip;uniform float uWH;uniform float uDim;uniform float uSoft;uniform float uHasOver;'
   + 'uniform vec3 uBed;uniform vec3 uRock;uniform vec4 uBank;uniform vec3 uEye;uniform vec2 uShade;uniform vec2 uFade;'
   + 'varying vec3 vP;varying vec3 vN;varying vec4 vI;' + DUN_LIT
   + 'float dunHigh(vec4 f){ return f.g * 4. - 2. + f.r * uWH; }'
-  /* the sun's way up from a point through what stands around it */
+  /* in the shadow of what stands around it, or not (uSun, DUN_SUN) */
   + 'float dunSun(vec3 p, vec3 n){ if(uSoft < .5) return 1.;'
-  + ' vec3 q = p + vec3(n.x, -n.y, n.z) * .05; float s = 1., top = uWH - q.z; if(top < .02 && q.z > -.02) return 1.;'
-  + ' float far = clamp(top * 1.02, .05, 3.2);'
-  + ' for(int i = 1; i <= 12; i++){ float t = far * (float(i) - .35) / 12.; vec3 r = q + vec3(-.55, -.55, 1.) * t;'
-  + '  float o = dunHigh(texture2D(uField, r.xy / uBox)) - r.z; s = min(s, 1. - smoothstep(.0, .09, o)); }'
-  + ' return s; }'
+  + ' vec3 q = p + vec3(n.x, -n.y, n.z) * .05; if(uWH - q.z < .02 && q.z > -.02) return 1.;'
+  + ' return 1. - smoothstep(.0, .09, texture2D(uSun, q.xy / uBox).r * 4. - 2. - q.z); }'
   + 'float dunFade(vec2 p){ float d = texture2D(uField, p / uBox).b * 2.5; vec2 e = min(p, uBox - p); return (1. - smoothstep(uFade.x, uFade.y, d)) * smoothstep(0., .8, min(e.x, e.y)); }'
   + 'void main(){ int k = int(vI.x + .5); vec2 uv = vec2(vP.x / uBox.x, 1. - vP.y / uBox.y); vec2 at = (vP.xy - uRect.xy) / uRect.zw;'
   + ' if(uClip > .5){ if(at.x < -.0001 || at.y < -.0001 || at.x > 1.0001 || at.y > 1.0001) discard;'
@@ -108,6 +105,33 @@ var DUN_FRAG = 'uniform sampler2D uArt;uniform sampler2D uSide;uniform sampler2D
   + ' if(uHasOver > .5){ vec4 o = texture2D(uOver, vec2(at.x, 1. - at.y)); c.rgb = mix(c.rgb, o.rgb, o.a); }'
   + ' c.rgb = mix(c.rgb, vec3(.0024, .0024, .0037), uShade.x * mix(.74, .36, clamp(uShade.y + (1. - at.y) * (1. - uShade.y), 0., 1.)));'
   + ' gl_FragColor = vec4(c.rgb, c.a * uDim); \n#include <colorspace_fragment>\n }';
+/* What is never seen, only found (the lid): cut at the window as the rest is, its colour not worked out. */
+var DUN_LID = 'uniform vec4 uRect;uniform float uClip;uniform vec3 uEye;varying vec3 vP;'
+  + 'void main(){ if(uClip > .5){ vec2 at = (vP.xy - uRect.xy) / uRect.zw; if(at.x < -.0001 || at.y < -.0001 || at.x > 1.0001 || at.y > 1.0001) discard;'
+  + '  if(vP.z < -.001){ vec2 e = (mix(vP, uEye, -vP.z / (uEye.z - vP.z)).xy - uRect.xy) / uRect.zw; if(e.x < 0. || e.y < 0. || e.x > 1. || e.y > 1.) discard; } }'
+  + ' gl_FragColor = vec4(0.); }';
+/* A floor's shadows, worked out once for as long as its shapes and its walls' height stay: at each point of it, how high
+   the shadow there reaches, found along the sun's way from it through what stands around. */
+var DUN_SUN = 'uniform sampler2D uField;uniform vec2 uBox;uniform float uWH;varying vec2 vU;'
+  + 'void main(){ vec2 p = vU * uBox; float h = -2.;'
+  + ' for(int i = 0; i < 64; i++){ float t = .045 + 3.155 * float(i) / 63.; vec4 f = texture2D(uField, (p - vec2(.55) * t) / uBox); h = max(h, f.g * 4. - 2. + f.r * uWH - t); }'
+  + ' gl_FragColor = vec4((h + 2.) / 4.); }';
+var DUN_SHEET_VERT = 'varying vec2 vU;void main(){ vU = position.xy + .5; gl_Position = vec4(position.xy * 2., .9999, 1.); }';
+/* One shape over all that is drawn into, for a picture made from another (DUN_SUN) or shown again (cat_rbdun3d.js). */
+function dunOver(T, frag, key, U, o){
+  var m = new T.MeshBasicMaterial(Object.assign({toneMapped:false, depthWrite:false}, o));
+  m.onBeforeCompile = function(sh){ Object.assign(sh.uniforms, U); sh.vertexShader = DUN_SHEET_VERT; sh.fragmentShader = frag; };
+  m.customProgramCacheKey = function(){ return key; };
+  var q = new T.Mesh(new T.PlaneGeometry(1, 1), m);
+  q.frustumCulled = false;
+  return q;
+}
+/* `fn` with `R` drawing into `rt`, from clear; what it drew into before, after. */
+function dunInto(R, rt, fn){
+  var was = R.getRenderTarget(), a = R.getClearAlpha(), auto = R.autoClear;
+  try{ R.setRenderTarget(rt); R.setClearAlpha(0); R.autoClear = true; fn(); }
+  finally { R.setRenderTarget(was); R.setClearAlpha(a); R.autoClear = auto; }
+}
 
 /* three.js as the 3D table has it (T3D.lib), or as ConJure's library gives it with no table open. */
 function dunThree(){
@@ -150,6 +174,8 @@ var DUN_CUT = (function(){
   return new Float32Array(a);
 })();
 
+var DUN_SUN_FINE = 16;                                         /* points of its shadows to a square, and four million in all */
+
 /* A floor's shapes from the engine's `kit` and its drawing `art` (a canvas over the kit's box), as one group:
      kit(k), art(c, moved)  the shapes, or the drawing, changed
      doors(a)               the doors' leaves (kit.ts leaves)
@@ -157,21 +183,25 @@ var DUN_CUT = (function(){
      window(x, y, w, h)     the squares of it that show, cut at their edge; none, all of it
      tall(k)                its walls' height, 1 as made
      order(n)               drawn later (+) than another floor's by n
-     dim(k)                 0 gone to 1 there */
+     dim(k)                 0 gone to 1 there
+     sun(R)                 its shadows, worked out by the renderer it is drawn with, before it is; again only when they changed
+     again()                they were lost with the page's WebGL: worked out again
+     layer(n)               drawn by a camera that sees layer n
+   and n, one more with each change to the first three. */
 function dunStand(kit, art){
   var T = dunThree(), G = new T.Group(), U = {
     uArt:{value:null}, uSide:{value:null}, uWater:{value:null}, uWood:{value:null}, uField:{value:null}, uOver:{value:null}, uHasOver:{value:0},
-    uBox:{value:{x:1, y:1}}, uRect:{value:{x:0, y:0, z:1, w:1}}, uClip:{value:0}, uWH:{value:.85}, uDim:{value:1}, uSoft:{value:1},
+    uBox:{value:{x:1, y:1}}, uRect:{value:{x:0, y:0, z:1, w:1}}, uClip:{value:0}, uWH:{value:.85}, uDim:{value:1}, uSoft:{value:0}, uSun:{value:null},
     uBed:{value:new T.Color(0, 0, 0)}, uRock:{value:new T.Color(0, 0, 0)}, uBank:{value:{x:0, y:0, z:0, w:0}}, uEye:{value:{x:0, y:0, z:50}}, uShade:{value:{x:0, y:0}}, uFade:{value:{x:.2, y:1.45}}, uBack:{value:0}};
-  function mat(o){
+  function mat(o, frag){
     var m = new T.MeshBasicMaterial(Object.assign({transparent:true, toneMapped:false, side:2}, o));
-    m.onBeforeCompile = function(sh){ Object.assign(sh.uniforms, U); sh.vertexShader = DUN_VERT; sh.fragmentShader = DUN_FRAG; };
-    m.customProgramCacheKey = function(){ return 'dungeon'; };
+    m.onBeforeCompile = function(sh){ Object.assign(sh.uniforms, U); sh.vertexShader = DUN_VERT; sh.fragmentShader = frag || DUN_FRAG; };
+    m.customProgramCacheKey = function(){ return frag ? 'dungeon-lid' : 'dungeon'; };
     return m;
   }
   function mesh(m, at){ var q = new T.Mesh(new T.BufferGeometry(), m); q.renderOrder = at; q.frustumCulled = false; G.add(q); return q; }
   var P = {
-    lid: mesh(mat({colorWrite:false}), -9.79),
+    lid: mesh(mat({colorWrite:false}, DUN_LID), -9.79),
     /* while it fades, its nearest faces are found first, so none of its insides show through */
     pre: mesh(mat({colorWrite:false}), -9.785), solid: mesh(mat({}), -9.78), doors: mesh(mat({}), -9.77),
     cut: mesh(mat({}), -9.76), clear: mesh(mat({depthWrite:false}), -9.75)};
@@ -182,9 +212,10 @@ function dunStand(kit, art){
   function tex(k, t){ if(U[k].value && U[k].value !== own.blank) U[k].value.dispose(); U[k].value = t; }
   own.blank = (function(){ var c = document.createElement('canvas'); c.width = c.height = 1; return new T.CanvasTexture(c); })();
   function geo(q, a){ q.geometry.dispose(); q.geometry = dunGeo(T, a); q.visible = a.length > 0; }
-  var S = {group:G, U:U, box:null, kitOf:null, artOf:null,
+  var sun = {rt:null, sc:null, cam:null, q:null, key:''};
+  var S = {group:G, U:U, box:null, kitOf:null, artOf:null, n:0,
     kit:function(k){
-      S.kitOf = k; S.box = k.box;
+      S.kitOf = k; S.box = k.box; S.n++; sun.key = '';
       U.uBox.value.x = k.box.w; U.uBox.value.y = k.box.h;
       geo(P.lid, k.lid); geo(P.solid, k.solid); geo(P.clear, k.clear);
       P.pre.geometry = P.solid.geometry;
@@ -200,12 +231,14 @@ function dunStand(kit, art){
       n.x = q ? q[0] : 0; n.y = q ? q[1] : 0; n.z = q ? q[2] : 0; n.w = q ? 1 : 0;
       U.uFade.value.x = !k.dug ? 99 : k.forest ? .4 : .2; U.uFade.value.y = !k.dug ? 100 : k.forest ? 2 : 1.45;
       if(!U.uOver.value) U.uOver.value = own.blank;
+      if(!U.uSun.value) U.uSun.value = own.blank;
     },
     art:function(c){
+      S.n++;
       if(S.artOf !== c || !U.uArt.value){ S.artOf = c; tex('uArt', dunTex(T, c, true)); }
       else U.uArt.value.needsUpdate = true;
     },
-    doors:function(a){ geo(P.doors, a); },
+    doors:function(a){ S.n++; geo(P.doors, a); },
     over:function(t){ U.uOver.value = t || own.blank; U.uHasOver.value = t ? 1 : 0; },
     window:function(x, y, w, h){
       var on = w > 0; U.uClip.value = on ? 1 : 0; P.cut.visible = on;
@@ -214,7 +247,26 @@ function dunStand(kit, art){
     tall:function(k){ U.uWH.value = .85 * Math.max(.004, k); },
     order:function(n){ Object.keys(P).forEach(function(k){ P[k].renderOrder = at0[k] + n; }); },
     dim:function(k){ U.uDim.value = k; P.pre.visible = k < .999; G.visible = k > .002; },
+    layer:function(n){ Object.keys(P).forEach(function(k){ P[k].layers.set(n); }); },
+    sun:function(R){
+      var k = U.uWH.value.toFixed(4), b = S.box, n = b ? Math.max(1, Math.min(DUN_SUN_FINE, Math.floor(Math.sqrt(4e6 / (b.w * b.h))))) : 0;
+      if(!b || sun.key === k) return;
+      sun.key = k;
+      if(!sun.q){
+        sun.q = dunOver(T, DUN_SUN, 'dungeon-sun', {uField:U.uField, uBox:U.uBox, uWH:U.uWH}, {blending:0, depthTest:false});
+        sun.sc = new T.Scene(); sun.sc.add(sun.q); sun.cam = new T.PerspectiveCamera();
+      }
+      if(!sun.rt || sun.rt.width !== b.w * n || sun.rt.height !== b.h * n){
+        if(sun.rt) sun.rt.dispose();
+        sun.rt = new T.WebGLRenderTarget(b.w * n, b.h * n, {depthBuffer:false, generateMipmaps:false});
+      }
+      dunInto(R, sun.rt, function(){ R.render(sun.sc, sun.cam); });
+      U.uSun.value = sun.rt.texture; U.uSoft.value = 1;
+    },
+    again:function(){ sun.key = ''; },
     drop:function(){
+      if(sun.rt) sun.rt.dispose();
+      if(sun.q){ sun.q.geometry.dispose(); sun.q.material.dispose(); }
       ['uArt', 'uSide', 'uWater', 'uWood', 'uField'].forEach(function(k){ if(U[k].value) U[k].value.dispose(); U[k].value = null; });
       own.blank.dispose();
       Object.keys(P).forEach(function(k){ P[k].geometry.dispose(); P[k].material.dispose(); });

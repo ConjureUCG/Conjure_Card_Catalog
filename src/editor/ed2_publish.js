@@ -1360,7 +1360,7 @@ function ghForgetArtClears(){
   });
 }
 /* A picture only in this browser is published as the copy Publish uploads beside the catalogue: never a data: URL, and never dropped.
-   art-uploads/, not art/: the CLI deletes from art/ anything not in the folder on disk (github_sync.py, OWNED_DIRS). */
+   art-uploads/, not art/, which is the CLI's (github_sync.py, OWNED_DIRS). */
 var GH_UPLOAD_DIR='art-uploads', GH_ART_WIDTH=1600, GH_ART_QUALITY=.82;
 function ghLocalArtKey(b){
   var k=b&&b.art;

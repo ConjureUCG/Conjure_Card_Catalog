@@ -370,6 +370,7 @@ function dunBFrame(){
     S.cam.position.set(C.x, 0 - C.y, C.z); S.cam.up.set(0, 1, 0); S.cam.lookAt(B.view.x, 0 - B.view.y, 0);
     U.uEye.value.x = C.x - G.box.x; U.uEye.value.y = C.y - G.box.y; U.uEye.value.z = C.z;
     S.stand.tall(S.tall != null ? S.tall : B.doc.high == null ? 1 : B.doc.high);
+    S.stand.sun(S.R);
     S.R.render(S.sc, S.cam);
   }
   S.tall = null;

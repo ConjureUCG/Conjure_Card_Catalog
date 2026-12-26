@@ -1,91 +1,91 @@
 /* A dungeon stood up on ConJure's 3D table: the floor that is up, laid on the Field's squares, the tokens on it as pieces, and the change of floor (HANDOFF §103). */
 
-/* cur: the floor shown, {stand, kit, can, key, box, fi, gn}; old: the one it is taking the place of, while it does. A
-   floor is made in the worker (its shapes and its drawing), one at a time, and the last asked for wins. */
-var DUNT = {cur:null, old:null, busy:false, bad:'', t0:0, dir:0, raf:0, toks:{}, geo:null};
+/* The floors kept (cat_rbdunmap.js), each with its shapes besides, {stand, kit, doors}, and the picture kept of the one shown (pic). */
+var DUNT = {flat:false, slot:'table', fl:{}, want:0, cur:null, old:null, gn:null, busy:false, bad:{}, soon:0, t0:0, dir:0, raf:0, toks:{}, geo:null, pic:null, seat:null,
+  ready:function(){ return !!(T3D.scene && dunThree()); },
+  got:function(F, s, kit){ dunTableGot(F, s, kit); },
+  gone:function(F){ F.stand.drop(); },
+  draw:function(){ if(T3D.scene){ T3D.scene.dirty = true; t3dSoon(); } }};
 var DUNT_BACK = .8;                                            /* how far its depth is pushed behind the table's own (DUN_VERT) */
 var DUNT_SHADE = .3;
 
 /* Every frame the table moves (cat_table3d_rb.js t3dRbMapFrame): `r` the map's place on your seat. */
 function dunTableFrame(view, r){
   var on = !!dunOn() && dun3d();
-  if(!on){ if(DUNT.cur || DUNT.old) dunTableDrop(); view.classList.remove('td-dun3'); return; }
+  if(!on){ if(DUNT.gn != null) dunTableDrop(); view.classList.remove('td-dun3'); return; }
   var s = dunShown();
+  if(s && DUNT.gn !== s.gn){ dunTableClear(); DUNT.gn = s.gn; }
   if(s) dunTableWant(s);
-  if(DUNT.cur && s && DUNT.cur.gn !== s.gn) dunTableClear();
   view.classList.toggle('td-dun3', !!DUNT.cur);
   if(!DUNT.cur) return;
   dunTablePlace(view, r);
 }
 function dunTableWant(s){
-  var C = DUNT.cur, key = s.bare + '|' + s.fi + '|' + JSON.stringify(s.box);
-  if(C && C.key === key && C.gn === s.gn){
-    if(C.doors !== s.key){ C.doors = s.key; dunTableDoors(C, s); T3D.scene.dirty = true; }
-    return;
-  }
-  if(DUNT.busy || DUNT.bad === key) return;
-  DUNT.busy = true;
-  var px = dunPx(s.box), kit = null, why = '';
-  dunAsk('build', [s.bare, s.fi, s.box], function(k, err){ kit = k; why = err || ''; });
-  dunAsk('paint', ['table', s.bare, s.fi, s.box, px, false], function(p, err){
-    DUNT.busy = false;
-    if(err || !kit){ DUNT.bad = key; dunAsk('forget', ['table'], function(){}); return; }
-    if(T3D.scene && dunThree()) dunTableGot(s, key, kit, p, px);
-    if(T3D.scene){ T3D.scene.dirty = true; t3dSoon(); }
-  });
+  var F = DUNT.fl[s.fi];
+  DUNT.want = s.fi;
+  if(!F || F.key !== dunFloorKey(DUNT, s)) return dunFloorAsk(DUNT, s);
+  if(F !== DUNT.cur) dunTableShow(F, s);
+  if(F.doors !== s.key){ dunTableDoors(F, s); T3D.scene.dirty = true; }
 }
 function dunTableDoors(C, s){
   var open = {}, E = dunEngine();
+  C.doors = s.key;
   s.doc.model.floors[s.fi].doors.forEach(function(q){ if(q.open) open[E.doorKey(q)] = 1; });
   C.stand.doors(E.leaves(s.doc, s.fi, s.box, function(k){ return !!open[k]; }));
 }
-function dunTableGot(s, key, kit, p, px){
-  var C = DUNT.cur, last = DUNT.sheet, other = !last || last.fi !== s.fi || last.gn !== s.gn;
-  var can = dunSheet(last && last.can, p, s.box, px, other);
-  DUNT.sheet = {can:can, fi:s.fi, gn:s.gn};
-  if(C && C.gn === s.gn && C.fi === s.fi){
-    C.stand.kit(kit); C.stand.art(can);
-  } else {
-    var N = {stand:dunStand(kit, can)};
-    N.stand.U.uBack.value = DUNT_BACK;
-    if(C && C.gn === s.gn){
-      if(DUNT.old) DUNT.old.stand.drop();
-      DUNT.old = C;
-      DUNT.t0 = performance.now(); DUNT.dir = dunRise(s.doc, C.fi, s.fi);
-      C.stand.over(null);
-      dunTableStep();
-    } else if(C) C.stand.drop();
-    C = DUNT.cur = N;
-  }
-  C.kit = kit; C.key = key; C.box = s.box; C.fi = s.fi; C.gn = s.gn; C.doors = s.key;
-  dunTableDoors(C, s);
+function dunTableGot(F, s, kit){
+  if(F.stand){ F.stand.kit(kit); F.stand.art(F.can); }
+  else { F.stand = dunStand(kit, F.can); F.stand.U.uBack.value = DUNT_BACK; }
+  F.kit = kit;
+  F.up = ['uArt', 'uSide', 'uWater', 'uWood', 'uField'];
+  dunTableDoors(F, s);
 }
+function dunTableShow(F, s){
+  var C = DUNT.cur;
+  if(DUNT.old && DUNT.old !== F) dunTableOff(DUNT.old);
+  DUNT.old = C; DUNT.cur = F;
+  if(C){
+    DUNT.t0 = performance.now(); DUNT.dir = dunRise(s.doc, C.fi, s.fi);
+    C.stand.over(null);
+    dunTableStep();
+  } else tdGfApplySoon();                                      /* the map's own canvas says it is on its way until it is drawn again */
+  dunFloorsSoon(DUNT);
+}
+function dunTableOff(F){ var g = F.stand.group; if(g.parent) g.parent.remove(g); }
 /* The change of floor. Up, the new floor comes in from above as the old one is pushed down and goes; down, from below. */
 function dunTableStep(){
   if(DUNT.raf) return;
   DUNT.raf = requestAnimationFrame(function(){
     DUNT.raf = 0;
     if(!DUNT.old) return;
-    if(performance.now() - DUNT.t0 >= DUN_STAIR_MS){ DUNT.old.stand.drop(); DUNT.old = null; }
+    if(performance.now() - DUNT.t0 >= DUN_STAIR_MS){ dunTableOff(DUNT.old); DUNT.old = null; }
     if(T3D.scene) T3D.scene.dirty = true;
     if(DUNT.old) dunTableStep();
   });
 }
 function dunTableClear(){
-  [DUNT.cur, DUNT.old].forEach(function(C){ if(C) C.stand.drop(); });
-  DUNT.cur = DUNT.old = null;
+  dunFloorsDrop(DUNT);
   dunToksDrop();
 }
 function dunTableDrop(){
+  var P = DUNT.pic;
   dunTableClear();
-  DUNT.sheet = null;
-  if(DUN.wk || DUN.lib) dunAsk('forget', ['table'], function(){});
+  DUNT.pic = DUNT.seat = null;
+  if(!P) return;
+  if(P.mesh.parent) P.mesh.parent.remove(P.mesh);
+  P.mesh.geometry.dispose(); P.mesh.material.dispose();
+  if(P.rt) P.rt.dispose();
 }
 window.dunTableDrop = dunTableDrop;
 
 function dunTablePlace(view, r){
   var S = T3D.scene, g = S.seats.get(TD.side || 'a'), pan = tdGfPanOf(view), W = pan ? pan.offsetWidth : 0, H = pan ? pan.offsetHeight : 0, d = dunOn();
   if(!g || !g.group || !W || !H || !d) return;
+  if(DUNT.seat !== g.group){                                   /* a seat made again: the page's WebGL was lost, and all that was drawn aside with it */
+    DUNT.seat = g.group;
+    if(DUNT.pic) DUNT.pic.key = DUNT.pic.last = '';
+    Object.keys(DUNT.fl).forEach(function(k){ DUNT.fl[k].stand.again(); });
+  }
   var f = tdGfXf(W, H), bx = tdGfBox(tdGfGrid(), W, H), vw = tdGfVw(pan), k = (r.x1 - r.x0) / vw, u = f.z * bx.s * k;
   var x0 = r.x0 + (f.tx + f.z * bx.x) * k, y0 = r.y0 - (f.ty + f.z * bx.y) * k, one = f.z * bx.s;
   var wx = -(f.tx + f.z * bx.x) / one, wy = -(f.ty + f.z * bx.y) / one, ww = vw / one, wh = tdGfVh(pan) / one, sh = T3D.mapShade;
@@ -110,6 +110,71 @@ function dunTablePlace(view, r){
   DUNT.cur.stand.over(T3D.mapTex);
   dunToksPlace(view, g.group, {x:x0 + (DUNT.cur.box.x - d.x) * u, y:y0 - (DUNT.cur.box.y - d.y) * u, u:u, dx:d.x - DUNT.cur.box.x, dy:d.y - DUNT.cur.box.y,
     z:DUNT.old ? (1 - ez) * far / u : 0, dim:DUNT.old ? ez : 1, s:bx.s, wx:wx, wy:wy, ww:ww, wh:wh});
+}
+
+/* ── Drawn once, shown again ─────────────────────────────────────────────── */
+/* The table is drawn again at every refresh, for its own shimmer, and the dungeon on it seldom changes. So once two
+   frames running would draw it the same it is drawn aside, and that picture is shown in its place until what it is
+   drawn from changes; while that changes with every frame (the map dragged, a floor coming in) it is drawn as it is.
+   Told by ConJure as a frame is about to be drawn (beforeBoard, tools/conjure3d): k, the part of its full size the frame
+   is drawn at, which the picture is made at too, so it is the same to the point. Its tokens are drawn over it each time. */
+var DUN_PIC_LAYER = 5;                                         /* seen by no camera but the picture's own */
+var DUN_PIC = 'uniform sampler2D uPic;varying vec2 vU;void main(){ gl_FragColor = texture2D(uPic, vU); }';
+function dunTableBoard(R, k, cam){
+  var C = DUNT.cur, O = DUNT.old, P = DUNT.pic, on = false;
+  if(O){ O.stand.sun(R); O.stand.layer(0); }
+  if(C && C.stand.group.parent){
+    C.stand.sun(R);
+    if(O){ if(P) P.last = ''; }
+    else {
+      if(!P) P = DUNT.pic = dunPicNew();
+      var cv = R.domElement, w = k < 1 ? Math.max(1, Math.round(cv.width * k)) : cv.width, h = k < 1 ? Math.max(1, Math.round(cv.height * k)) : cv.height;
+      var key = dunPicKey(C, cam) + '|' + w + '|' + h + '|' + (k < 1);
+      if(key !== P.key && key === P.last){ dunPicMake(P, C, R, cam, w, h, k < 1 ? 0 : 4); P.key = key; }
+      else if(key === P.key) dunTableReady(R);
+      on = key === P.key;
+      P.last = key;
+    }
+    C.stand.layer(on ? DUN_PIC_LAYER : 0);
+  }
+  if(!P) return;
+  P.mesh.visible = on;
+  if(on && P.mesh.parent !== C.stand.group.parent) C.stand.group.parent.add(P.mesh);
+}
+function dunPicNew(){
+  var U = {uPic:{value:null}}, q = dunOver(dunThree(), DUN_PIC, 'dungeon-picture', U, {transparent:true, depthTest:true, blending:5, blendSrc:201, blendDst:205, blendEquation:100});
+  q.renderOrder = -9.78;
+  return {mesh:q, U:U, rt:null, aa:0, key:'', last:''};
+}
+/* All it is drawn from. */
+function dunPicKey(C, cam){
+  var U = C.stand.U, r = U.uRect.value, e = U.uEye.value, t = T3D.mapTex, fine = function(n){ return Math.round(n * 1e6); };
+  return [C.fi, C.stand.n, U.uOver.value === t && t ? t.version : -1, U.uClip.value].concat(
+    [U.uWH.value, U.uDim.value, U.uShade.value.x, U.uShade.value.y, r.x, r.y, r.z, r.w, e.x, e.y, e.z].map(function(n){ return Math.round(n * 1e4); }),
+    C.stand.group.matrixWorld.elements.map(fine), cam.projectionMatrix.elements.map(fine), [cam.position.x, cam.position.y, cam.position.z].concat(cam.quaternion.toArray()).map(fine)).join();
+}
+function dunPicMake(P, C, R, cam, w, h, aa){
+  var T = dunThree(), see = cam.layers.mask;
+  if(!P.rt || P.rt.width !== w || P.rt.height !== h || P.aa !== aa){
+    if(P.rt) P.rt.dispose();
+    P.rt = new T.WebGLRenderTarget(w, h, {samples:aa, minFilter:1003, magFilter:1003, generateMipmaps:false, resolveDepthBuffer:false});
+    P.aa = aa;
+  }
+  C.stand.layer(DUN_PIC_LAYER);
+  cam.layers.set(DUN_PIC_LAYER);
+  try{ dunInto(R, P.rt, function(){ R.render(T3D.scene.scene, cam); }); }
+  finally { cam.layers.mask = see; }
+  P.U.uPic.value = P.rt.texture;
+}
+/* A floor made ready is handed to the graphics card while the table is still, a piece a frame, so none of that is left for its staircase. */
+function dunTableReady(R){
+  Object.keys(DUNT.fl).some(function(k){
+    var F = DUNT.fl[k];
+    if(F === DUNT.cur || !F.up) return false;
+    var u = F.up.shift();
+    if(u) R.initTexture(F.stand.U[u].value); else { F.stand.U.uWH.value = DUNT.cur.stand.U.uWH.value; F.stand.sun(R); F.up = null; }
+    return true;
+  });
 }
 
 /* ── The tokens as pieces ────────────────────────────────────────────────── */

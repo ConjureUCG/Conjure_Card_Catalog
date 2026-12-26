@@ -243,8 +243,8 @@ function dunFloorName(doc, fi, short){
 }
 
 /* ── What the players are sent ───────────────────────────────────────────── */
-function dunStates(d){
-  var one = (d.dr && d.dr[d.fl]) || {}, out = {};
+function dunStates(d, fi){
+  var one = (d.dr && d.dr[fi == null ? d.fl : fi]) || {}, out = {};
   Object.keys(one).forEach(function(k){ out[k] = {open:!!(one[k] & 1), found:!!(one[k] & 2), free:!!(one[k] & 4)}; });
   return out;
 }
@@ -716,16 +716,18 @@ function dun3d(){ return dunView() === '3d' && dunCan3d(); }
 
 /* ── What is drawn ───────────────────────────────────────────────────────── */
 /* The floor that is up, as it stands: {txt, fi, box, doc, gn}; null while it is not here yet. */
-function dunShown(){
+function dunShown(at){
   var o = tdGfOwner(), d = o && o.dun;
   if(!d) return null;
   var doc = dunDoc(d.id);
   if(!doc){ dunNeed(d.id); return null; }
-  var g = tdGfGrid(), fi = Math.min(d.fl, doc.model.floors.length - 1), E = dunEngine();
-  var key = d.id + '|' + fi + '|' + JSON.stringify((d.dr && d.dr[fi]) || 0), L = DUNM.look;
-  if(L.key !== key){
-    var st = E.standing(doc, fi, dunStates(d)), f = st.model.floors[fi], bare = f.doors.some(function(q){ return q.open; }) ? dunShutAll(st, fi) : st;
-    L = DUNM.look = {key:key, doc:st, txt:E.pack(st), bare:bare === st ? null : E.pack(bare)};
+  var g = tdGfGrid(), fi = Math.min(at == null ? d.fl : at, doc.model.floors.length - 1), E = dunEngine();
+  var key = d.id + '|' + fi + '|' + JSON.stringify((d.dr && d.dr[fi]) || 0), L = DUNM.look[key];
+  if(!L){
+    var ks = Object.keys(DUNM.look);
+    if(ks.length > 11) delete DUNM.look[ks[0]];
+    var st = E.standing(doc, fi, dunStates(d, fi)), f = st.model.floors[fi], bare = f.doors.some(function(q){ return q.open; }) ? dunShutAll(st, fi) : st;
+    L = DUNM.look[key] = {doc:st, txt:E.pack(st), bare:bare === st ? null : E.pack(bare)};
     if(!L.bare) L.bare = L.txt;
   }
   return {key:key, txt:L.txt, bare:L.bare, doc:L.doc, fi:fi, gn:o.gn || 0, wh:d.wh == null ? 100 : d.wh, box:{x:d.x, y:d.y, w:g.c, h:g.r}};
@@ -738,11 +740,92 @@ function dunShutAll(d, fi){
 /* Drawn pixels to a square: as fine as a sheet of about fourteen million allows. */
 function dunPx(box, most){ return Math.max(6, Math.min(most || 56, Math.floor(Math.sqrt(14e6 / (box.w * box.h))))); }
 
+/* ── The floors kept ─────────────────────────────────────────────────────── */
+/* D is DUNF (flat, below) or DUNT (stood up on the 3D table, cat_rbdun3d.js). fl, the floors of the map that is up that
+   are made, by number, each {key, can, box, fi, gn} and what D.got gives it: key says what it was made from, so a floor
+   come back to is shown as it was left; cur, the one shown; old, the one it is taking the place of, while it does. A
+   floor is made in the worker, one at a time, and the worker keeps what it made each from under D.slot. */
+/* Drawn pixels of other floors held at most, and always one: half as many where it is a finger's screen, a tablet having less to hold them in. */
+var DUN_KEEP = window.matchMedia && matchMedia('(pointer:coarse)').matches ? 14e6 : 28e6;
+function dunFloorKey(D, s){ return (D.flat ? s.txt : s.bare) + '|' + s.fi + '|' + JSON.stringify(s.box); }
+function dunFloorAsk(D, s){
+  var key = dunFloorKey(D, s), px = dunPx(s.box), slot = D.slot + s.fi, kit = null;
+  if(D.busy || D.bad[key]) return;
+  D.busy = true;
+  if(!D.flat) dunAsk('build', [s.bare, s.fi, s.box], function(k){ kit = k; });
+  dunAsk('paint', [slot, D.flat ? s.txt : s.bare, s.fi, s.box, px, D.flat], function(p, err){
+    var F = D.fl[s.fi], whole = !!p && p.at.w === s.box.w && p.at.h === s.box.h;
+    D.busy = false;
+    if(err || (!D.flat && !kit)) D.bad[key] = 1;
+    else if(D.gn === s.gn && (F || whole) && D.ready()){
+      if(!F) F = D.fl[s.fi] = {fi:s.fi, gn:s.gn, can:null};
+      F.can = dunSheet(F.can, p, s.box, px, false);
+      F.key = key; F.box = s.box;
+      D.got(F, s, kit);
+      dunFloorsFew(D, s.box);
+      dunFloorsSoon(D);
+      return D.draw();
+    }
+    dunAsk('forget', [slot], function(){});
+  });
+}
+function dunFloorsMost(box){ var px = dunPx(box); return 1 + Math.max(1, Math.floor(DUN_KEEP / (box.w * box.h * px * px))); }
+function dunFloorDrop(D, k){
+  if(D.fl[k] && D.gone) D.gone(D.fl[k]);
+  delete D.fl[k];
+  if(DUN.wk || DUN.lib) dunAsk('forget', [D.slot + k], function(){});
+}
+/* Past as many as are held, the furthest from the one wanted go. */
+function dunFloorsFew(D, box){
+  var most = dunFloorsMost(box), ks = Object.keys(D.fl).sort(function(a, b){ return Math.abs(b - D.want) - Math.abs(a - D.want); });
+  for(var i = 0; i < ks.length && ks.length - i > most; i++){ if(D.fl[ks[i]] !== D.cur && D.fl[ks[i]] !== D.old) dunFloorDrop(D, ks[i]); }
+}
+function dunFloorsDrop(D){
+  clearTimeout(D.soon);
+  Object.keys(D.fl).forEach(function(k){ dunFloorDrop(D, k); });
+  D.fl = {}; D.bad = {}; D.cur = D.old = D.gn = null;
+}
+/* The other floors made ready once nothing else is going on, the nearest first, so a staircase finds them made. Only
+   from a dungeon this page holds whole (the DM's, or one played alone): a player's page has the floor that is up and no
+   other, and none is asked for (HANDOFF §103.3). */
+function dunFloorsSoon(D){
+  clearTimeout(D.soon);
+  D.soon = setTimeout(function(){ dunFloorsNext(D); }, 700);
+}
+function dunFloorsNext(D){
+  if(!D.cur || TM.on || !tdGfIsDm()) return;
+  var s = dunShown();
+  if(!s || s.gn !== D.gn || s.fi !== D.cur.fi) return;
+  if(D.busy || D.old || DUNB) return dunFloorsSoon(D);
+  var all = s.doc.model.floors.map(function(f, i){ return i; }).filter(function(i){ return i !== s.fi; });
+  all.sort(function(a, b){ return Math.abs(a - s.fi) - Math.abs(b - s.fi); });
+  all.slice(0, dunFloorsMost(s.box) - 1).some(function(i){
+    var q = dunShown(i), k = dunFloorKey(D, q);
+    if((D.fl[i] && D.fl[i].key === k) || D.bad[k]) return false;
+    dunFloorAsk(D, q);
+    return true;
+  });
+}
+
+/* The first dungeon a page draws waits for the engine to start and to make its stone, wood and earth. So once a Rebirth
+   map is on the page a small one is drawn by the worker and thrown away, which leaves them made. */
+var DUN_WARM = {theme:'fortress', seed:3, tags:[], floors:1, boss:false, five:false, upper:'same', lineUp:false};
+function dunWarm(){
+  if(DUN.warm) return;
+  DUN.warm = true;
+  setTimeout(function(){
+    if(DUN.wk || (typeof catIsPhone === 'function' && catIsPhone()) || !dunWorker()) return;
+    dunAsk('preview', [DUN_WARM, 'masonry', 200], function(p){ if(p && p.close) p.close(); });
+  }, 1500);
+}
+
 /* Flat, into the map's own canvas (tdGfDraw), its paper, walls and shadows all drawn; true when it drew. */
-var DUNF = {cur:null, old:null, busy:false, bad:'', t0:0, dir:0};
+var DUNF = {flat:true, slot:'flat', fl:{}, want:0, cur:null, old:null, gn:null, busy:false, bad:{}, soon:0, t0:0, dir:0,
+  ready:function(){ return true; }, got:function(){}, draw:function(){ tdGfApplySoon(); }};
 function dunDrawFlat(x, g, bx, f, cs, solid){
   var s = dunShown();
   if(s && !solid) dunFlatWant(s);
+  if(solid) Object.keys(DUNF.fl).forEach(function(k){ if(DUNF.fl[k] !== DUNF.cur) dunFloorDrop(DUNF, k); });      /* stood up: the one shown is kept, to lay it flat again */
   var C = DUNF.cur, d = dunOn(), u = bx.s;
   if(!C || !d || solid || (s && C.gn !== s.gn)){
     x.fillStyle = cs.color;
@@ -765,19 +848,14 @@ function dunDrawFlat(x, g, bx, f, cs, solid){
   if(k >= 1) DUNF.old = null; else tdGfApplySoon();
 }
 function dunFlatWant(s){
-  var key = s.txt + '|' + s.fi + '|' + JSON.stringify(s.box), C = DUNF.cur;
-  if((C && C.key === key) || DUNF.busy || DUNF.bad === key) return;
-  DUNF.busy = true;
-  var px = dunPx(s.box);
-  dunAsk('paint', ['flat', s.txt, s.fi, s.box, px, true], function(p, err){
-    DUNF.busy = false;
-    if(err){ DUNF.bad = key; dunAsk('forget', ['flat'], function(){}); return; }
-    var can = dunSheet(C && C.can, p, s.box, px, !C || C.fi !== s.fi || C.gn !== s.gn);
-    var N = {key:key, can:can, box:s.box, fi:s.fi, gn:s.gn};
-    if(C && C.gn === s.gn && C.fi !== s.fi){ DUNF.old = C; DUNF.t0 = performance.now(); DUNF.dir = dunRise(s.doc, C.fi, s.fi); }
-    DUNF.cur = N;
-    tdGfApplySoon();
-  });
+  if(DUNF.gn !== s.gn){ dunFloorsDrop(DUNF); DUNF.gn = s.gn; }
+  var F = DUNF.fl[s.fi], C = DUNF.cur;
+  DUNF.want = s.fi;
+  if(!F || F.key !== dunFloorKey(DUNF, s)) return dunFloorAsk(DUNF, s);
+  if(F === C) return;
+  if(C){ DUNF.old = C; DUNF.t0 = performance.now(); DUNF.dir = dunRise(s.doc, C.fi, s.fi); }
+  DUNF.cur = F;
+  dunFloorsSoon(DUNF);
 }
 /* The worker's answer laid on the drawing it is part of (`paint`: the squares that changed, or all of them). */
 function dunSheet(can, p, box, px, fresh){

@@ -344,6 +344,9 @@ function t3dMake(board){
     try{ t3dPlace(); }catch(e){ if(window.console) console.warn('ConJure 3D table: ' + (e && e.message)); }
     return draw0.apply(this, arguments);
   };
+  S.beforeBoard = function(R, k, cam){
+    try{ dunTableBoard(R, k, cam); }catch(e){ if(window.console) console.warn('ConJure 3D table: ' + (e && e.message)); }
+  };
   t3dBindPointer(host);
   return true;
 }

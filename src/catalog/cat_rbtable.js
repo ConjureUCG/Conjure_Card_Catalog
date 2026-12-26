@@ -495,7 +495,7 @@ function tdRbFieldReq(m, fromId){
         break;
     }
   });
-  if(done) tdRender();
+  if(done){ if(m.op === 'gmove') tdGfMovedSoon(); else tdRender(); }
 }
 window.tdRbFieldReq = tdRbFieldReq;
 function tdRbAsBy(by, fn){

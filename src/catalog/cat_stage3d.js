@@ -150,6 +150,8 @@ function td3Watch(){
     if(recs.every(function(m){
       return !m.removedNodes.length && m.addedNodes.length && [].every.call(m.addedNodes, function(n){ return n.classList && n.classList.contains('t3d-svgpic'); });
     })) return;
+    /* nor are the map's tokens laid again: the table's cards are as they were, and it finds its tokens in the page (cat_rbgrid.js tdGfMoved) */
+    if(typeof T3D !== 'undefined' && T3D.scene && T3D.host && T3D.host.isConnected && recs.every(function(m){ return m.target.classList && m.target.classList.contains('td-gbox'); })){ T3D.scene.dirty = true; return; }
     /* the board drawn afresh took the 3D table out of it: it is put back now, before the page is painted, not in the next
        frame (a frame of the flat board and its grey map under the table's place, at a table each time another player's
        move was drawn: the author, "MAKES EVERYTHING break") */
