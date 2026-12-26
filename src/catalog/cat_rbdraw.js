@@ -55,10 +55,10 @@ function dunBDrawHTML(){
       + "<div class='dunb-act'>" + dunBBtn('turn', 'Turn it', null, 'R') + "</div>";
   }
   if(B.tool === 'object'){
-    var list = function(home){ return "<div class='dunb-objs'>" + dunEngine().OBJECTS.filter(function(q){ return !!q.home === home; }).map(function(q){ return dunBBtn('set:object:' + q.id, q.name, o.object === q.id); }).join('') + "</div>"; };
+    var list = function(g){ return "<div class='dunb-objs'>" + dunEngine().OBJECTS.filter(function(q){ return (q.group || (q.home ? 'home' : 'dungeon')) === g; }).map(function(q){ return dunBBtn('set:object:' + q.id, q.name, o.object === q.id); }).join('') + "</div>"; };
     /* one row over them whichever is in hand, so none of them moves when another is picked */
     if(!paints) h += dunBPair(dunBBtn('turn', 'Turn it', null, 'R', '', spread) + dunBTick('snap', o.snap, 'Snap to the grid', '', spread));
-    h += list(false) + "<div class='dunb-h'>Furniture</div>" + list(true);
+    h += list('dungeon') + "<div class='dunb-h'>Furniture</div>" + list('home') + "<div class='dunb-h'>Treasure</div>" + list('treasure') + "<div class='dunb-h'>Plants</div>" + list('plants');
   }
   if(B.tool === 'stamp') h += dunSPanel();
   return h;

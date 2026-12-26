@@ -37,7 +37,7 @@ function dunTableGot(F, s, kit){
   if(F.stand){ F.stand.kit(kit); F.stand.art(F.can); }
   else { F.stand = dunStand(kit, F.can); F.stand.U.uBack.value = DUNT_BACK; }
   F.kit = kit;
-  F.up = ['uArt', 'uSide', 'uWater', 'uWood', 'uField'];
+  F.up = ['uArt', 'uSide', 'uWater', 'uWood', 'uField'].concat(F.stand.U.uPic.value ? 'uPic' : []);
   dunTableDoors(F, s);
 }
 function dunTableShow(F, s){
@@ -189,11 +189,11 @@ var DUN_TOK_VERT = 'attribute vec4 aInf;uniform vec4 uAt;uniform float uZ;unifor
   + ' vP = p; vN = vec3(normal.x, -normal.y, normal.z); mat4 M = projectionMatrix * modelViewMatrix; gl_Position = M * vec4(p.x, -p.y, p.z, 1.);'
   /* as deep as a point over the Field's cards and under the panels', wherever it stands */
   + ' vec3 q = uEye + (p - uEye) * ((uEye.z - uPlane) / max(.001, uEye.z - p.z)); vec4 h = M * vec4(q.x, -q.y, q.z, 1.); gl_Position.z = h.z / h.w * gl_Position.w; }';
-var DUN_TOK_FRAG = 'uniform vec3 uCol;uniform vec3 uEye;uniform sampler2D uField;uniform vec2 uBox;uniform vec4 uRect;uniform float uWH;uniform float uDim;varying vec3 vP;varying vec3 vN;varying vec4 vI;'
+var DUN_TOK_FRAG = 'uniform vec3 uCol;uniform vec3 uEye;uniform sampler2D uField;uniform sampler2D uTops;uniform vec2 uBox;uniform vec4 uRect;uniform float uWH;uniform float uDim;varying vec3 vP;varying vec3 vN;varying vec4 vI;'
   + DUN_LIT
   + 'float dunHigh(vec4 f){ return f.g * 4. - 2. + f.r * uWH; }'
   + 'float hid(vec3 p){ vec3 v = uEye - p; v /= v.z; float top = uWH - p.z, s = 0.; if(top < .01) return 0.;'
-  + ' for(int i = 1; i <= 14; i++){ float t = top * float(i) / 14.; vec3 r = p + v * t; if(r.x < 0. || r.y < 0. || r.x > uBox.x || r.y > uBox.y) break; s = max(s, smoothstep(.0, .07, dunHigh(texture2D(uField, r.xy / uBox)) - r.z)); } return s; }'
+  + ' for(int i = 1; i <= 14; i++){ float t = top * float(i) / 14.; vec3 r = p + v * t; if(r.x < 0. || r.y < 0. || r.x > uBox.x || r.y > uBox.y) break; s = max(s, smoothstep(.0, .07, max(dunHigh(texture2D(uField, r.xy / uBox)), texture2D(uTops, r.xy / uBox).r * 4. - 2.) - r.z)); } return s; }'
   + 'void main(){ vec2 at = (vP.xy - uRect.xy) / uRect.zw; if(at.x < 0. || at.y < 0. || at.x > 1. || at.y > 1.) discard;'
   + ' vec3 n = normalize(vN + vec3(0., 0., 1e-5)); vec4 c;'
   + ' if(vI.x > .5){ float d = length(vI.zw - .5) * 2.; c = vec4(0., 0., 0., .5 * (1. - smoothstep(.45, 1., d))); }'
@@ -212,7 +212,7 @@ function dunTokGeo(T){
 }
 function dunTokNew(T){
   var V = {uAt:{value:{x:0, y:0, z:1, w:1}}, uZ:{value:0}, uTall:{value:DUN_TOK_TALL}, uEye:null, uPlane:{value:0}, uCol:{value:new T.Color(.5, .5, .5)},
-           uField:null, uBox:null, uRect:null, uWH:null, uDim:{value:1}};
+           uField:null, uTops:null, uBox:null, uRect:null, uWH:null, uDim:{value:1}};
   var m = new T.MeshBasicMaterial({transparent:true, toneMapped:false, depthWrite:false, side:2});
   m.onBeforeCompile = function(sh){ m._sh = sh; Object.assign(sh.uniforms, V); sh.vertexShader = DUN_TOK_VERT; sh.fragmentShader = DUN_TOK_FRAG; };
   m.customProgramCacheKey = function(){ return 'dungeon-token'; };
@@ -249,7 +249,7 @@ function dunToksPlace(view, group, P){
     } else { t.x = x; t.y = y; }
     var a = V.uAt.value; a.x = t.x + w * .03; a.y = t.y + h * .03; a.z = w * .94; a.w = h * .94;
     V.uZ.value = t.z + P.z; V.uDim.value = P.dim * (el.classList.contains('td-ghid') ? .45 : 1);
-    V.uEye = S.uEye; V.uField = S.uField; V.uBox = S.uBox; V.uRect = S.uRect; V.uWH = S.uWH;
+    V.uEye = S.uEye; V.uField = S.uField; V.uTops = S.uTops; V.uBox = S.uBox; V.uRect = S.uRect; V.uWH = S.uWH;
     if(t.mesh.material._sh) Object.assign(t.mesh.material._sh.uniforms, V);
     V.uPlane.value = .1 / P.u;
     var hex = dunHex(dunTokHex(uid, el));
@@ -282,14 +282,14 @@ function dunTokMask(el, kit, mx, my, w, h, z, e, tall){
   el._dunM = key;
   var url = DUN_MASK.kept[key];
   if(url === undefined){
-    var N = 24, F = kit.field, n = kit.fieldW / kit.box.w, any = false, im = new ImageData(N, N), up = tall - z;
+    var N = 24, F = kit.field, O = kit.things && kit.things.tops, low = Math.min(1, tall / .6) / 100, n = kit.fieldW / kit.box.w, any = false, im = new ImageData(N, N), up = tall - z;
     for(var j = 0; j < N; j++) for(var i = 0; i < N; i++){
       var x = mx + ((i + .5) / N - .5) * w, y = my + ((j + .5) / N - .5) * h, hid = 0;
       if(up > 0) for(var s = 1; s <= 8; s++){
         var t = up * s / 8, X = x + (e.x - x) / (e.z - z) * t, Y = y + (e.y - y) / (e.z - z) * t;
         if(X < 0 || Y < 0 || X >= kit.box.w || Y >= kit.box.h) break;
         var o = (Math.floor(Y * n) * kit.fieldW + Math.floor(X * n)) * 4;
-        if(F[o + 1] / 255 * 4 - 2 + F[o] / 255 * tall > z + t + .04){ hid = 1; break; }
+        if(Math.max(F[o + 1] / 255 * 4 - 2 + F[o] / 255 * tall, O ? O[o / 4] * low : -2) > z + t + .04){ hid = 1; break; }
       }
       if(hid) any = true;
       im.data[(j * N + i) * 4 + 3] = hid ? 125 : 255;

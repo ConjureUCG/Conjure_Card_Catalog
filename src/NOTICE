@@ -42,5 +42,11 @@ Third-party code and fonts keep their own licences:
                     Software License 1.0, and earcut, Copyright (c) 2026
                     Mapbox, under the ISC licence.
 
+  src/dungeon_models.html, tools/dungeon/models
+                    The dungeons' objects, put together from models by
+                    Quaternius (https://quaternius.com), given to the public
+                    domain under CC0 1.0
+                    (https://creativecommons.org/publicdomain/zero/1.0/).
+
 src/fonts.css is part of the build but is not published here: the fonts it
 embeds are not ours to license.

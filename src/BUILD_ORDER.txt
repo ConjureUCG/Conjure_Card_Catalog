@@ -48,6 +48,7 @@ src/catalog/cat_tablemode.js
 src/catalog/cat_touch.js
 src/catalog/cat_tbldiff.js
 src/catalog/cat_rbdun.js
+src/catalog/cat_rbdunobj.js
 src/catalog/cat_rbdunmap.js
 src/catalog/cat_rbdun3d.js
 src/catalog/cat_rbbuild.js
@@ -72,6 +73,7 @@ src/catalog/cat_tail.js
 src/ed2_marker.html
 src/jszip.html
 src/dungeon_engine.html
+src/dungeon_models.html
 src/conjure3d.html
 src/editor/ed2_core.js
 src/editor/ed2_sagas.js
