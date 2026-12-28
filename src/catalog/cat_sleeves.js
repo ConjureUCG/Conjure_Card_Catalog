@@ -1,29 +1,52 @@
 /* ---------- SLEEVES AS CARD BACKS (session 101) ----------
-   Lair Gem, Northern Lights, Molten Metal and Phantom Foil, each with any highlight gradient (the author: a sleeve and
-   a Gradient list, not dozens of sleeves; no picture under them). A sleeve's back key is 'sl-<sleeve>-<gradient>',
-   'none' for Classic, so it travels wherever a back key does: the look's back, the store tdBackKind reads, the
-   Templates page. Every face-down card is one still picture per key, made once (cjSleeveCss, under the class a back
-   already uses, .cbk-tok-<key>); only Alt zoom over a face-down card draws a sleeve live (the author: only the card
-   being looked at moves). The sleeves' own code is in src/conjure3d.html, run the first time one is drawn. */
+   Lair Gem, Northern Lights, Molten Metal and Phantom Foil, then Quicksilver, Font and Gothic Panes, each with any
+   highlight gradient (the author: a sleeve and a Gradient list, not dozens of sleeves; no picture under them). A
+   sleeve's back key is 'sl-<sleeve>-<gradient>', 'none' for Classic, so it travels wherever a back key does: the look's
+   back, the store tdBackKind reads, the Templates page. Every face-down card is one still picture per key, made once
+   (cjSleeveCss, under the class a back already uses, .cbk-tok-<key>); only Alt zoom over a face-down card draws a
+   sleeve live (the author: only the card being looked at moves). The sleeves' own code is in src/conjure3d.html, run
+   the first time one is drawn. */
 var CJ_SLEEVES = [
   { key: 'lair', name: 'Lair Gem' },
   { key: 'northern', name: 'Northern Lights' },
   { key: 'molten', name: 'Molten Metal' },
-  { key: 'phantom', name: 'Phantom Foil' }
+  { key: 'phantom', name: 'Phantom Foil' },
+  { key: 'quicksilver', name: 'Quicksilver' },
+  { key: 'font', name: 'Font' },
+  { key: 'gothic', name: 'Gothic Panes' }
 ];
-var CJ_SLEEVE_KEY = /^sl-(lair|northern|molten|phantom)-([a-z]+)$/;
+var CJ_SLEEVE_KEY = /^sl-(lair|northern|molten|phantom|quicksilver|font|gothic)-([a-z]+)$/;
+/* A back on the Card Back list that is drawn as a sleeve (the author: the new Epitaph), by its sleeve's key in the
+   library. It keeps its own place, name and key on the list, so every saved choice of it still holds. It has one set of
+   colours and no Gradient list. Its stills are in card_backs.css, so nothing is drawn to show it face down, and they
+   stand in for it where there is no WebGL 2. */
+var CJ_BACK_SLEEVES = { epitaph: 'epitaph' };
 
 /* The highlight sets, from the editor (edHlSets, ed2_frames.js); null until the editor has loaded. */
 function cjHl(){
   return typeof window.edHlSets === 'function' ? window.edHlSets() : null;
 }
-/* {fam, grad} for a sleeve's key, or null. A gradient is checked against the sets once the editor is there. */
-function cjSleeveOf(k){
-  var m = CJ_SLEEVE_KEY.exec(String(k || ''));
-  if(!m) return null;
+/* A gradient as it is now: one that was taken off the list reads as the one that stands in for it (KW_HLGONE,
+   ed2_core.js), so a sleeve or a die saved in it still has a colour. */
+function cjGradNow(g){
   var hl = cjHl();
-  if(m[2] !== 'none' && hl && !Object.prototype.hasOwnProperty.call(hl.sets, m[2])) return null;
-  return { fam: m[1], grad: m[2] };
+  return hl && hl.now ? hl.now(g) : g;
+}
+/* {fam, grad} for a sleeve's key, or null; back is true for a back that is drawn as a sleeve. A gradient is checked
+   against the sets once the editor is there. */
+function cjSleeveOf(k){
+  k = String(k || '');
+  if(Object.prototype.hasOwnProperty.call(CJ_BACK_SLEEVES, k)) return { fam: CJ_BACK_SLEEVES[k], grad: 'none', back: true };
+  var m = CJ_SLEEVE_KEY.exec(k);
+  if(!m) return null;
+  var hl = cjHl(), g = cjGradNow(m[2]);
+  if(g !== 'none' && hl && !Object.prototype.hasOwnProperty.call(hl.sets, g)) return null;
+  return { fam: m[1], grad: g };
+}
+/* A back's key with its gradient as it is now. */
+function cjBackNow(k){
+  var s = cjSleeveOf(k);
+  return s && !s.back ? 'sl-' + s.fam + '-' + s.grad : k;
 }
 function cjSleeveName(fam){
   for(var i = 0; i < CJ_SLEEVES.length; i++) if(CJ_SLEEVES[i].key === fam) return CJ_SLEEVES[i].name;
@@ -52,6 +75,7 @@ function cjSleeveCss(k){
   if(Object.prototype.hasOwnProperty.call(_cjSlDone, k)) return _cjSlDone[k];
   var s = cjSleeveOf(k);
   if(!s) return false;
+  if(s.back) return true;
   var L = cjSleevesLib(), url = '';
   if(L){
     try{
@@ -102,23 +126,20 @@ var CJ_TILT_MAX = 18;
 function cjBackPreview(box, k){
   if(!box) return function(){};
   box.innerHTML = "<div class='cbk-pv-in'></div>";
-  var inner = box.firstChild, s = cjSleeveOf(k), live = null;
-  if(s){
-    var L = cjSleevesLib();
-    if(L){
-      var r = box.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-      var cv = document.createElement('canvas');
-      cv.className = 'cbk-sl-live';
-      cv.width = Math.max(120, Math.round((r.width || 240) * dpr));
-      cv.height = Math.max(168, Math.round((r.height || 336) * dpr));
-      inner.appendChild(cv);
-      live = L.live(cv, s.fam, s.grad, { follow: true });
-    } else {
-      cjSleeveCss(k);
-      inner.innerHTML = "<div class='cbk-tok cbk-tok-" + k + "'></div>";
-    }
+  var inner = box.firstChild, s = cjSleeveOf(k), L = s ? cjSleevesLib() : null, live = null;
+  if(L){
+    var r = box.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var cv = document.createElement('canvas');
+    cv.className = 'cbk-sl-live';
+    cv.width = Math.max(120, Math.round((r.width || 240) * dpr));
+    cv.height = Math.max(168, Math.round((r.height || 336) * dpr));
+    inner.appendChild(cv);
+    live = L.live(cv, s.fam, s.grad, { follow: true });
   } else if(typeof CB_MARKUP !== 'undefined' && CB_MARKUP[k]){
     inner.innerHTML = "<div class='cbk cbk-" + k + "'>" + CB_MARKUP[k] + "</div>";
+  } else if(s){
+    cjSleeveCss(k);
+    inner.innerHTML = "<div class='cbk-tok cbk-tok-" + k + "'></div>";
   }
   function tilt(nx, ny){
     inner.style.transform = (nx || ny) ? 'rotateY(' + (nx * CJ_TILT_MAX).toFixed(2) + 'deg) rotateX(' + (-ny * CJ_TILT_MAX).toFixed(2) + 'deg)' : '';

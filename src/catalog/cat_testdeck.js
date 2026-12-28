@@ -7961,6 +7961,7 @@ function tdAltShowBack(){
   z.id = 'tdZoom'; z.className = 'td-zoom td-zoom-back';
   /* a sleeve is drawn live here, and only here (cat_sleeves.js) */
   var sl = typeof cjSleeveOf === 'function' && cjSleeveOf(k);
+  if(sl && CB_MARKUP[k] && !cjSleevesLib()) sl = null;   /* Epitaph without WebGL 2: its still */
   z.innerHTML = "<div class='td-zoom-face'><div class='cbk " + (sl ? 'cbk-sleeve' : 'cbk-' + k) + "'>" + (sl ? '' : CB_MARKUP[k]) + "</div></div>";
   document.body.appendChild(z);
   if(sl){ tdAltPlace(); cjSleeveLiveIn(z.querySelector('.cbk'), k); return; }

@@ -19,6 +19,18 @@ Third-party code and fonts keep their own licences:
                     includes, under the MIT licence. Its licence header is kept
                     in the file.
 
+  src/conjure3d.html
+                    three.js (https://threejs.org), Copyright 2010-2025
+                    Three.js Authors, under the MIT licence; the dice skins
+                    of Card Tabletop, Copyright (c) 2026 Jacob Irontree and
+                    the Card Tabletop contributors, under the MIT licence;
+                    and, in the sleeves, shader code adapted from Heatmap,
+                    Liquid Metal, Gem Smoke and Neuro Noise in Paper Shaders
+                    (https://github.com/paper-design/shaders), Copyright 2026
+                    Paper, under the Apache License 2.0, the licence in
+                    src/LICENSE. Powered by Paper Shaders:
+                    https://shaders.paper.design
+
   src/webfonts.css  Cinzel, Copyright 2020 The Cinzel Project Authors, and
                     Crimson Pro, Copyright 2018 The Crimson Pro Project
                     Authors, both under the SIL Open Font License 1.1

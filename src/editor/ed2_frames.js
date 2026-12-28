@@ -1451,7 +1451,7 @@ var FR_BACK_STORE='conjure_card_back'+(window.REBIRTH?'_rebirth':'');   /* each 
 var FR_LOOK_SAVED=false;      /* this browser has a saved row of its own: the published default follows only until then */
 function frBackKnown(k){ return !!k && ((window.CB_LIST||[]).some(function(b){ return b.key===k; }) || !!(typeof window.cjSleeveOf==='function'&&window.cjSleeveOf(k))); }
 /* The sleeves (cat_sleeves.js, session 101): the highlight sets they are drawn with, and the gradient last picked for each sleeve. */
-window.edHlSets=function(){ return {sets:KW_HLSETS,order:kwHlOrder(),label:kwHlLabel}; };
+window.edHlSets=function(){ return {sets:KW_HLSETS,order:kwHlOrder(),label:kwHlLabel,now:kwHlNow}; };
 function frHlKeys(){ return kwHlOrder().filter(function(x){ return x!=='none'&&KW_HLSETS[x]; }); }
 var FR_SLEEVE_STORE='conjure_sleeve_grads'+(window.REBIRTH?'_rebirth':'');
 function frSleeveGrads(){ try{ var o=JSON.parse(localStorage.getItem(FR_SLEEVE_STORE)||'{}'); return o&&typeof o==='object'?o:{}; }catch(_){ return {}; } }
@@ -1467,7 +1467,7 @@ function frLookClean(raw){
   if(raw&&typeof raw==='object'){
     if(FR_DESIGNS[raw.frame]) o.frame=raw.frame;
     if(raw.orbs&&FR_ORB_SETS.indexOf(raw.orbs)>=0) o.orbs=raw.orbs;
-    if(frBackKnown(raw.back)) o.back=raw.back;
+    if(frBackKnown(raw.back)) o.back=typeof window.cjBackNow==='function'?window.cjBackNow(raw.back):raw.back;
     if(raw.fmetal==='classic') o.fmetal='classic';
     if(raw.ometal==='classic') o.ometal='classic';
   }
@@ -1513,7 +1513,7 @@ window.edSetOrbs=function(k){ k=k||''; if(k&&FR_ORB_SETS.indexOf(k)<0) return fa
 window.edSetBack=function(k){
   if(!frBackKnown(k)) return false;
   var s=typeof window.cjSleeveOf==='function'?window.cjSleeveOf(k):null;
-  if(s){ var g=frSleeveGrads(); g[s.fam]=s.grad; try{ localStorage.setItem(FR_SLEEVE_STORE,JSON.stringify(g)); }catch(_){} }
+  if(s&&!s.back){ var g=frSleeveGrads(); g[s.fam]=s.grad; try{ localStorage.setItem(FR_SLEEVE_STORE,JSON.stringify(g)); }catch(_){} }
   return frLookSet({back:k},'back');
 };
 /* the Outline option changed (edSetEdge): every drawn face is stale, as its fill's shape follows the option */
@@ -1597,10 +1597,10 @@ function tppOrbsHTML(){
 }
 function tppBackHTML(){
   var list=window.CB_LIST||[], cur=FR_LOOK.back||frBackDefault();
-  /* the four sleeves after the backs (session 101): each wears the gradient last picked for it, and the one in use carries the Gradient list */
+  /* the sleeves after the backs (session 101): each wears the gradient last picked for it, and the one in use carries the Gradient list */
   var fams=typeof window.CJ_SLEEVES!=='undefined'?window.CJ_SLEEVES:[], curS=fams.length?window.cjSleeveOf(cur):null, mem=frSleeveGrads();
   var sl=fams.map(function(f){
-    var g=curS&&curS.fam===f.key?curS.grad:(mem[f.key]||'none'), k='sl-'+f.key+'-'+g;
+    var g=curS&&curS.fam===f.key?curS.grad:(mem[f.key]||'none'), k=window.cjBackNow('sl-'+f.key+'-'+g);
     if(!window.cjSleeveOf(k)) k='sl-'+f.key+'-none';
     window.cjSleeveCss(k);
     var on=cur===k, pick=on?"<select class='tpp-sgrad' data-tpp-sfam='"+f.key+"' aria-label='Gradient'>"

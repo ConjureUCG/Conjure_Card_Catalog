@@ -215,6 +215,7 @@ function cjDiceHlSets(){ var h = typeof window.edHlSets === 'function' ? window.
    or 'none'; '' for any other look */
 function cjDiceGrad(k){
   var fam = cjDiceSleeve(k), d = cjDiceOf(k), g = cjDiceGrads()[k], sets;
+  if(typeof window.cjGradNow === 'function') g = window.cjGradNow(g);
   if(fam){
     if(g && /^[a-z]+$/.test(g) && cjDiceGradOk(fam, g)) return g;
     return String(d.added.look.sleeveGrad || 'none');

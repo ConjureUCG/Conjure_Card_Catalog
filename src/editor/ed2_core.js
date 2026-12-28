@@ -1012,6 +1012,10 @@ var KW_HLSETS={
   fiery:     ['#ffe36b','#ffc02e','#ff8a1f','#f4471d','#c2160c'],
   /* Fiery with its two yellows turned aqua blue (the author, session 100) */
   caster:    ['#8ef4ff','#21c8ee','#ff8a1f','#f4471d','#c2160c'],
+  /* three more that move as Caster does, in colours of their own (the author) */
+  goldgrove: ['#ffd454','#f5a994','#f3b62e','#4cb35c','#8ed5f6','#2b9153'],
+  oceanlight:['#fbf1a6','#f4e67c','#c2ea70','#2a96c9','#c9d4dc','#0b2350','#1a78b4'],
+  royal:     ['#e2a20c','#f8c931','#fffdf2','#cbb4ff','#4a26a8','#2a136e'],
   solar:     ['#e8a33c','#ffd27a','#ffe9b0','#ff7a3c','#c8391f'],
   frost:     ['#9fb3c4','#d8e6f2','#ffffff','#eaf4ff','#b9c9d8'],
   frozen:    ['#eaf6ff','#bfe6ff','#7fc9f0','#bfe6ff','#eaf6ff'],
@@ -1024,17 +1028,14 @@ var KW_HLSETS={
   elven:     ['#4f9e52','#a8e6a3','#eafff2','#3fb6c9','#8fd8f2'],
   verdant:   ['#1f4a24','#3f8c3a','#54b56a','#3fa89a','#3f8c3a','#1f4a24'],
   earthen:   ['#3a2a18','#6b4d2c','#c2a172','#6b4d2c','#3a2a18'],
-  sandy:     ['#8a6f45','#c2a778','#e8d6ae','#d8bf8f','#a08356'],
   verdigris: ['#5a4326','#8a6a3a','#cfe8dc','#3f9e86','#2e6f5e'],
   necro:     ['#04120a','#4dff6a','#04120a','#4dff6a','#04120a'],
   abyssal:   ['#07080d','#1b1030','#6a4fd0','#3fd8e8','#0a1220'],
   voidhl:    ['#050506','#ff31c8','#0a0a0c','#ff31c8','#050506'],
-  bone:      ['#6b5f4e','#a89a80','#f6f1e4','#ded3bd','#8b7f6a'],
   blood:     ['#7e0b12','#a8121c','#fff6f6','#a8121c','#4a040a'],
   ghost:     ['#bfe4ff','#eafaff','#ffffff','#dcefe0','#d9c8ff'],
   /* the author's picks from the session 100 mockup's new ideas */
   aurora:    ['#0b2a2a','#1fd8a0','#7affc8','#5a7cff','#b45cff'],
-  twilight:  ['#1d1240','#5a2d82','#d96a8a','#f6b26b','#2b1a52'],
   nebula:    ['#0a0420','#3a1a7a','#d23fa8','#3fc0e8','#0a0420'],
   celestial: ['#0c1440','#2a3d8f','#f4e6b0','#ffffff','#2a3d8f'],
   coral:     ['#ff6f61','#ffb38a','#fff0d8','#3fc8c0','#1a8a9a'],
@@ -1051,7 +1052,6 @@ var KW_HLSETS={
   glitch:    ['#00160b','#39ff14','#ff00d4','#0a0010','#00e5ff','#fff799',
               '#ff003c','#00160b','#b0ff00','#001018']
 };
-KW_HLSETS.bone=['#6b5f4e','#a89a80','#f6f1e4','#ded3bd','#8b7f6a'];
 /* Where a set's colours sit along its ramp, 0 to 1, for a set not spaced evenly: Ember's dark start, up to where it turns
    orange, is 15% longer (the author, session 100). Read by holoGradient and kwGradStops. */
 var KW_HLPOS={ember:[0,0.2875,0.545,0.7725,1]};
@@ -1062,11 +1062,15 @@ function hlAt(setName,i,N){
 /* By reference, so a retuned ramp moves both; added after the literal so Object.keys lists them last in every picker. */
 KW_HLSETS.transcendent=KW_HLSETS.prism.slice();
 KW_HLSETS.mythic=KW_HLSETS.platinum.slice();
-/* The order the pickers list the sets in (the author, session 100); a set not named here goes right after Pearl. */
-var KW_HLORDER=['none','iron','steel','copper','bronze','silver','gold','platinum','pearl','ember','fiery','caster','electric',
-  'storm','coral','tidal','frost','frozen','holy','demonic','necro','toxic','arcane','esper','elven','verdant','earthen','sandy',
-  'solar','lunar','sunset','twilight','celestial','aurora','nebula','voidhl','abyssal','verdigris','chaos','umbral','bone',
-  'blood','ghost','irid','prism','dreamweave','glitch','transcendent','mythic'];
+/* The order the pickers list the sets in (the author's own list); a set not named here goes right after Pearl. */
+var KW_HLORDER=['none','iron','copper','bronze','steel','silver','gold','platinum','pearl','verdigris','ember','fiery',
+  'electric','storm','coral','tidal','frost','frozen','caster','goldgrove','oceanlight','royal','holy','demonic','necro',
+  'toxic','arcane','esper','elven','verdant','earthen','solar','lunar','sunset','celestial','aurora','nebula','voidhl',
+  'abyssal','chaos','umbral','ghost','blood','irid','dreamweave','prism','transcendent','mythic','glitch'];
+/* The author took Sandy, Twilight and Bone off the list. A card, keyword, sleeve or die still saved in one of them is drawn in
+   the gradient nearest to it that is left, and is saved in that one the next time it is changed. */
+var KW_HLGONE={sandy:'bronze',twilight:'sunset',bone:'silver'};
+function kwHlNow(k){ return typeof k==='string'&&Object.prototype.hasOwnProperty.call(KW_HLGONE,k)?KW_HLGONE[k]:k; }
 function kwHlOrder(){
   var known=KW_HLORDER.filter(function(k){ return Object.prototype.hasOwnProperty.call(KW_HLSETS,k); });
   var rest=Object.keys(KW_HLSETS).filter(function(k){ return known.indexOf(k)<0; });
@@ -1076,8 +1080,8 @@ function kwHlOrder(){
 var KW_HLFX={glitch:1,transcendent:1,mythic:1};
 /* The sets with an effect of their own (the author, session 100; mcard_classic.css draws them): only the gradient moves, and a still
    or printed card shows it as it always was. Verdigris, Blood, the metals and the three above have none of these. */
-var KW_GX={fiery:1,caster:1,ember:1,solar:1,frost:1,frozen:1,lunar:1,holy:1,demonic:1,arcane:1,esper:1,electric:1,elven:1,verdant:1,earthen:1,sandy:1,necro:1,abyssal:1,voidhl:1,bone:1,ghost:1,pearl:1,irid:1,prism:1,
-          aurora:1,twilight:1,nebula:1,celestial:1,coral:1,sunset:1,chaos:1,dreamweave:1,tidal:1,storm:1,toxic:1,umbral:1};
+var KW_GX={fiery:1,caster:1,goldgrove:1,oceanlight:1,royal:1,ember:1,solar:1,frost:1,frozen:1,lunar:1,holy:1,demonic:1,arcane:1,esper:1,electric:1,elven:1,verdant:1,earthen:1,necro:1,abyssal:1,voidhl:1,ghost:1,pearl:1,irid:1,prism:1,
+          aurora:1,nebula:1,celestial:1,coral:1,sunset:1,chaos:1,dreamweave:1,tidal:1,storm:1,toxic:1,umbral:1};
 
 /* Rebirth only, and absent until chosen: a card with no rarity prints with no box and nothing moved. */
 var RARITIES=[
@@ -1144,7 +1148,7 @@ function rarityGrad(setName){
   });
   return 'linear-gradient('+A+','+stops.join(',')+')';
 }
-var KW_HLLABEL={none:'None', voidhl:'Void', glitch:'Primordial'};
+var KW_HLLABEL={none:'None', voidhl:'Void', glitch:'Primordial', goldgrove:'Gold Grove', oceanlight:'Ocean Light'};
 /* Rebirth names the three animated sets after its renamed rarities (session 100); the main game keeps its names. */
 var KW_HLLABEL_RB={glitch:'Primal',transcendent:'Transcend',mythic:'Fable'};
 function kwHlLabel(k){
@@ -1181,6 +1185,7 @@ function kwStyleClean(s){
   ['o','oh','f','fh','t'].forEach(function(k){
     if(!KW_HEX_RE.test(String(s[k])))s[k]=KW_DEFAULT[k]; });
   if(!Object.prototype.hasOwnProperty.call(KW_SHAPECLASS,s.shape))s.shape=KW_DEFAULT.shape;
+  s.hl=kwHlNow(s.hl);
   if(s.hl!=='none'&&!(s.hl&&Object.prototype.hasOwnProperty.call(KW_HLSETS,s.hl)))s.hl='none';
   s.w=numAttr(s.w,1.5,0,6);
   return s;
@@ -1903,10 +1908,11 @@ var HOLO_SLOTS=['image','bg','pin','border'];
 var HOLO_SLOT_LABEL={image:'Image',bg:'Background',pin:'Pinlines',border:'Border'};
 var HOLO_BLENDS=['screen','multiply','overlay','soft-light','normal'];
 function holoSlot(v){
-  if(!v||!v.set||v.set==='none'||!KW_HLSETS[v.set])return null;
+  var set=v?kwHlNow(v.set):'';
+  if(!set||set==='none'||!KW_HLSETS[set])return null;
   var a=parseFloat(v.a); if(!isFinite(a))a=0.35;
   var b=HOLO_BLENDS.indexOf(v.blend)>=0?v.blend:'screen';
-  return {set:v.set,a:Math.max(0,Math.min(1,a)),blend:b};
+  return {set:set,a:Math.max(0,Math.min(1,a)),blend:b};
 }
 function holoOf(c){
   var h=c&&variantOf(c).holo; if(!h||typeof h!=='object')return null;
@@ -1964,8 +1970,8 @@ function holoLive(c){
     return out; }
   /* checked whatever the record holds: both are written into the panel's markup */
   HOLO_SLOTS.forEach(function(k){
-    var v=h[k]||{};
-    out[k]={set:(v.set&&v.set!=='none'&&Object.prototype.hasOwnProperty.call(KW_HLSETS,v.set))?v.set:'none',
+    var v=h[k]||{}, set=kwHlNow(v.set);
+    out[k]={set:(set&&set!=='none'&&Object.prototype.hasOwnProperty.call(KW_HLSETS,set))?set:'none',
             a:numAttr(v.a,0.35,0,1),
             blend:(HOLO_BLENDS.indexOf(v.blend)>=0?v.blend:'screen')};
   });
