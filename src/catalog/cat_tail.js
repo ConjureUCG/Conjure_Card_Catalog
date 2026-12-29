@@ -332,6 +332,8 @@ function _kwFilter(){
   var entries = body.querySelectorAll('.kwp-row');
   _kwMatches = [];
   _kwMatchIdx = -1;
+  /* a search shows what it finds in a section put away too */
+  body.classList.toggle('kwp-finding', !!q);
   entries.forEach(function(el){
     var name = el.getAttribute('data-kwname')||'';
     var reminder = (el.querySelector('.kwp-rem')||{}).textContent||'';
@@ -407,6 +409,7 @@ function _openKwAndHighlight(mode, entryId){
     document.querySelectorAll('#kwPageBody .kwp-row').forEach(function(el){ el.style.outline=''; });
     var el = entryId ? document.getElementById(entryId) : null;
     if(el){
+      if(typeof window.edKwShow === 'function') window.edKwShow(el);
       el.scrollIntoView({block:'center'});
       el.style.outline = '2px solid var(--go)';
       el.style.outlineOffset = '3px';

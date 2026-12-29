@@ -425,6 +425,25 @@ var KW_SECTIONS=[['keyword','Keywords'],['keyterm','Keyterms'],
 var KW_SHAPES=[['pill','Pill'],['box','Box'],['point','Pointed ▶'],
                ['lpoint','Left point ◀'],['dpoint','Double point'],['slant','Slanted']];
 var _kwPageOpen=null;
+/* the sections put away with their heading's arrow (the author, session 111), kept in this browser; a search shows what it finds in
+   them all the same, and a link to a keyword, a jump button and a new entry open theirs (edKwShow) */
+var KW_SHUT_STORE='conjure_kw_shut', KW_SHUT=(function(){
+  try{ var a=JSON.parse(localStorage.getItem(KW_SHUT_STORE)||'[]'); return Array.isArray(a)?a.map(String):[]; }catch(_){ return []; }
+})();
+function kwShut(id){ return KW_SHUT.indexOf(id)>=0; }
+function kwSetShut(id,shut){
+  KW_SHUT=KW_SHUT.filter(function(x){ return x!==id; }); if(shut)KW_SHUT.push(id);
+  try{ localStorage.setItem(KW_SHUT_STORE,JSON.stringify(KW_SHUT)); }catch(_){}
+  var h=document.getElementById('kwsec-'+id); if(!h)return;
+  var b=h.querySelector('.kwp-shutb');
+  if(b){ b.setAttribute('aria-expanded',shut?'false':'true'); b.title=shut?'Show':'Hide'; b.innerHTML=shut?'&#9656;':'&#9662;'; }
+  for(var n=h.nextElementSibling;n&&!n.classList.contains('kwp-head');n=n.nextElementSibling)n.classList.toggle('kwp-shut',!!shut);
+}
+/* the section a row (or an id) is in, opened */
+window.edKwShow=function(row){
+  var id=typeof row==='string'?row:String((row&&row.getAttribute&&row.getAttribute('data-kwrow'))||'').split('|')[0];
+  if(id&&kwShut(id))kwSetShut(id,false);
+};
 function kwSections(){
   return window.REBIRTH ? KW_SECTIONS.concat([['damage','Damage Type']]) : KW_SECTIONS;
 }
@@ -471,7 +490,9 @@ function kwPageCtlHTML(n,actsHTML,moreHTML){
       +"<input type='text' class='kwp-hex' data-kwhex='"+f+"' aria-label='"+lbl+" colour code' value='"+s[f]
         +"' maxlength='7' spellcheck='false'></label>";
   };
-  var cols="<div class='kwp-cstack'>"+(actsHTML||'')+col('t','Font')+"</div>"
+  /* Delete over Font, so Font is beside Outline Glow and Delete beside Outline (the author, session 111); an entry of the game's
+     own has none, and keeps its place empty */
+  var cols="<div class='kwp-cstack kwp-cstack1'><div class='kwp-delcell'>"+(actsHTML||'')+"</div>"+col('t','Font')+"</div>"
     +"<div class='kwp-cstack'>"+col('o','Outline')+col('oh','Outline Glow')+"</div>"
     +"<div class='kwp-cstack'>"+col('f','Fill')+col('fh','Fill Glow')+"</div>";
   var hls=KW_HLSETS?kwHlOrder():['none'];
@@ -494,8 +515,8 @@ function kwEditRec(k,cu){
   return cu||{name:k.name,mode:k.mode||'keyword',match:k.match||k.name,
               matchAlt:'',param:'none',reminder:k.reminder||'',reminderBare:''};
 }
-/* Mode and the values a keyword takes, right of its colours (the author, session 100): + and - add and take away a
-   value, up to KW_VAL_MAX, each a number, a cost or a text value, (value 1), (value 2)... in the reminder. */
+/* Mode and the values a keyword takes, right of its colours (the author, session 100), the values two to a column and five columns
+   out (session 111): + and - add and take away a value, up to KW_VAL_MAX, each a number, a cost or a text value, (value 1), (value 2)... in the reminder. */
 function kwValBoxHTML(i,t){
   return "<label class='kwv-box'><span>Value "+(i+1)+"</span><select class='ed2-in tiny' data-kwvt>"
     +KW_VAL_TYPES.map(function(x){ return "<option value='"+x+"'"+(t===x?' selected':'')+">"+x+"</option>"; }).join('')
@@ -527,28 +548,26 @@ function kwValsStep(row,dir){
   var mi=row.querySelector("[data-kwv='-']"), pl=row.querySelector("[data-kwv='+']"), no=row.querySelector('.kwv-none');
   if(mi)mi.disabled=!n; if(pl)pl.disabled=(n>=KW_VAL_MAX); if(no)no.hidden=!!n;
 }
+/* Delete, for an entry of one's own */
+function kwDelHTML(cu){ return cu?"<button class='nb nb-red nb-s' data-kwact='del'>Delete &#10005;</button>":''; }
 function kwPageEditHTML(k,cu,valsHere){
   var c=kwEditRec(k,cu);
   var fld=function(f,label,ph){
     return "<label class='kwe-f'><span>"+label+"</span>"
       +"<input class='ed2-in' data-kwe='"+f+"' value='"+e(c[f]||'')+"' placeholder='"+e(ph||'')+"'></label>";
   };
-  return "<div class='kwp-edit'>"+(valsHere?"<div class='kwp-ctl kwp-ctl-vals'>"+kwValsHTML(k,cu)+"</div>":"")
+  return "<div class='kwp-edit'>"+(valsHere?"<div class='kwp-ctl kwp-ctl-vals'>"+kwDelHTML(cu)+kwValsHTML(k,cu)+"</div>":"")
     +"<div class='kwm-form kwe-form'>"
     +"<div class='kwe-row'>"
       +fld('name','Name')
       +fld('match','Match','defaults to the name')
-    +"</div>"
-    +"<div class='kwe-row'>"
       +"<label class='kwe-f'><span>Also match <i>(comma separated)</i></span>"
         +"<input class='ed2-in' data-kwe='matchAlt' value='"+e(c.matchAlt||'')+"' placeholder='Grinds, Grinding'></label>"
-      +fld('reminderBare','Reminder with no value','optional')
     +"</div>"
     +"<div class='kwe-row'>"
       +fld('reminder','Reminder','(value 1), (value 2)... where the values go; a cost value draws as a mana symbol')
+      +fld('reminderBare','Reminder with no value','optional')
     +"</div>"
-  +"</div><div class='tpl-opts'>"
-    +"<button class='ed2-btn tiny primary' data-kwact='save'>Save</button>"
   +"</div></div>";
 }
 function kwPageRowHTML(k){
@@ -565,10 +584,10 @@ function kwPageRowHTML(k){
   var acts="<div class='kwp-acts'>"
     +"<button class='nb nb-s "+(open?'nb-red close-x':'nb-green')+"' data-kwact='edit' aria-expanded='"+open+"'>"
       +(open?'Close &#10005;':'Edit')+"</button>"
-    +(cu?"<button class='nb nb-red nb-s' data-kwact='del'>Delete &#10005;</button>":"")
+    +(open?"<button class='nb nb-green nb-s' data-kwact='save'>Save</button>":kwDelHTML(cu))
   +"</div>";
   /* the id linkKeywords() builds, so a keyword clicked in rule text lands on its row */
-  return "<div class='kwp-row"+(_kwPageOpen===key?' kwp-open':'')
+  return "<div class='kwp-row"+(_kwPageOpen===key?' kwp-open':'')+(kwShut(k.mode||'keyword')?' kwp-shut':'')
     +"' id='kwentry-"+e(String(k.name).replace(/\s+/g,'_'))+"'"
     +" data-kwrow='"+e(key)+"' data-kwname='"+e(k.name)+"'>"
     +"<div class='kwp-main'>"
@@ -578,8 +597,8 @@ function kwPageRowHTML(k){
       +"</div>"
       +acts
     +"</div>"
-    +(open?(k.mode==='damage'?((pill?kwPageCtlHTML(k.name):'')+dmgEditHTML(k,cu))
-           :pill?(kwPageCtlHTML(k.name,'',kwValsHTML(k,cu))+kwPageEditHTML(k,cu,false))
+    +(open?(k.mode==='damage'?((pill?kwPageCtlHTML(k.name,kwDelHTML(cu)):kwDelHTML(cu))+dmgEditHTML(k,cu))
+           :pill?(kwPageCtlHTML(k.name,kwDelHTML(cu),kwValsHTML(k,cu))+kwPageEditHTML(k,cu,false))
            :kwPageEditHTML(k,cu,true)):"")
   +"</div>";
 }
@@ -603,8 +622,6 @@ function dmgEditHTML(k,cu){
             +(mine.indexOf(x.name)>=0?' checked':'')+"> "+e(x.name)+"</label>";
         }).join(''):"<span class='kwe-dmglab'>(no classes yet)</span>")
     +"</div>"
-  +"</div><div class='tpl-opts'>"
-    +"<button class='ed2-btn tiny primary' data-kwact='save'>Save</button>"
   +"</div></div>";
 }
 function dmgFreshName(base){
@@ -632,7 +649,11 @@ window.edRenderKwPage=function(){
     var list=kwPageList(s[0]);
     /* the Damage Type section is there even empty - it holds its own Add buttons */
     if(!list.length&&s[0]!=='damage')return '';
-    return "<h3 class='kwp-head' id='kwsec-"+s[0]+"'>"+s[1]
+    var shut=kwShut(s[0]);
+    return "<h3 class='kwp-head kwp-box' id='kwsec-"+s[0]+"'>"
+      +"<button type='button' class='nb nb-gold nb-s kwp-shutb' data-kwshut='"+s[0]+"' aria-expanded='"+(shut?'false':'true')
+        +"' aria-label='Show or hide "+s[1]+"' title='"+(shut?'Show':'Hide')+"'>"+(shut?'&#9656;':'&#9662;')+"</button>"
+      +"<span class='kwp-hname'>"+s[1]+"</span>"
       +"<span class='kwp-count'>"+list.length+"</span>"
       +(s[0]==='damage'?"<span class='kwp-hacts'>"
           +"<button class='ed2-btn tiny primary' data-kwdmgadd='type'>"+uiIco('plus')+" Damage Type</button>"
@@ -692,6 +713,7 @@ function kwPageBind(){
   if(bar){
     bar.querySelectorAll('[data-kwjump]').forEach(function(b){
       b.addEventListener('click',function(){
+        window.edKwShow(b.getAttribute('data-kwjump'));
         var h=document.getElementById('kwsec-'+b.getAttribute('data-kwjump'));
         if(h)h.scrollIntoView({behavior:'smooth',block:'start'});
       });
@@ -705,7 +727,7 @@ function kwPageBind(){
         else if(a==='add'){
           window.edKwCustomSave({name:'New entry',mode:'keyword',match:'New entry',
             param:'none',reminder:''}).then(function(){
-              _kwPageOpen='keyword|New entry'; window.edRenderKwPage();
+              _kwPageOpen='keyword|New entry'; window.edKwShow('keyword'); window.edRenderKwPage();
               var r=document.querySelector("[data-kwrow='keyword|New entry']");
               if(r)r.scrollIntoView({behavior:'smooth',block:'center'});
             });
@@ -716,12 +738,15 @@ function kwPageBind(){
     if(s)s.addEventListener('input',function(){ try{ _kwFilter(); }catch(_){} kwFitRems(); });
   }
   if(!body)return;
+  body.querySelectorAll('[data-kwshut]').forEach(function(b){
+    b.addEventListener('click',function(){ var id=b.getAttribute('data-kwshut'); kwSetShut(id,!kwShut(id)); });
+  });
   body.querySelectorAll('[data-kwdmgadd]').forEach(function(b){
     b.addEventListener('click',function(){
       var kind=b.getAttribute('data-kwdmgadd');
       var nm=dmgFreshName(kind==='class'?'New damage class':'New damage type');
       window.edDmgSave({name:nm,matchAlt:'',dmgKind:kind,dmgClass:[]}).then(function(){
-        _kwPageOpen='damage|'+nm; window.edRenderKwPage();
+        _kwPageOpen='damage|'+nm; window.edKwShow('damage'); window.edRenderKwPage();
         var r=document.querySelector("[data-kwrow='damage|"+nm+"']");
         if(r)r.scrollIntoView({behavior:'smooth',block:'center'});
       });

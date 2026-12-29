@@ -31,6 +31,12 @@ Third-party code and fonts keep their own licences:
                     src/LICENSE. Powered by Paper Shaders:
                     https://shaders.paper.design
 
+  src/catalog/cat_gems.js
+                    The threads in the graphs' gems are adapted from Neuro
+                    Noise in Paper Shaders, as the sleeves' are: Copyright
+                    2026 Paper, under the Apache License 2.0, the licence in
+                    src/LICENSE.
+
   src/webfonts.css  Cinzel, Copyright 2020 The Cinzel Project Authors, and
                     Crimson Pro, Copyright 2018 The Crimson Pro Project
                     Authors, both under the SIL Open Font License 1.1

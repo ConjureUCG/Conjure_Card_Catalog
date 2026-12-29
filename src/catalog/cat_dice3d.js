@@ -121,7 +121,7 @@ function cjHexHsl(hex, sMin, l){
 function cjDiceLooksFor(kinds, key){
   var d = cjDiceOf(key), pick = cjDiceColor(key);
   if(!d) return null;
-  var gk = cjDicePaintOf(key) ? cjDicePaintLook(key) : cjDiceGradStops(key) && d.grads === 'skin' ? cjDiceGradLook(d) : '';
+  var gk = key === 'prism' ? cjPrismLook() : cjDicePaintOf(key) ? cjDicePaintLook(key) : cjDiceGradStops(key) && d.grads === 'skin' ? cjDiceGradLook(d) : '';
   if(gk) return kinds.map(function(){ return gk; });
   if(!pick || cjDiceGradStops(key)) return null;
   if(key === 'default') return kinds.map(function(n){ return cjDiceKindLook(n, pick); });
@@ -272,14 +272,11 @@ function cjDiceSetPick(k, v){
 /* (the author: Default, Glass, Crystal and Gilded) a gradient painted over the die as a sleeve's picture is, ConJure's
    way with a commander's art (the engine's skin: the picture over the body, its glow in the picture's colour); one
    picture for each gradient. Shown as a sleeve's is (the glue's dress): how much glass each look keeps, how much the
-   picture glows. Prism wears the site's Prism gradient always: ConJure's own is clear glass with a green light in it
-   (the author, session 110: "more Green than actually prism-like"). */
-var CJ_DICE_PAINT = { 'default': { glass: .35, glow: .3 }, glass: { glass: .35, glow: .3 }, crystal: { glass: .4, glow: .3 }, gilded: { glass: 0, glow: .25 },
-  prism: { glass: .45, glow: .35 } };
+   picture glows. */
+var CJ_DICE_PAINT = { 'default': { glass: .35, glow: .3 }, glass: { glass: .35, glow: .3 }, crystal: { glass: .4, glow: .3 }, gilded: { glass: 0, glow: .25 } };
 /* the stops painted over a look's dice, or null */
 function cjDicePaintOf(k){
-  var d = cjDiceOf(k), sets = k === 'prism' ? cjDiceHlSets() : null;
-  if(k === 'prism') return sets && Array.isArray(sets.prism) ? sets.prism : null;
+  var d = cjDiceOf(k);
   return d && d.grads === 'paint' ? cjDiceGradStops(k) : null;
 }
 /* the look under the paint: its core and its bloom low, which were white over the colours */
@@ -287,7 +284,7 @@ function cjDicePaintLook(k){
   var L = cjDiceLib(), key = 'cj-paint-' + k;
   if(!L || typeof L.addLook !== 'function') return '';
   if(!_cjKindLooks[key]){
-    L.addLook(key, k, Object.assign({ massIntensity: .08, bloom: .1 }, k === 'prism' ? { attenColor: '#FFFFFF', attenDist: 8, massColor: '#FFFFFF' } : {}));
+    L.addLook(key, k, { massIntensity: .08, bloom: .1 });
     _cjKindLooks[key] = 1;
   }
   return key;
@@ -423,6 +420,56 @@ function cjInkTex(T, d, i, ink){
   tex.colorSpace = 'srgb';
   return (_cjInkTex[key] = tex);
 }
+/* ---------- PRISM'S COLOUR (session 111) ----------
+   ConJure's own Prism is clear glass whose light is one green (#4FE0A8), in the glass and in the cloud in its middle.
+   The author: "just turn them back and try to adjust the color on the old one so it's more of a rainbow instead of
+   green". So the dice are ConJure's own in everything, and only that green is changed: where it would colour a spot, the
+   rainbow's colour for the spot does, one run of it across the die. lit: how light the glass is where a colour is not;
+   run: how much of the rainbow in a die's radius; tint: how strongly the glass is coloured, ConJure's own thickness over
+   its own distance. */
+var CJ_PRISM = { run: .7, lit: .1, tint: .8, cloud: 1.3 };
+function cjPrismGlsl(){
+  return 'varying vec3 cjPrismP;\nvec3 cjPrismAt(vec3 p){ float t = dot(p, normalize(vec3(.62, .7, .34))) * ' + CJ_PRISM.run.toFixed(3) +
+    '; return .5 + .5 * cos(6.28318 * (t + vec3(.02, -.313, -.646))); }\n';
+}
+/* ConJure's Prism, its green out of the glass (cjPrismOn's colours are in its place) and out of the ring a die lands in */
+function cjPrismLook(){
+  var L = cjDiceLib(), key = 'cj-prism';
+  if(!L || typeof L.addLook !== 'function') return '';
+  if(!_cjKindLooks[key]){ L.addLook(key, 'prism', { attenColor: '#FFFFFF', massColor: '#FFFFFF', ringColor: '#C9A2FF' }); _cjKindLooks[key] = 1; }
+  return key;
+}
+function cjPrismOff(e){
+  (e && e.dice || []).forEach(function(d){
+    (d.__prism || []).forEach(function(o){ o.mat.onBeforeCompile = o.base; o.mat.customProgramCacheKey = o.key; o.mat.needsUpdate = true; });
+    d.__prism = null;
+  });
+}
+function cjPrismPatch(mat, key, patch){
+  var o = { mat: mat, base: mat.onBeforeCompile, key: mat.customProgramCacheKey };
+  mat.onBeforeCompile = function(sh, r){ if(o.base) o.base.call(this, sh, r); patch(sh); };
+  mat.customProgramCacheKey = function(){ return (o.key ? o.key.call(this) : '') + key; };
+  mat.needsUpdate = true;
+  return o;
+}
+function cjPrismOn(e){
+  (e && e.dice || []).forEach(function(d){
+    if(!d || d.__prism || !d.mat || !d.mass) return;
+    d.__prism = [
+      cjPrismPatch(d.mat, '|cj-prism-1', function(sh){
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 cjPrismP;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\ncjPrismP = position;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + cjPrismGlsl())
+          .replace('#include <transmission_fragment>', '#include <transmission_fragment>\ntotalDiffuse *= pow(mix(vec3(' + CJ_PRISM.lit.toFixed(3) +
+            '), vec3(1.), cjPrismAt(cjPrismP)), vec3(' + CJ_PRISM.tint.toFixed(3) + '));');
+      }),
+      cjPrismPatch(d.mass.material, '|cj-prism-2', function(sh){
+        sh.fragmentShader = cjPrismGlsl().replace('varying vec3 cjPrismP;\n', '') + sh.fragmentShader
+          .replace('vec3 col = uColor;', 'vec3 col = cjPrismAt(vPos) * ' + CJ_PRISM.cloud.toFixed(3) + ';');
+      })
+    ];
+  });
+}
 function cjInkClear(e){
   (e && e.dice || []).forEach(function(d){
     (d.__ink || []).forEach(function(m){ if(m.parent) m.parent.remove(m); m.material.dispose(); });
@@ -475,6 +522,7 @@ function cjDiceIn(box){
       /* the outlined numbers (cjInkDecals) once the throw's materials are ready */
       var pre = e.precompile;
       if(typeof pre === 'function') e.precompile = function(){
+        if(e.__cjPrism) cjPrismOn(e);
         return pre.call(e).then(function(r){ if(e.__cjInk){ cjInkDecals(e, e.__cjInk); e.__cjInk = null; } return r; });
       };
       return e;
@@ -494,9 +542,12 @@ function cjDiceIn(box){
           o.paint = CJ_DICE_PAINT[key] || CJ_DICE_PAINT['default'];
         }
         cjInkClear(e);
+        cjPrismOff(e);
+        e.__cjPrism = key === 'prism';
         e.__cjInk = cjDiceInkFor(key, opts.looks, Math.min(values.length, L.MAX || values.length));
         var done = L.roll(e, die, values, key, Object.assign({}, opts, o, { rect: box.getBoundingClientRect(), reduced: !!opts.reduced }));
         /* with motion reduced the engine throws at once, with no precompile */
+        if(e.__cjPrism && e.lowMotion) cjPrismOn(e);
         if(e.__cjInk && e.lowMotion){ cjInkDecals(e, e.__cjInk); e.__cjInk = null; }
         return done;
       });
@@ -522,6 +573,8 @@ function cjDiceIn(box){
 /* The Templates page's preview: dice of one kind (D20 at first) in the picked look; Roll throws two of them, plain as
    the tray's, or with All (the author, session 101) one of each kind (the wide preview has room for six at ConJure's
    own camera). Returns {set, kind, roll, stop}, or null where there is no WebGL. */
+/* six dice need room: the camera draws back as the tray narrows (session 111, the tray in its half of the page) */
+function cjDicePvZoom(box){ return Math.max(.5, Math.min(.92, (box.clientWidth || 800) / 700)); }
 var CJ_DICE_PV = null;   /* the preview last made (the suites read its dice) */
 function cjDicePreview(box, k){
   var d = cjDiceIn(box);
@@ -533,7 +586,7 @@ function cjDicePreview(box, k){
     roll: function(){
       var kinds = kind === 'all' ? CJ_DICE_KINDS.slice() : [kind, kind];
       var v = kinds.map(function(n){ return 1 + Math.floor(Math.random() * n); });
-      var o = { look: cur, result: v.reduce(function(a, b){ return a + b; }, 0), plain: true }, looks = cjDiceLooksFor(kinds, cur);
+      var o = { look: cur, result: v.reduce(function(a, b){ return a + b; }, 0), plain: true, zoom: kind === 'all' ? cjDicePvZoom(box) : 1 }, looks = cjDiceLooksFor(kinds, cur);
       if(looks) o.looks = looks;
       return d.roll(kind === 'all' ? kinds : kind, v, o);
     },

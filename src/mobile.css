@@ -542,6 +542,9 @@
   .kwp-body{display:block;padding:4px 0 0}
   .kwp-head{margin:18px 2px 8px;font-size:14px;scroll-margin-top:calc(var(--mob-top) + 104px)}
   .kwp-count{font-size:12px}
+  .kwp-head.kwp-box{margin:14px 0 8px;padding:6px 12px 6px 8px;gap:10px;border-width:2px;scroll-margin-top:calc(var(--mob-top) + 104px)}
+  .kwp-hname{font-size:20px}
+  .kwp-shutb.nb{min-width:40px;min-height:36px}
   .kwp-row{margin-bottom:8px;padding:10px 12px;border-radius:6px}
   /* Light rows under the light theme: a desktop's stay dark in both themes, so their theme-following words read dark on dark (HANDOFF §82). */
   body.light .kwp-row{background:linear-gradient(var(--s1),var(--s1)) padding-box,
@@ -550,7 +553,8 @@
   .kwp-pill{display:inline-block;margin:0 6px 4px 0;vertical-align:middle;font-size:18px}
   .kwp-plain{font-size:17px}
   .kwp-lead .kwp-rem,.kwp-rem{display:inline;min-width:0;position:static;overflow:visible;font-size:16px;line-height:1.45}
-  .kwp-lead .kwp-rem-t{display:inline;position:static;transform:none}
+  /* a phone has no Edit to read a cut reminder in, so there it runs on */
+  .kwp-lead .kwp-rem-t{display:inline;position:static;transform:none;white-space:normal;overflow:visible}
   .kwp-lead .kwp-rem-t p{display:inline;margin:0}
   .kwp-lead .kwp-rem-t p+p::before{content:'\A';white-space:pre}
 }

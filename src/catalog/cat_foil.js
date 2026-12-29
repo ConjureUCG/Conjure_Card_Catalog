@@ -86,8 +86,37 @@ var CJ_FOIL=(function(){
     var b=place(a,card), o=l[0], i=l[1]-l[0];
     return {host:card,cls:'hx-on-art',clip:cut(rr(b[0]-o,b[1]-o,b[2]+2*o,b[3]+2*o,6+o)+' '+rr(b[0]+i,b[1]+i,b[2]-2*i,b[3]-2*i,6-i))};
   }
+  /* the numerals of the stat icons as a hole in the effect: each with its outline, and a soft edge past it in which the icon's own
+     colour comes back, so the number and what it is read against are as without an effect. A picture of the box b (card pixels), clear
+     where the numerals are, as the mask's top layer, which keeps the others only where it is solid. Drawn on a canvas, which has
+     the page's own fonts; a letter's place is read from the face, so any set's numerals fit. */
+  var HOLE=[[8.8,.2],[7.4,.34],[5.8,.5],[4.2,1]];
+  function numHole(col,card,b){
+    if(!(window.CSS&&CSS.supports&&CSS.supports('mask-composite','intersect'))) return '';
+    var k=3, c=document.createElement('canvas'), x=c.getContext('2d'), any=false;
+    c.width=Math.round(b[2]*k); c.height=Math.round(b[3]*k);
+    x.scale(k,k); x.translate(-b[0],-b[1]); x.fillRect(b[0],b[1],b[2],b[3]);
+    x.globalCompositeOperation='destination-out'; x.lineJoin='round'; x.textBaseline='alphabetic';
+    col.querySelectorAll('.m-orb-slot').forEach(function(s){
+      var p=place(s,card), t=[].slice.call(s.querySelectorAll('svg.o-num text')).pop(), im=s.querySelector('.m-orb-img span'), el=t||im;
+      var txt=el?el.textContent:''; if(!txt.trim()) return;
+      var cs=getComputedStyle(el), m, r;
+      if(t){ r=t.getBBox(); var z=p[2]/38; r={x:p[0]+r.x*z,y:p[1]+r.y*z,w:r.width*z,h:r.height*z,z:z}; }
+      else { r=place(im,card); r={x:r[0],y:r[1],w:r[2],h:r[3],z:1}; }
+      x.save();
+      x.font=cs.fontStyle+' '+cs.fontWeight+' '+(parseFloat(cs.fontSize)*r.z)+'px '+cs.fontFamily;
+      m=x.measureText(txt);
+      var up=m.fontBoundingBoxAscent, down=m.fontBoundingBoxDescent;
+      x.translate(r.x,r.y+(r.h-up-down)/2+up); if(m.width) x.scale(r.w/m.width,1);
+      HOLE.forEach(function(h){ x.globalAlpha=h[1]; x.lineWidth=h[0]; x.strokeText(txt,0,0); });
+      x.globalAlpha=1; x.fillText(txt,0,0);
+      x.restore(); any=true;
+    });
+    return any?'url("'+c.toDataURL()+'") '+b[0].toFixed(2)+'px '+b[1].toFixed(2)+'px/'+b[2].toFixed(2)+'px '+b[3].toFixed(2)+'px no-repeat intersect':'';
+  }
   /* the stat icons, whole (session 110): one pair of layers over the column, inside it, so it takes the icons' depth and lights nothing
-     under them; only the numerals stay over it, to be read. Cut to the icons' shapes, an uploaded icon to its own picture. */
+     under them. Cut to the icons' shapes, an uploaded icon to its own picture, and out of that the numerals (numHole): the author,
+     session 111, "the holo effect isn't applied to the number, still apply it to the fill color behind the number". */
   function statIcons(card){
     var col=card.querySelector('.m-orbs'), drawn='', masks=[], ys=[], x=0;
     if(!col||!col.offsetWidth||!window.edOrbWhole) return null;
@@ -104,6 +133,8 @@ var CJ_FOIL=(function(){
     /* where the card turns: just over the icons' own top layer, and under their numerals */
     var up=top?(parseFloat(getComputedStyle(top.parentNode).getPropertyValue('--orbS'))||3)*(parseFloat(top.style.getPropertyValue('--orbN'))||1):0;
     var y1=Math.min.apply(0,ys)-5, y2=Math.max.apply(0,ys)+43;
+    var hole=numHole(col,card,[x-5,y1,48,y2-y1]);
+    if(hole) masks.unshift(hole);
     return {host:col,box:c,cls:'hx-on-stat',up:up+.4,mask:masks.join(','),clip:cut(rr(x-5,y1,48,y2-y1,0))};
   }
   /* where each slot's layers go: the element they go in, its place on the card, and the shape they are cut to. A list where a slot

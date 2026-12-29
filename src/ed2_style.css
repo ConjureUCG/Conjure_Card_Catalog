@@ -163,27 +163,49 @@ body.light .ed2-btn.close-x:hover{color:var(--ink-on-fill);background:var(--re);
 body.light{--spect:#7a3fc0;--spect-ink:#6a2fb0;--spect-fill:rgba(122,63,192,.10);
   --spect-glow:rgba(122,63,192,.28)}
 /* a sleeve's Gradient list, on its Card Back tile (session 101) */
-/* the Card Back section's big preview of the back in use, beside the tiles (session 101) */
-.tpp-backrow{display:flex;gap:20px;align-items:flex-start}
-.tpp-backrow > .tpp-backs{flex:1 1 auto;min-width:0}
+/* the Templates page's rows (the author, session 111): the card preview, Card Frame and Card Back; Stat Icons and Dice. The two
+   sections of a row have the same width, one under the other where the page is narrow */
+.tpp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 30px;align-items:stretch;margin-bottom:14px}
+.tpp-three{grid-template-columns:240px repeat(2,minmax(0,1fr))}
+.tpp-two > .tpp-sec{display:flex;flex-direction:column;min-width:0}
+/* a heading's row is as high as its tallest control in both sections, so what is under them starts level */
+.tpp-two > .tpp-sec > .kwp-head{min-height:32px}
+.tpp-dgradrow,.tpp-row,.tpp-adj{letter-spacing:normal;text-transform:none}
+.tpp-sec .kwp-head .tpp-adj{margin-left:auto}
+/* where the row cannot hold them all, Adjustments keeps to the heading's row and Outline and Metal go under it */
+@media (max-width:1579.98px){
+  .tpp-sec[data-tpp-sec='frame'] > .kwp-head::after{content:'';flex:0 0 100%;order:1}
+  .tpp-sec[data-tpp-sec='frame'] .tpp-adj{order:1}
+  .tpp-sec[data-tpp-sec='frame'] .tpp-row{order:2;margin:0 14px 0 0}
+}
+/* the card in the template in use, its front or its back, and Flip under it (tppCardPv in ed2_frames.js) */
+.tpp-pv{display:flex;flex-direction:column;gap:12px;padding-top:18px}
+.tpp-flip{width:100%}
 .tpp-bpv{flex:0 0 auto;width:240px;height:336px;perspective:900px}
+.tpp-bpv .mcard-fit{width:100%}
+.tpp-bpv .mcard{box-shadow:none;transform:none;transition:none}
 .tpp-bpv .cbk-pv-in{position:relative;width:100%;height:100%;transition:transform .12s ease-out;transform-style:preserve-3d}
 .tpp-bpv .cbk-pv-in > .cbk-sl-live,.tpp-bpv .cbk-pv-in > .cbk-tok{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .tpp-bpv .cbk-pv-in > .cbk{transform:scale(.32);transform-origin:0 0}
-@media (max-width:899.98px){ .tpp-backrow{flex-direction:column;align-items:center} }
-/* the Templates page's Dice section: a chip for each set of dice, the preview Roll throws them in (session 101) */
-.tpp-dice{display:flex;flex-direction:column;gap:10px}
-.tpp-dchips{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:899.98px){
+  .tpp-two{display:block;margin-bottom:0}
+  .tpp-pv{align-items:center;padding-top:10px}
+  .tpp-flip{width:240px}
+}
+/* the Templates page's Dice section: a chip for each set of dice, the tray Roll throws them in (session 101), all of it in three equal
+   columns (session 111) */
+.tpp-dice{display:flex;flex-direction:column;gap:10px;margin:8px 0 18px}
+.tpp-dchips,.tpp-drow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tpp-dice .nb{width:100%;min-width:0;justify-content:center;text-align:center}
+.tpp-dall,.tpp-droll{grid-column:1/-1}
 .tpp-dchip.on{box-shadow:0 0 0 2px var(--go) inset}
-.tpp-dpv{position:relative;width:100%;height:340px;border-radius:12px;overflow:hidden;background:radial-gradient(70% 60% at 50% 45%,var(--s2),var(--bg) 85%)}
+.tpp-dpv{position:relative;width:100%;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(70% 60% at 50% 45%,var(--s2),var(--bg) 85%)}
 .tpp-dpv > .cj-dice-layer{position:absolute;inset:0}
-.tpp-drow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.tpp-dkinds{display:flex;flex-wrap:wrap;gap:6px}
-/* the picked dice look's list of colours and gradients, under the chips (tppDiceGradHTML) */
-.tpp-dgradrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.tpp-dkinds{display:contents}
+/* the picked dice look's list of colours and gradients, beside the heading (tppDiceGradHTML) */
+.tpp-dgradrow{display:inline-flex;align-items:center}
 .tpp-dgradrow:empty{display:none}
-.tpp-dgradl{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--tx)}
-.tpp-dcolor{min-width:160px;padding:3px 6px;font:inherit;font-size:12px;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
+.tpp-dcolor{min-width:160px;padding:3px 6px;font:400 13px 'Crimson Pro',serif;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
 .tpp-sgrad{display:block;width:100%;max-width:160px;margin:2px auto 0;padding:3px 6px;font:inherit;font-size:12px;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
 .ed2-btn.spect{color:var(--spect-ink);border-color:var(--spect)}
 .ed2-btn.spect:hover{background:var(--spect-fill);color:var(--spect-ink);
@@ -736,6 +758,14 @@ body.light .sg-row,body.arcane .sg-row{--sg-face:var(--s1)}
   letter-spacing:.06em;color:var(--go);
   display:flex;align-items:center;gap:8px;scroll-margin-top:64px}
 .kwp-count{font-family:'Crimson Pro',serif;font-size:.8rem;font-weight:400;color:var(--tm)}
+/* a section's heading on the Keywords page (the author, session 111): in a box, in the lettering of the keyterms' names a quarter
+   larger, with an outline in the theme's dark accent and an arrow at its left that shows or hides the section */
+.kwp-head.kwp-box{margin:16px 0 4px;padding:8px 14px 8px 10px;gap:12px;border:3px solid var(--gd);border-radius:10px;background:var(--s1);
+  scroll-margin-top:calc(var(--chrome) + 84px)}
+.kwp-hname{font-family:'Cinzel',serif;font-size:1.5375rem;font-weight:700;line-height:1.2;letter-spacing:normal;color:var(--tx)}
+.kwp-box .kwp-count{font-size:1rem;letter-spacing:normal}
+.kwp-shutb.nb{min-width:34px;justify-content:center;padding-left:0;padding-right:0;font-size:1.05rem;line-height:1}
+.kwp-body:not(.kwp-finding) > .kwp-row.kwp-shut{display:none}
 
 /* Two background layers, as .ed2-group, for the same reason (HANDOFF §8). */
 .kwp-row{
@@ -809,9 +839,11 @@ body.light .sg-row,body.arcane .sg-row{--sg-face:var(--s1)}
 .kwp-lead{align-self:center;gap:12px}
 .kwp-pill{font-size:1.1rem}
 .kwp-lead .kwp-rem{align-self:center;position:static;overflow:visible;min-width:0}
-.kwp-lead .kwp-rem-t{position:static;transform:none;display:-webkit-box;-webkit-box-orient:vertical;
-  -webkit-line-clamp:2;overflow:hidden}
-.kwp-open .kwp-lead .kwp-rem-t{display:block;-webkit-line-clamp:none;overflow:visible}
+/* one line, cut with "..." (the author, session 111), so every keyword takes one row; its paragraphs run on in it */
+.kwp-lead .kwp-rem-t{position:static;transform:none;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kwp-lead .kwp-rem-t p{display:inline;margin:0}
+.kwp-lead .kwp-rem-t p+p::before{content:' '}
+.kwp-pill{white-space:nowrap}
 .kwp-main > .kwp-acts{flex-direction:row;align-items:center;margin-left:auto}
 .kwp-row > .kwp-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--b1)}
 
@@ -1437,12 +1469,20 @@ body.light .ed2-hl-ovr,body.arcane .ed2-hl-ovr{--ovr-face:var(--s1)}
   font-size:.9rem;font-weight:700;color:var(--td);white-space:nowrap}
 .kwv-head>span{flex:0 0 56px;text-align:right}
 .kwv-btn.nb{min-width:34px;justify-content:center;font-weight:700}
-.kwv-grid{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;
-  grid-auto-columns:max-content;gap:3px 14px}
+.kwv-grid{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;
+  grid-auto-columns:max-content;gap:4px 8px}
 .kwv-grid:empty{display:none}
 .kwv-box{display:flex;align-items:center;gap:6px;font-family:'Crimson Pro',serif;
   font-size:.86rem;font-weight:700;color:var(--td);white-space:nowrap}
-.kwv-box .ed2-in{width:84px}
+.kwv-box .ed2-in{width:78px}
+/* beside the colours, under them where the row has no room for as many as there are */
+.kwp-ctl > .kwp-vals{flex:1 1 auto}
+/* the panel's first column: Delete, or its empty place, over Font, as high as the colour beside it and as wide as Font's row */
+.kwp-delcell{height:36px;display:flex;align-items:center}
+.kwp-delcell .nb{width:100%;justify-content:center}
+.kwp-cstack1 .kwp-col>span{flex:0 0 auto}
+.kwp-cstack:nth-child(3) .kwp-col>span{flex-basis:62px}
+.kwp-ctl > [data-kwact='del']{align-self:flex-start}
 .kwv-none{align-self:center;font-family:'Crimson Pro',serif;font-style:italic;font-size:.86rem;color:var(--tm)}
 .kwp-ctl-vals{margin-bottom:10px}
 /* a reminder kept on after its keyword left the rules */

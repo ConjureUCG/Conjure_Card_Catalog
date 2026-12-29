@@ -366,6 +366,10 @@ body:not(.mse-template) .mcard .m-info img{
 /* margin-bottom 0, so the type line can share its bottom edge. */
 body:not(.mse-template) .mcard .m-nameline{display:flex;align-items:center;gap:7px;
   padding:6px 9px 5px;margin:7px 7px 0;min-height:26px}
+/* The name box is one size however long the name (the author, session 111: "THE NAME BOX AT THE TOP SHOULD NOT RESIZE"): the height a
+   name at its largest, 21.35px, gives it. A longer name is set smaller (fitFace) in the middle of the same box; before, the box
+   shrank with it and the art under it moved up. */
+body:not(.mse-template) .mcard .m-nameline{height:42.47px;flex:0 0 auto}
 /* The fixed height is what lets auto-fit work: a box that grows never overflows, so nothing shrinks (HANDOFF §8). */
 body:not(.mse-template) .mcard .m-rules{flex:0 0 auto;height:118px;overflow:hidden;
   padding:7px 9px;display:flex;flex-direction:column}

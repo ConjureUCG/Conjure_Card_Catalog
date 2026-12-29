@@ -31,6 +31,7 @@ src/card_backs.js
 src/catalog/cat_core.js
 src/catalog/cat_guard.js
 src/catalog/cat_deck.js
+src/catalog/cat_gems.js
 src/catalog/cat_view.js
 src/catalog/cat_export.js
 src/catalog/cat_sleeves.js

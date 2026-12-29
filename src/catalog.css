@@ -233,7 +233,7 @@ body.light header .tab-link-btn:hover{background:var(--hdr-ink)}
 .io-modal{width:min(620px,94vw)}
 /* Build Deck's Export, TTS (exportTTS, cat_export.js): the Templates page's card back tiles, a state line, Download */
 .tts-head{margin:0 0 4px;font-family:'Cinzel',serif;font-size:1rem;color:var(--tx)}
-.tts-backs{margin:6px 0 12px}
+.tpp-backs.tts-backs{margin:6px 0 12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .tpp-opt.tts-off{opacity:.45;cursor:default}
 .tpp-opt.tts-off:hover{background:var(--s2);box-shadow:none}
 .tts-msg{font-size:.88rem;line-height:1.45;color:var(--td);min-height:1.3em}

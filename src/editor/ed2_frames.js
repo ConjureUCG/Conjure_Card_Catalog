@@ -245,8 +245,10 @@ var FR_ORB_TOP={atk:'M19,2 L36,19 L35.4,19.6 L2.6,19.6 L2,19 Z',hp:'M19,2 L36,10
 var FR_ORB_ARC_BOTTOM='M2.01,18.4 A17,17 0 0,0 35.99,18.4 Z';
 var FR_GAL_W=96, FR_GAL_X=19-48, FR_HALO_S=101/96;
 var FR_FUSED={'attack and arcane':'atk','health and arcane':'hp'};
+/* ended with a mark no number or suffix has: "fo4" and its "t" were the ids of "fo4t", and an icon could take its fill from an
+   element that had gone (session 111) */
 var FR_UID=0;
-function frUid(){ return 'fo'+(++FR_UID).toString(36); }
+function frUid(){ return 'fo'+(++FR_UID).toString(36)+'_'; }
 function frOrbFill(k){
   var fb=ORB_FILL[k];
   return k==='arc'?svar('arc',svar('mp',fb)):svar(k,fb);
@@ -1159,7 +1161,7 @@ function frDecorateCard(card){
   var d=FR_DESIGNS[key], col=frCardCol(card), fcols=(card.getAttribute('data-fcols')||'').split(',').filter(Boolean), cols=frColsOf(fcols);
   if(d.sheetAll) frSheetAll(card);
   var G=frMeasure(card); if(!G) return;
-  var t=frTools(G), uid='fd'+(++FR_UID).toString(36);
+  var t=frTools(G), uid='fd'+(++FR_UID).toString(36)+'_';
   var layers=d.layers(col,uid,t,fcols,cols);
   var html=frDedupe(layers.map(function(L){
     return '<svg class="deco" style="z-index:'+L[0]+';--fz:'+(L[2]==null?1:L[2])+'" viewBox="0 0 '+FR_W+' '+FR_H+'" aria-hidden="true">'+L[1]+'</svg>';
@@ -1587,7 +1589,8 @@ function frLookChanged(what){
 }
 window.edFrameBoot=function(){ try{ frGalLoad(); }catch(_){} try{ frNoiseDefs(); }catch(_){} };
 
-/* ===== The Templates page (#tplPageBody): Card Frame with the Outline row, Card Back, Stat Icons, and Adjustments at the foot =====
+/* ===== The Templates page (#tplPageBody): a card preview with Flip under it, then Card Frame and Card Back side by side; under them
+   Stat Icons and Dice side by side; Adjustments on the Card Frame heading's row (the author, session 111) =====
    The old Templates window (guides, uploads, custom icons) stays as it was, behind Adjustments. Since session 92 the page has no
    jump bar and no Art section: Full art is a card's own option in the editor's art row. */
 var TPP_SECS=[['frame','Card Frame'],['back','Card Back'],['orbs','Stat Icons']];
@@ -1630,7 +1633,8 @@ function tppMetalRow(what){
 }
 function tppFramesHTML(){
   var c=frSampleCard();
-  return tppHead('frame','Card Frame',FR_KEYS.length,tppEdgeRow()+tppMetalRow('frame'))+"<div class='tpp-grid tpp-frames'>"
+  return tppHead('frame','Card Frame',FR_KEYS.length,tppEdgeRow()+tppMetalRow('frame')
+      +"<button type='button' class='nb nb-gold nb-s tpp-adj' onclick='edOpenTemplates()'>Adjustments</button>")+"<div class='tpp-grid tpp-frames'>"
     +FR_KEYS.map(function(k){
       var face='';
       if(c){ try{ face=frWithLook({frame:k},function(){ return buildFaceHTML(c,{}); }); }catch(_){ face=''; } }
@@ -1648,8 +1652,7 @@ function tppOrbRow(mode){
 function tppOrbsHTML(){
   var own=FR_ORB_OF[frFrameKey()]||'app';
   var list=[['','Frame’s own ('+FR_ORB_NAMES[own]+')',own]].concat(FR_ORB_SETS.map(function(k){ return [k,FR_ORB_NAMES[k],k]; }));
-  /* two rows of tiles, whatever their number (session 92): the columns are half the tiles, rounded up, the odd one's place left empty */
-  return tppHead('orbs','Stat Icons',FR_ORB_SETS.length,tppMetalRow('orbs'))+"<div class='tpp-grid tpp-orbsets' style='grid-template-columns:repeat("+Math.ceil(list.length/2)+",minmax(0,1fr))'>"
+  return tppHead('orbs','Stat Icons',FR_ORB_SETS.length,tppMetalRow('orbs'))+"<div class='tpp-grid tpp-orbsets'>"
     +list.map(function(e){ return tppOpt('orbs',e[0],FR_LOOK.orbs===e[0],tppOrbRow(e[2]),e[1]); }).join('')+"</div>";
 }
 function tppBackHTML(){
@@ -1664,22 +1667,22 @@ function tppBackHTML(){
       +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(k==='sl-'+f.key+'-'+x?' selected':'')+">"+e(window.cjGradName(x))+"</option>"; }).join('')+"</select>":'';
     return tppOpt('back',k,on,"<span class='tpp-back cbk-tok cbk-tok-"+k+"'></span>",f.name,pick);
   });
-  /* a big preview of the back in use beside the tiles, live and tilting under the pointer (tppBackPv, the author, session 101) */
-  return tppHead('back','Card Back',list.length+fams.length)+"<div class='tpp-backrow'><div class='tpp-bpv' aria-hidden='true'></div><div class='tpp-grid tpp-backs'>"
+  return tppHead('back','Card Back',list.length+fams.length)+"<div class='tpp-grid tpp-backs'>"
     +list.map(function(b){
       return tppOpt('back',b.key,cur===b.key,"<span class='tpp-back cbk-tok cbk-tok-"+b.key+"'></span>",b.name);
-    }).join('')+sl.join('')+"</div></div>";
+    }).join('')+sl.join('')+"</div>";
 }
-/* The Dice section (session 101): the dice a player uses (cat_dice3d.js), a chip each, and a preview of the six dice that
-   Roll throws, at the page's foot (the author); All, left of D4, throws one of each (the author). */
+/* The Dice section (session 101): the dice a player uses (cat_dice3d.js), a chip each, and a tray Roll throws them in; All throws one
+   of each (the author). Everything in it is in the same three columns (the author, session 111): the looks, the tray across them,
+   All, D4 D6 D8, D10 D12 D20 and Roll; the picked look's colours beside the heading. */
 function tppDiceHTML(){
   var list=window.CJ_DICE||[], cur=typeof window.cjDiceKey==='function'?window.cjDiceKey():'';
   if(!list.length) return '';
-  return tppHead('dice','Dice',list.length)+"<div class='tpp-dice'><div class='tpp-dchips' role='group' aria-label='Dice'>"
+  return tppHead('dice','Dice',list.length,"<span class='tpp-dgradrow'>"+tppDiceGradHTML(cur)+"</span>")+"<div class='tpp-dice'><div class='tpp-dchips' role='group' aria-label='Dice'>"
     +list.map(function(d){ var on=d.key===cur;
       return "<button type='button' class='nb nb-s tpp-dchip"+(on?' on':'')+"' aria-pressed='"+(on?'true':'false')+"' data-tpp-dice='"+d.key+"'>"+e(d.name)+"</button>"; }).join('')
-    +"</div><div class='tpp-dgradrow'>"+tppDiceGradHTML(cur)+"</div><div class='tpp-dpv' aria-hidden='true'></div><div class='tpp-drow'><div class='tpp-dkinds' role='group' aria-label='Die to roll'>"
-    +"<button type='button' class='nb nb-s tpp-dchip' aria-pressed='false' data-tpp-dkind='all' title='One of each die'>All</button>"
+    +"</div><div class='tpp-dpv' aria-hidden='true'></div><div class='tpp-drow'><div class='tpp-dkinds' role='group' aria-label='Die to roll'>"
+    +"<button type='button' class='nb nb-s tpp-dchip tpp-dall' aria-pressed='false' data-tpp-dkind='all' title='One of each die'>All</button>"
     +(window.CJ_DICE_KINDS||[]).map(function(n){ var on=n===20;
       return "<button type='button' class='nb nb-s tpp-dchip"+(on?' on':'')+"' aria-pressed='"+(on?'true':'false')+"' data-tpp-dkind='"+n+"'>D"+n+"</button>"; }).join('')
     +"</div><button type='button' class='nb nb-gold nb-m tpp-droll' data-tpp-droll='1'>Roll</button></div></div>";
@@ -1689,11 +1692,11 @@ function tppDiceHTML(){
 function tppDiceGradHTML(k){
   var ch=typeof window.cjDiceChoices==='function'?window.cjDiceChoices(k,frHlKeys()):null, on=ch?window.cjDicePick(k):'';
   if(!ch) return '';
-  return "<label class='tpp-dgradl'><span>Color</span><select class='tpp-dcolor' data-tpp-dcolor='"+e(k)+"' aria-label='Color'>"
+  return "<select class='tpp-dcolor' data-tpp-dcolor='"+e(k)+"' aria-label='Dice color'>"
     +ch.map(function(s){
       var o=s.items.map(function(x){ return "<option value='"+e(x[0])+"'"+(x[0]===on?' selected':'')+">"+e(x[1])+"</option>"; }).join('');
       return s.name?"<optgroup label='"+e(s.name)+"'>"+o+"</optgroup>":o;
-    }).join('')+"</select></label>";
+    }).join('')+"</select>";
 }
 var FR_DPV=null;
 function tppDicePv(root){
@@ -1715,18 +1718,47 @@ function tppDice(t){
   }
   var k=el.getAttribute('data-tpp-dice');
   if(!window.cjDiceSet(k)) return true;
-  var sec=el.closest('.tpp-dice');
+  var sec=el.closest('.tpp-sec');
   if(sec) sec.querySelectorAll('.tpp-dchips [data-tpp-dice]').forEach(function(b){ var on=b===el; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
   var gr=sec&&sec.querySelector('.tpp-dgradrow'); if(gr) gr.innerHTML=tppDiceGradHTML(k);
   if(FR_DPV) FR_DPV.set(k);
   return true;
 }
-var FR_BPV_STOP=null;
-function tppBackPv(root){
+/* The card preview at the page's far left (the author, session 111): the template in use, its front (a card in the frame and icons
+   in use) or its back (live, as before), and Flip turns it over. Picking a frame or icons shows the front, picking a back the back.
+   Both sides lean under the pointer (cat_sleeves.js cjBackPreview). */
+var FR_BPV_STOP=null, FR_PV_BACK=false;
+function tppPvHTML(){
+  return "<div class='tpp-bpv' aria-hidden='true'></div><button type='button' class='nb nb-gold nb-m tpp-flip' data-tpp-flip='1'>Flip</button>";
+}
+function tppCardPv(root){
   if(FR_BPV_STOP){ FR_BPV_STOP(); FR_BPV_STOP=null; }
   var box=root&&root.querySelector('.tpp-bpv');
-  if(!box||typeof window.cjBackPreview!=='function') return;
-  FR_BPV_STOP=window.cjBackPreview(box,FR_LOOK.back||frBackDefault());
+  if(!box) return;
+  box.setAttribute('data-side',FR_PV_BACK?'back':'front');
+  if(FR_PV_BACK){ if(typeof window.cjBackPreview==='function') FR_BPV_STOP=window.cjBackPreview(box,FR_LOOK.back||frBackDefault()); return; }
+  var c=frSampleCard(), face='';
+  if(c){ try{ face=buildFaceHTML(c,{}); }catch(_){ face=''; } }
+  box.innerHTML="<div class='cbk-pv-in'><div class='mcard-fit'><div class='mcard-scale'>"+face+"</div></div></div>";
+  var fit=box.querySelector('.mcard-fit');
+  if(face&&typeof scaleFaceIn==='function'){ try{ scaleFaceIn(fit); }catch(_){} }
+  FR_BPV_STOP=typeof window.cjTiltIn==='function'?window.cjTiltIn(box):null;
+}
+/* the preview on this side, turned over edge on if it was on the other */
+function tppTurn(back){
+  var pv=document.querySelector('#tplPageBody .tpp-pv'), box=pv&&pv.querySelector('.tpp-bpv'), turned=FR_PV_BACK!==!!back;
+  FR_PV_BACK=!!back;
+  if(!box) return;
+  var still=!turned||typeof box.animate!=='function'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+  if(still){ tppCardPv(pv); return; }
+  var at=function(d){ return 'perspective(900px) rotateY('+d+'deg)'; };
+  if(box.__turn){ box.__turn.cancel(); box.__turn=null; }
+  var a=box.__turn=box.animate([{transform:at(0)},{transform:at(90)}],{duration:170,easing:'ease-in'});
+  a.onfinish=function(){
+    if(!box.isConnected) return;
+    tppCardPv(pv);
+    box.__turn=box.animate([{transform:at(-90)},{transform:at(0)}],{duration:210,easing:'ease-out'});
+  };
 }
 /* Rebirth: the Armament deck's types (edGearTypes, ed2_core.js, the author, session 100): a chip each, a box to add one, Default */
 function tppGearHTML(){
@@ -1764,16 +1796,15 @@ function tppFitFaces(root){
 window.edRenderTplPage=function(){
   var body=document.getElementById('tplPageBody');
   if(!body) return;
-  /* the foot stays in view (frames.css: sticky at the page's bottom), so Adjustments is always to hand */
-  body.innerHTML="<div class='tpp-sec' data-tpp-sec='frame'>"+tppFramesHTML()+"</div>"
-    +"<div class='tpp-sec' data-tpp-sec='back'>"+tppBackHTML()+"</div>"
-    +"<div class='tpp-sec' data-tpp-sec='orbs'>"+tppOrbsHTML()+"</div>"
-    +(window.REBIRTH?"<div class='tpp-sec' data-tpp-sec='gear'>"+tppGearHTML()+"</div>":"")
-    +"<div class='tpp-sec' data-tpp-sec='dice'>"+tppDiceHTML()+"</div>"
-    +"<div class='tpp-foot'><button type='button' class='nb nb-gold nb-l' onclick='edOpenTemplates()'>Adjustments</button></div>";
+  body.innerHTML="<div class='tpp-two tpp-three'><div class='tpp-pv'>"+tppPvHTML()+"</div>"
+    +"<div class='tpp-sec' data-tpp-sec='frame'>"+tppFramesHTML()+"</div>"
+    +"<div class='tpp-sec' data-tpp-sec='back'>"+tppBackHTML()+"</div></div>"
+    +"<div class='tpp-two'><div class='tpp-sec' data-tpp-sec='orbs'>"+tppOrbsHTML()+"</div>"
+    +"<div class='tpp-sec' data-tpp-sec='dice'>"+tppDiceHTML()+"</div></div>"
+    +(window.REBIRTH?"<div class='tpp-sec' data-tpp-sec='gear'>"+tppGearHTML()+"</div>":"");
   tppBind(body);
   tppFitFaces(body);
-  tppBackPv(body);
+  tppCardPv(body);
   tppDicePv(body);
   frMetalOrbs(body.querySelector(".tpp-sec[data-tpp-sec='orbs']"));
 };
@@ -1787,7 +1818,7 @@ function tppPick(el){
 }
 function tppBind(body){
   if(body.__tpp) return; body.__tpp=1;
-  body.addEventListener('click',function(e){ if(tppGear(e.target)) return; if(tppDice(e.target)) return; tppPick(e.target); });
+  body.addEventListener('click',function(e){ if(e.target.closest('[data-tpp-flip]')){ tppTurn(!FR_PV_BACK); return; } if(tppGear(e.target)) return; if(tppDice(e.target)) return; tppPick(e.target); });
   /* a sleeve's Gradient list (session 101) */
   body.addEventListener('change',function(e){
     var s=e.target;
@@ -1825,10 +1856,11 @@ function tppSync(what){
   if(what==='back'){
     var had=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('tpp-sgrad');
     secs.back.innerHTML=tppBackHTML();
-    tppBackPv(secs.back);
+    tppTurn(true);
     var sel=had?secs.back.querySelector('.tpp-sgrad'):null; if(sel) sel.focus();
     return;
   }
+  tppTurn(false);
   if(what==='frame'){ tppMark(secs.frame,'frame',FR_LOOK.frame); secs.orbs.innerHTML=tppOrbsHTML(); frMetalOrbs(secs.orbs); return; }
   /* the Outline changed: the mini faces are drawn again, their fills shaped to it, and the row's lit button follows */
   if(what==='edge'||what==='orbs'){ faces(); return; }

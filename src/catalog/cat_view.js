@@ -299,7 +299,7 @@ function drawStats(mainCards, essDeck){
   var cmcLess=isLight ? '#13161F' : '#F0EAD8';
   var cmcSegs=cmcShare.map(function(sh){
     return COLORS.filter(function(k){ return sh[k]>0; })
-      .map(function(k){ return {fill:PIP_FILL[k]||cmcLess, n:sh[k]}; })
+      .map(function(k){ return {fill:PIP_FILL[k]||cmcLess, n:sh[k], name:k}; })
       .concat(sh.Colorless ? [{fill:cmcLess, n:sh.Colorless}] : []);
   });
   _dvCurve={keys:cmcKeys,vals:cmcVals,segs:cmcSegs,cards:cmcCards,text:textClr,grid:gridClr};
@@ -369,6 +369,9 @@ function dvLevelDraw(textClr){
 window.dvLevelDraw = dvLevelDraw;
 
 
+/* A colour's gem, by its name (cat_gems.js); anything else is the colourless one. */
+function cjGemOf(name){ return Object.prototype.hasOwnProperty.call(CJ_GEM_K, name) ? CJ_GEM_K[name] : 7; }
+
 // PIP_FILL/PIP_OUTLINE repeat COLOR_FILL_HEX/COLOR_OUTLINE_HEX (cat_core.js) value for value.
 var PIP_FILL    = {Red:'#f9aa8f',Orange:'#e7af83',Yellow:'#fff799',Green:'#9bd3ae',Blue:'#aae0fa',Indigo:'#b298f0',Violet:'#e898de'};
 var PIP_OUTLINE = {Red:'#200000',Orange:'#2b1b07',Yellow:'#322d00',Green:'#00160b',Blue:'#061922',Indigo:'#1d0a26',Violet:'#2a000f'};
@@ -376,8 +379,8 @@ var PIP_OUTLINE = {Red:'#200000',Orange:'#2b1b07',Yellow:'#322d00',Green:'#00160
 function drawPipBar(id, labels, values){
   var canvas = document.getElementById(id); if(!canvas) return;
   var dpr = window.devicePixelRatio||1;
-  /* room round the bar for its crystals' glow (pipCrystalBar) */
-  var BAR_H = 52, ICON_R = 15, PAD_TOP = 8, PAD_BOT = 8, OX = 6;
+  /* room round the bar for its gems' light (cat_gems.js) */
+  var BAR_H = 52, ICON_R = 15, PAD_TOP = 12, PAD_BOT = 12, OX = 12;
   var H = BAR_H + PAD_TOP + PAD_BOT;
 
   var SLANT_DEG = 66;
@@ -390,6 +393,7 @@ function drawPipBar(id, labels, values){
 
   var total = values.reduce(function(a,b){return a+b;},0);
   if(!total){
+    cjGemDrop(canvas);
     var W_CANVAS = W + Math.ceil(dx);
     canvas.width = W_CANVAS*dpr; canvas.height = H*dpr;
     canvas.style.width = W_CANVAS+'px'; canvas.style.height = H+'px';
@@ -402,7 +406,7 @@ function drawPipBar(id, labels, values){
   var W_CANVAS = W + Math.ceil(dx) + 2 * OX;
   canvas.width = W_CANVAS*dpr; canvas.height = H*dpr;
   canvas.style.width = W_CANVAS+'px'; canvas.style.height = H+'px';
-  var ctx = canvas.getContext('2d'); ctx.scale(dpr,dpr); ctx.translate(OX, 0);
+  var ctx = canvas.getContext('2d');
 
   var fracs = values.map(function(v){ return v/total; });
   var cumW = [0];
@@ -422,121 +426,30 @@ function drawPipBar(id, labels, values){
     return s;
   });
   var segCy = BY + BH/2;
-  /* each icon cut into its crystal, under the crystal's cut and glass (the author: "make the textures and shading, etc
-     applied ON TOP of the mana symbol") */
-  pipCrystalBar(ctx, segs, BY, BH, dx, {fill:function(c){ return PIP_FILL[c] || '#888'; }, under:function(s){
-    var img = ICON_IMGS[s.name];
-    if(!CICO[s.name] || !img || !img.complete || !(img.naturalWidth > 0)) return;
-    [[1, .35], [0, .9]].forEach(function(e){
-      ctx.save(); ctx.globalAlpha = e[1];
-      ctx.beginPath(); ctx.arc(s.cx + e[0], segCy + e[0], ICON_R, 0, Math.PI*2); ctx.clip();
-      ctx.drawImage(img, s.cx + e[0] - ICON_R, segCy + e[0] - ICON_R, ICON_R*2, ICON_R*2);
-      ctx.restore();
-    });
-  }});
-  /* the shares over it all, to be read */
-  segs.forEach(function(s){
-    if(!s.fits) return;
-    ctx.save();
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(255,255,255,.75)'; ctx.shadowBlur = 6;
-    ctx.fillStyle = '#140d05';
-    ctx.fillText(s.pct+'%', s.cx + ICON_R + 5, segCy + 1);
-    ctx.restore();
+  /* a glowing gem for each colour (the author, session 111: the mana gems of the Epitaph sleeve on the bars' slanted shape),
+     its symbol lit inside it; a gap between two */
+  var gap = 6;
+  canvas._gems = segs.map(function(s, i){
+    var a = s.a + (i ? gap / 2 : 0), b = s.b - (i < segs.length - 1 ? gap / 2 : 0);
+    if(b - a < 4){ a = s.a; b = Math.max(s.b, s.a + 2); }
+    var tw = s.fits ? ctx.measureText(s.pct + '%').width : 0, ir = Math.min(ICON_R + 2, (b - a - 6) * .46);
+    return {kind:'bar', a:a + OX, b:b + OX, y0:BY, y1:BY + BH, dx:dx, k:cjGemOf(s.name), ix:s.cx + OX, iy:segCy, ir:ir >= 6 ? ir : 0,
+            tx:s.cx + OX + ICON_R + 5 + tw / 2, ty:segCy, tw:tw / 2};
   });
+  cjGemChart(canvas, {w:W_CANVAS, h:H, gems:canvas._gems, over:function(ctx, live){
+    ctx.translate(OX, 0);
+    /* the plain jewels have no symbols of their own: the page's icons */
+    if(!live) segs.forEach(function(s, i){
+      var img = ICON_IMGS[s.name], r = Math.min(ICON_R, canvas._gems[i].ir);
+      if(r && img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, s.cx - r, segCy - r, r * 2, r * 2);
+    });
+    /* the shares over it all, to be read */
+    ctx.font = '700 19px Cinzel, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 5 * dpr; ctx.fillStyle = '#fff';
+    segs.forEach(function(s){ if(s.fits) ctx.fillText(s.pct + '%', s.cx + ICON_R + 5, segCy + 1); });
+  }});
 }
 
-/* ---- crystal bar: begin ---- (tools/graph_demo/make_graphdemo.py lifts it from here into the Graph Bars Demo)
-   The bars' look (the author, session 101: "use the "Crystal Shards" version BUT ADD the "Glass" shading AND "Gem"
-   texture on top of it"): each colour its own slanted crystal, a gap between each, bevelled and lit from the top left;
-   over it glass's shading (shadow at its top and foot, a long highlight along its top, a reflection near its foot, a
-   rim all round) and a gem's cut (a lighter crown, a darker pavilion, facet lines between). segs: [{name, a, b}] along
-   the bar's foot, in pixels; BY and BH its top and height; dx how far its top leans right. opt: fill (a name's colour),
-   under (draws what lies in a crystal under its cut and glass, its icon, given the part, clipped to the crystal),
-   t (seconds: a glint runs down each crystal in turn and its corners sparkle; not given, drawn still, as the site
-   draws it). */
-function pipCrystalBar(ctx, segs, BY, BH, dx, opt){
-  var gap = 6, t = opt.t;
-  function rgb(h){ h = String(h).replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
-  function shade(h, k){ var c = rgb(h), to = k < 0 ? 0 : 255, m = Math.abs(k); return 'rgb(' + c.map(function(v){ return Math.round(v + (to - v) * m); }).join(',') + ')'; }
-  function rgba(h, a){ return 'rgba(' + rgb(h).join(',') + ',' + a + ')'; }
-  function round(x, y, w, h, r){
-    r = Math.max(0, Math.min(r, w / 2, h / 2));
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-  segs.forEach(function(s, i){
-    var a = s.a + (i ? gap / 2 : 0), b = s.b - (i < segs.length - 1 ? gap / 2 : 0), c = opt.fill(s.name);
-    if(b - a < 10){ a = s.a; b = s.b; }
-    var poly = function(o){
-      ctx.beginPath(); ctx.moveTo(a + dx + o, BY + o); ctx.lineTo(b + dx - o, BY + o); ctx.lineTo(b - o, BY + BH - o); ctx.lineTo(a + o, BY + BH - o); ctx.closePath();
-    };
-    /* the crystal's edge, glowing in its colour */
-    ctx.save(); ctx.shadowColor = rgba(c, .7); ctx.shadowBlur = 10; poly(0); ctx.fillStyle = shade(c, -.25); ctx.fill(); ctx.restore();
-    /* inside it, drawn upright and leaned with the bar: its body, what lies in it (opt.under, as the page lies), then its
-       cut and glass over both */
-    ctx.save(); poly(4); ctx.clip();
-    var lean = function(){ ctx.transform(1, 0, -dx / BH, 1, dx + BY * dx / BH, 0); };
-    var x0 = a + 4, x1 = b - 4, y0 = BY + 4, y1 = BY + BH - 4, w = Math.max(1, x1 - x0), h = y1 - y0;
-    ctx.save(); lean();
-    var g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, shade(c, .45)); g.addColorStop(.45, c); g.addColorStop(1, shade(c, -.1));
-    ctx.fillStyle = g; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
-    ctx.restore();
-    if(opt.under){ ctx.save(); opt.under(s, i); ctx.restore(); }
-    lean();
-    /* the gem's cut: a lighter crown and a darker pavilion */
-    var yc = y0 + h * .3, yp = y0 + h * .72, n = Math.max(1, Math.round(w / 22)), k, xa, xm, xb;
-    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, yc - y0 + 2);
-    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(x0 - 2, yp, w + 4, y1 - yp + 2);
-    /* the glass: shadow at its top and foot, the long highlight along its top, a reflection near its foot */
-    var sh = ctx.createLinearGradient(0, y0, 0, y1);
-    sh.addColorStop(0, 'rgba(0,0,0,.22)'); sh.addColorStop(.22, 'rgba(0,0,0,0)'); sh.addColorStop(.74, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.3)');
-    ctx.fillStyle = sh; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
-    if(w > 18){
-      var hh = h * .2, hl = ctx.createLinearGradient(0, y0 + 2, 0, y0 + 2 + hh);
-      hl.addColorStop(0, 'rgba(255,255,255,.7)'); hl.addColorStop(1, 'rgba(255,255,255,.04)');
-      round(x0 + 6, y0 + 2, w - 12, hh, hh / 2); ctx.fillStyle = hl; ctx.fill();
-      round(x0 + 8, y1 - 6, w - 16, 2.5, 1.25); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill();
-    }
-    /* the gem's facets over it all: the crown's, the pavilion's and the girdle between */
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for(k = 0; k < n; k++){ xa = x0 + w * k / n; xm = x0 + w * (k + .5) / n; xb = x0 + w * (k + 1) / n; ctx.moveTo(xa, yc); ctx.lineTo(xm, y0); ctx.lineTo(xb, yc); }
-    ctx.moveTo(x0, yc); ctx.lineTo(x1, yc);
-    ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.stroke();
-    ctx.beginPath();
-    for(k = 0; k < n; k++){ xa = x0 + w * k / n; xm = x0 + w * (k + .5) / n; xb = x0 + w * (k + 1) / n; ctx.moveTo(xa, yp); ctx.lineTo(xm, y1); ctx.lineTo(xb, yp); }
-    ctx.moveTo(x0, yp); ctx.lineTo(x1, yp);
-    ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.stroke();
-    /* a glint that runs down each crystal in turn */
-    if(t != null){
-      var ph = (t * .5 + i * .35) % 2.2;
-      if(ph < 1){
-        var gx = x0 - 30 + (w + 60) * ph, gl = ctx.createLinearGradient(gx - 30, y0, gx + 10, y1);
-        gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(.5, 'rgba(255,255,255,.5)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = gl; ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
-      }
-    }
-    ctx.restore();
-    /* the glass's rim all round, and the crystal's bevel bright along its top and left */
-    ctx.save(); poly(4); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(a + 4, BY + BH - 4); ctx.lineTo(a + dx + 4, BY + 4); ctx.lineTo(b + dx - 4, BY + 4); ctx.stroke();
-    /* sparkles at its corners, each on its own beat */
-    if(t != null){
-      [[a + dx + 5, BY + 5], [b - 5, BY + BH - 5]].forEach(function(q, j){
-        var sk = Math.max(0, Math.sin(t * 1.7 + i * 2.1 + j * 2.6)), sz = 3 + 6 * sk * sk;
-        if(sk < .2) return;
-        ctx.save(); ctx.globalAlpha = sk; ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.moveTo(q[0], q[1] - sz); ctx.lineTo(q[0] + sz * .22, q[1]); ctx.lineTo(q[0], q[1] + sz); ctx.lineTo(q[0] - sz * .22, q[1]); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(q[0] - sz, q[1]); ctx.lineTo(q[0], q[1] + sz * .22); ctx.lineTo(q[0] + sz, q[1]); ctx.lineTo(q[0], q[1] - sz * .22); ctx.closePath(); ctx.fill();
-        ctx.restore();
-      });
-    }
-  });
-}
-/* ---- crystal bar: end ---- */
 
 var _chartResizeTimer = null;
 function getCanvasW(canvas){
@@ -643,7 +556,7 @@ function drawBarMulticolor(id,labels,values,barColors,textClr,gridClr,sel){
     H=side.offsetHeight;
   canvas.width=W*dpr; canvas.height=H*dpr;
   canvas.style.width=W+'px'; canvas.style.height=H+'px';
-  var ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  var ctx=canvas.getContext('2d');
   /* the costs' names at its foot, no room left under them (the author, session 101: "bottom align the graph itself ...
      doesn't have empty space below it") */
   var pad={t:28,r:12,b:22,l:50};
@@ -653,37 +566,37 @@ function drawBarMulticolor(id,labels,values,barColors,textClr,gridClr,sel){
   canvas._bars={w:W,left:pad.l,gap:gap,n:labels.length,top:pad.t-20,bottom:H-pad.b+20};
   ctx.font='bold 13px sans-serif';
   var tight=typeof catIsPhone==='function' && catIsPhone() && ctx.measureText('Total '+max).width>gap-2;
-  for(var i=0;i<=4;i++){
-    var y=pad.t+cH-(i/4*cH);
-    ctx.strokeStyle=gridClr; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
-    ctx.fillStyle=textClr; ctx.font='bold 13px sans-serif'; ctx.textAlign='right';
-    ctx.fillText(Math.round(i/4*max),pad.l-5,y+5);
-  }
-  labels.forEach(function(lbl,i){
-    var x=pad.l+i*gap+(gap-bw)/2;
-    var bh=Math.max(values[i]/max*cH,0), by=pad.t+cH-bh;
-    var segs=barColors[i];
-    if(Array.isArray(segs)){
-      var y=pad.t+cH;
-      segs.forEach(function(s,j){
-        var h=s.n/max*cH;
-        ctx.fillStyle=s.fill; ctx.fillRect(x,y-h,bw,h);
-        if(j) { ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(x,y-1,bw,1); }
-        y-=h;
-      });
-    } else {
-      ctx.fillStyle=segs||'#7b9cda';
-      ctx.fillRect(x,by,bw,bh);
-    }
-    if(i===sel && values[i]>0){ ctx.strokeStyle=textClr; ctx.lineWidth=2; ctx.strokeRect(x-1,by-1,bw+2,bh+2); }
-    ctx.fillStyle=textClr; ctx.textAlign='center'; ctx.font='bold 11px sans-serif';
-    ctx.fillText((tight?'':'Cost ')+lbl, x+bw/2, H-pad.b+15);
-    if(values[i]>0){
-      ctx.font='bold 13px sans-serif';
-      ctx.fillText((tight?'':'Total ')+values[i], x+bw/2, by-5);
-    }
+  /* each bar a stack of glowing gems, one for each colour in it, shaded as the rows' bars are (the author, session 111) */
+  var gems=[], bars=labels.map(function(lbl,i){
+    var x=pad.l+i*gap+(gap-bw)/2, y=pad.t+cH, bh=Math.max(values[i]/max*cH,0), segs=barColors[i]||[];
+    segs.forEach(function(s,j){
+      var h=s.n/max*cH, cut=h>8?1.5:h>4?.75:.4;
+      gems.push({kind:'bar', a:x, b:x+bw, y0:y-h+(j<segs.length-1?cut:0), y1:y-(j?cut:0), dx:0, k:cjGemOf(s.name), reach:9});
+      y-=h;
+    });
+    return {x:x, top:pad.t+cH-bh, h:bh};
   });
+  canvas._gems=gems;
+  cjGemChart(canvas,{w:W, h:H, gems:gems, under:function(ctx){
+    ctx.strokeStyle=gridClr; ctx.lineWidth=1;
+    ctx.fillStyle=textClr; ctx.font='bold 13px sans-serif'; ctx.textAlign='right';
+    for(var i=0;i<=4;i++){
+      var y=pad.t+cH-(i/4*cH);
+      ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
+      ctx.fillText(Math.round(i/4*max),pad.l-5,y+5);
+    }
+  }, over:function(ctx){
+    ctx.fillStyle=ctx.strokeStyle=textClr; ctx.textAlign='center'; ctx.lineWidth=2;
+    bars.forEach(function(b,i){
+      if(i===sel && values[i]>0) ctx.strokeRect(b.x-4,b.top-4,bw+8,b.h+8);
+      ctx.font='bold 11px sans-serif';
+      ctx.fillText((tight?'':'Cost ')+labels[i], b.x+bw/2, H-pad.b+15);
+      if(values[i]>0){
+        ctx.font='bold 13px sans-serif';
+        ctx.fillText((tight?'':'Total ')+values[i], b.x+bw/2, b.top-9);
+      }
+    });
+  }});
 }
 
 function drawPieMulti(id,labels,values,colorsArr,textClr,cardCounts,squareLegend){
@@ -694,32 +607,18 @@ function drawPieMulti(id,labels,values,colorsArr,textClr,cardCounts,squareLegend
     var S = parseInt(canvas.style.height)||80;
     canvas.width=S*dpr; canvas.height=S*dpr;
     canvas.style.width=S+'px';
-    var ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
     var total=values.reduce(function(a,b){return a+b;},0);
-    if(!total){ return; }
-    var r=S/2*0.88, cx=S/2, cy=S/2, start=-Math.PI/2;
-    values.forEach(function(v,i){
+    if(!total){ cjGemDrop(canvas); return; }
+    /* one round gem (the author, session 111: "that same new gem style"), cut from its middle into its colours, each part's
+       symbol in it as large as the part can hold */
+    var R=S/2-8, at=0, only=values.filter(function(v){ return v>0; }).length<2;
+    var cuts=[]; values.forEach(function(v,i){
       if(!v) return;
-      var angle=v/total*Math.PI*2;
-      ctx.save();
-      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,start,start+angle); ctx.closePath();
-      ctx.clip();
-      var clrs=colorsArr[i];
-      ctx.fillStyle=clrs[0]||'#888';
-      ctx.fillRect(cx-r,cy-r,r*2,r*2);
-      if(clrs.length===1){
-        var cn=null; Object.keys(CHEX).forEach(function(x){ if(CHEX[x]===clrs[0]) cn=x; });
-        if(cn && ICON_IMGS[cn] && ICON_IMGS[cn].complete && ICON_IMGS[cn].naturalWidth>0){
-          ctx.globalAlpha=0.85;
-          ctx.drawImage(ICON_IMGS[cn],cx-r,cy-r,r*2,r*2);
-          ctx.globalAlpha=1;
-        }
-      }
-      ctx.restore();
-      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,start,start+angle); ctx.closePath();
-      ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=1; ctx.stroke();
-      start+=angle;
+      var f=v/total, s=Math.sin(Math.min(f,.5)*Math.PI), ir=R*s/(1+s)*.76;
+      cuts.push({from:at, to:at+f, k:cjGemOf(labels[i]), ir:ir>=5.5?ir:0}); at+=f;
     });
+    canvas._gems=[{kind:'pie', x:S/2, y:S/2, r:R, reach:8, cuts:cuts, ix:S/2, iy:S/2, ir:only?R*.68:0}];
+    cjGemChart(canvas,{w:S, h:S, gems:canvas._gems});
     return;
   }
 

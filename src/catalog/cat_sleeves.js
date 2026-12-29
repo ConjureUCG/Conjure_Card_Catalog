@@ -165,11 +165,23 @@ function cjBackPreview(box, k){
     cjSleeveCss(k);
     inner.innerHTML = "<div class='cbk-tok cbk-tok-" + k + "'></div>";
   }
-  function tilt(nx, ny){
-    inner.style.transform = (nx || ny) ? 'rotateY(' + (nx * CJ_TILT_MAX).toFixed(2) + 'deg) rotateX(' + (-ny * CJ_TILT_MAX).toFixed(2) + 'deg)' : '';
+  var stop = cjTiltIn(box, function(nx, ny){
     if(live) live.view(nx, ny);
     if(typeof tdBackHolo === 'function' && inner.querySelector('.cbk'))
       (nx || ny) ? tdBackHolo(inner, nx / 2 + 0.5, ny / 2 + 0.5) : tdBackHolo(inner);
+  });
+  return function(){
+    stop();
+    if(live){ live.stop(); live = null; }
+  };
+}
+/* What is in a box (its .cbk-pv-in) leans under the pointer over it, and each lean is handed on, -1..1 each way (the Templates page's
+   card preview, its front and its back). Returns a stop function. */
+function cjTiltIn(box, on){
+  var inner = box.querySelector('.cbk-pv-in');
+  function tilt(nx, ny){
+    if(inner) inner.style.transform = (nx || ny) ? 'rotateY(' + (nx * CJ_TILT_MAX).toFixed(2) + 'deg) rotateX(' + (-ny * CJ_TILT_MAX).toFixed(2) + 'deg)' : '';
+    if(on) on(nx, ny);
   }
   function move(ev){
     var r = box.getBoundingClientRect();
@@ -184,7 +196,6 @@ function cjBackPreview(box, k){
   return function(){
     box.removeEventListener('pointermove', move);
     box.removeEventListener('pointerleave', leave);
-    if(live){ live.stop(); live = null; }
   };
 }
 function cjSleeveLiveStop(){
