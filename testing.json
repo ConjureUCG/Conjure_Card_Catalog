@@ -3,7 +3,7 @@
   "name": "Conjure UCG",
   "format": 2,
   "testing": true,
-  "cardCount": 75
+  "cardCount": 60
  },
  "cards": [
   {
@@ -129,59 +129,6 @@
    ]
   },
   {
-   "id": "cmup8fjmo5m7gf",
-   "name": "_Crimson Centurion",
-   "manaCost": "RR4",
-   "cmc": "6",
-   "colors": [
-    "red"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Wizard",
-    "Warrior"
-   ],
-   "attack": "5",
-   "health": "4",
-   "arcane": "5",
-   "ruleText": "Raid — Target Non-Ongoing Spell in your Grave gains Recall this turn.\nEmpower — Target Non-Ongoing Action in your Grace gains Recall this turn.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmurpwi95k0ae7f3sehs3",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "5"
-    },
-    {
-     "type": "health",
-     "value": "4"
-    },
-    {
-     "type": "arcane",
-     "value": "5"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "sagaIds": [
-    "Beginnings"
-   ],
-   "sagaId": "Beginnings",
-   "range": "",
-   "lastUpdated": "2026-11-30",
-   "testing": 1
-  },
-  {
    "id": "cmup8w2l3rsysf",
    "name": "_Wrought Spike",
    "manaCost": "V1",
@@ -230,61 +177,6 @@
    "kwReminders": [
     "Delve"
    ],
-   "sagaIds": [
-    "Beginnings"
-   ],
-   "sagaId": "Beginnings",
-   "lastUpdated": "2026-11-30",
-   "testing": 1
-  },
-  {
-   "id": "cmup90a5thx3ml",
-   "name": "_Sinew Ash Snapper",
-   "manaCost": "VR4",
-   "cmc": "6",
-   "colors": [
-    "red",
-    "violet"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Demonic",
-    "Slimy",
-    "Shaman"
-   ],
-   "attack": "3",
-   "health": "2",
-   "arcane": "7",
-   "ruleText": "Intimidate, Lethal\nArrive — Pay X Life, Revive target Character with Mana Cost X or less. That card gains Intimidate, Lethal, Swift, and Decayed this turn, Banish it at the next Offset.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmurpwi96zz3dex4fnuzr",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "3"
-    },
-    {
-     "type": "health",
-     "value": "2"
-    },
-    {
-     "type": "arcane",
-     "value": "7"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "range": "",
    "sagaIds": [
     "Beginnings"
    ],
@@ -460,64 +352,6 @@
    "testing": 1
   },
   {
-   "id": "cmupa1tw424l2a",
-   "name": "_Modus Devourendi",
-   "manaCost": "BIVR",
-   "cmc": "4",
-   "colors": [
-    "red",
-    "blue",
-    "indigo",
-    "violet"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Demonic",
-    "Shade",
-    "Avatar"
-   ],
-   "attack": "5",
-   "health": "4",
-   "arcane": "7",
-   "ruleText": "Depleted, Swift, Airborne, Gouge\nRaid & Your Offset — Sacrifice a Non-Avatar Character. If you do, create a copy of this card.",
-   "flavor": "\"Be alert and of sober mind. Your enemy the devil prowls around like a roaring lion looking for someone to devour.\" 1 Peter 5:8: ",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmurpwi962in9k863abe3",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "5"
-    },
-    {
-     "type": "health",
-     "value": "4"
-    },
-    {
-     "type": "arcane",
-     "value": "7"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "range": "",
-   "flavorRows": 2,
-   "lastUpdated": "2026-11-30",
-   "sagaIds": [
-    "Beginnings"
-   ],
-   "sagaId": "Beginnings",
-   "testing": 1
-  },
-  {
    "id": "cmuy7jzc48xwc1",
    "name": "New Dawn Templar",
    "manaCost": "OY5",
@@ -629,57 +463,6 @@
    "testing": 1
   },
   {
-   "id": "cmuyn3bz6ecyxp",
-   "name": "_Gore Drinker",
-   "manaCost": "IV3",
-   "cmc": "5",
-   "colors": [
-    "indigo",
-    "violet"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Void",
-    "Avatar",
-    "Vampire"
-   ],
-   "attack": "7",
-   "health": "4",
-   "arcane": "7A",
-   "ruleText": "Shade\nYour Offset — Sacrifice a Field Card unless you've gained life this turn.",
-   "flavor": "\"I lived for eons, seen the end, then lived long enough to see it begin anew.\"",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuyn3bz6nrv3eba22o52",
-   "orbs": [
-    {
-     "type": "attack and arcane",
-     "value": "7"
-    },
-    {
-     "type": "health",
-     "value": "4"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "range": "",
-   "lastUpdated": "2026-11-30",
-   "testing": 1
-  },
-  {
    "id": "cmuyna6df2n6oc",
    "name": "_Tech Duinn Cambion",
    "manaCost": "VVV4",
@@ -783,53 +566,6 @@
     "r": "",
     "v": []
    }
-  },
-  {
-   "id": "cmuytbv2c8zncv",
-   "name": "_Commune the Untold",
-   "manaCost": "I3",
-   "cmc": "4",
-   "colors": [
-    "indigo"
-   ],
-   "superTypes": [
-    "Spell"
-   ],
-   "subTypes": [
-    "Demonic"
-   ],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "Reveal the top 5 cards of your Deck, target opponent splits those cards into 2 piles. Put 1 pile into your Hand and the other into your Grave.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuytbv2cmd0rayu309cs",
-   "orbs": [
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-11-30",
-   "testing": 1
   },
   {
    "id": "cmuytf8jrtattw",
@@ -1071,54 +807,6 @@
    "lastUpdated": "2026-11-30"
   },
   {
-   "id": "cmuywg1vb88g3g",
-   "name": "_Commune With Coals",
-   "manaCost": "R1",
-   "cmc": "2",
-   "colors": [
-    "red"
-   ],
-   "superTypes": [
-    "Spell"
-   ],
-   "subTypes": [
-    "Pyro",
-    "Shaman"
-   ],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "Draw 2. Discard 1 unless you've Ignited this turn.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuywg1vbnyojg9zsjymq",
-   "orbs": [
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "testing": 1,
-   "lastUpdated": "2026-11-30"
-  },
-  {
    "id": "cmuywghe3h35a4",
    "name": "_Interupting Imp",
    "manaCost": "II2",
@@ -1262,7 +950,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-29",
    "testing": 1
   },
   {
@@ -1671,177 +1359,6 @@
    "testing": 1
   },
   {
-   "id": "cmuyyc92ui2ldd",
-   "name": "_Collect the Empty",
-   "manaCost": "I1",
-   "cmc": "2",
-   "colors": [
-    "indigo"
-   ],
-   "superTypes": [
-    "Spell"
-   ],
-   "subTypes": [
-    "Void"
-   ],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "Put a -1 counter on target Character.\n\nBanish target Crystallized card.\n\nIf an opponent doesn't control any Crystallized cards, Draw 2.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuyyc92upbji0r1sa1ba",
-   "orbs": [
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-11-30",
-   "testing": 1,
-   "rulesSplit": 3,
-   "sections": [
-    {
-     "text": "Put a -1 counter on target Character.",
-     "name": "",
-     "manaCost": "",
-     "superTypes": [],
-     "subTypes": []
-    },
-    {
-     "text": "Banish target Crystallized card.",
-     "name": "",
-     "manaCost": "",
-     "superTypes": [],
-     "subTypes": []
-    },
-    {
-     "text": "If an opponent doesn't control any Crystallized cards, Draw 2.",
-     "name": "",
-     "manaCost": "",
-     "superTypes": [],
-     "subTypes": []
-    }
-   ],
-   "splitChoice": true,
-   "choiceText": "Choose 1"
-  },
-  {
-   "id": "cmuze9cgsgjpga",
-   "name": "_Guffawing Imp",
-   "manaCost": "I3",
-   "cmc": "4",
-   "colors": [
-    "indigo"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Winged",
-    "Imp"
-   ],
-   "attack": "2",
-   "health": "1",
-   "arcane": "3",
-   "ruleText": "Airborne\nDemise — Target player puts a card from their Hand on top of their Deck.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuze9cgs60afpn60101p",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "2"
-    },
-    {
-     "type": "health",
-     "value": "1"
-    },
-    {
-     "type": "arcane",
-     "value": "3"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-11-30",
-   "testing": 1,
-   "range": ""
-  },
-  {
-   "id": "cmuzen7ocun8l0",
-   "name": "_Argent Imp",
-   "manaCost": "V1",
-   "cmc": "2",
-   "colors": [
-    "violet"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Winged",
-    "Imp"
-   ],
-   "attack": "3",
-   "health": "2",
-   "arcane": "1",
-   "ruleText": "Airborne\nAs long as this card has a -1 counter on it, it gains Sustain.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuzen7oc98x3nw2zy0mw",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "3"
-    },
-    {
-     "type": "health",
-     "value": "2"
-    },
-    {
-     "type": "arcane",
-     "value": "1"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-11-30",
-   "testing": 1,
-   "range": ""
-  },
-  {
    "id": "cmuzerks0o7299",
    "name": "_Inkling Bonespur",
    "manaCost": "V",
@@ -1887,7 +1404,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-29",
    "testing": 1,
    "range": "",
    "kwReminders": [
@@ -1995,55 +1512,6 @@
     "Recover"
    ],
    "range": ""
-  },
-  {
-   "id": "cmuzfaernnzxm6",
-   "name": "_Dusk Vault Purge",
-   "manaCost": "I2",
-   "cmc": "3",
-   "colors": [
-    "indigo"
-   ],
-   "superTypes": [
-    "Ongoing",
-    "Spell"
-   ],
-   "subTypes": [
-    "Demonic",
-    "Shaman"
-   ],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "Whenever a Character Arrives under your control, Recover target Spell with Mana Cost less than the Character's Arcane. If you do, that Character Arrives with a -1 counter.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuzfaernifb916yw9h7s",
-   "orbs": [
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-12-11",
-   "testing": 1
   },
   {
    "id": "cmuzfec5opac57",
@@ -2290,258 +1758,6 @@
     }
    ],
    "lastUpdated": "2026-11-30",
-   "testing": 1
-  },
-  {
-   "id": "cmuzft4qf0j388",
-   "name": "_Hexweaver's Sorcery",
-   "manaCost": "I",
-   "cmc": "1",
-   "colors": [
-    "indigo"
-   ],
-   "superTypes": [
-    "Spell",
-    "Quick"
-   ],
-   "subTypes": [
-    "Shaman"
-   ],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "Additional Cost — Sacrifice a Character with Thaumaturge.\nDestroy target Ongoing Field Card, and Recover target Spell, both with Mana Cost less than the sacrificed card's Arcane.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuzft4qfvant1u9x0dox",
-   "orbs": [
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-11-30",
-   "testing": 1
-  },
-  {
-   "id": "cmw1fd0fmhz92g",
-   "name": "_Nomad of the Cloud",
-   "manaCost": "YY3",
-   "cmc": "5",
-   "colors": [
-    "yellow"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Giant",
-    "Zephyr",
-    "Cleric"
-   ],
-   "attack": "",
-   "health": "7",
-   "arcane": "8",
-   "ruleText": "{L}: Target Character gains -10 Attack this turn.",
-   "flavor": "",
-   "saga": "My Cards",
-   "sagaId": "my-cards-fd0flxp",
-   "sagaIds": [
-    "my-cards-fd0flxp"
-   ],
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmw1fd0fnkp4031t61i93",
-   "orbs": [
-    {
-     "type": "health",
-     "value": "7"
-    },
-    {
-     "type": "arcane",
-     "value": "8"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "testing": 1,
-   "lastUpdated": "2026-11-30",
-   "range": ""
-  },
-  {
-   "name": "_Ancient of Progress",
-   "manaCost": "OOOGGG",
-   "cmc": "6",
-   "colors": [
-    "orange",
-    "green"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Ancient",
-    "Giant",
-    "Spirit",
-    "Alchemist"
-   ],
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "*"
-    },
-    {
-     "type": "health and arcane",
-     "value": "*"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "attack": "*",
-   "health": "*",
-   "arcane": "*H",
-   "ruleText": "* is equal to the number of +1 counters among Field Cards you control.",
-   "flavor": "\"Perfection is the enemy of progress.\" - Winston Churchill",
-   "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/image87.webp",
-   "art": "",
-   "saga": "Infinite",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
-   "variants": [
-    {
-     "id": "v1",
-     "label": "Default",
-     "art": "",
-     "imageUrl": "",
-     "artXf": {
-      "z": 1,
-      "x": 0,
-      "y": 7,
-      "r": 0,
-      "f": 1
-     }
-    }
-   ],
-   "variant": "v1",
-   "sagaId": "Infinite",
-   "id": "cmwe6aduy4cc2k",
-   "_src": "mse",
-   "flavorRows": 1,
-   "cid": "cmwe6aduyntx8m59h2trn",
-   "sagaIds": [
-    "Infinite"
-   ],
-   "mark": "wm_cmudw0ix3xj34z",
-   "testing": 1,
-   "range": ""
-  },
-  {
-   "name": "_Ancient of Atrophy",
-   "manaCost": "IIIVVV",
-   "cmc": "6",
-   "colors": [
-    "indigo",
-    "violet"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Ancient",
-    "Giant",
-    "Slimy",
-    "Spirit"
-   ],
-   "orbs": [
-    {
-     "type": "attack and arcane",
-     "value": "*"
-    },
-    {
-     "type": "health",
-     "value": "*"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "attack": "*",
-   "health": "*",
-   "arcane": "*A",
-   "ruleText": "* is equal to the number of -1 counters among Field Cards.",
-   "flavor": "\"Terrible thought, brought about by terrible fate.\"",
-   "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/image87.webp",
-   "art": "",
-   "saga": "Infinite",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-12-10",
-   "variants": [
-    {
-     "id": "v1",
-     "label": "Default",
-     "art": "",
-     "imageUrl": "",
-     "artXf": {
-      "z": 1,
-      "x": 0,
-      "y": 7,
-      "r": 0,
-      "f": 1
-     }
-    }
-   ],
-   "variant": "v1",
-   "sagaId": "Infinite",
-   "id": "cmwe6e6b2ll6ah",
-   "_src": "mse",
-   "flavorRows": 1,
-   "cid": "cmwe6e6b20wkl9ujh4w3n",
-   "sagaIds": [
-    "Infinite"
-   ],
-   "mark": "wm_cmudw0ix3xj34z",
-   "range": "",
    "testing": 1
   },
   {
@@ -3219,7 +2435,7 @@
   },
   {
    "id": "cmx5jwwsoi06tj",
-   "name": "_Dusk Keeper",
+   "name": "Penumbral Shade",
    "manaCost": "I",
    "cmc": "1",
    "colors": [
@@ -3234,13 +2450,13 @@
    "attack": "1",
    "health": "1",
    "arcane": "2",
-   "ruleText": "Arrive — Banish target Crystallized card, its controller Grinds equal to its Mana Cost.",
-   "flavor": "",
+   "ruleText": "Illusion, Thaumaturge\nDemise — Banish target Crystallized card, its controller Grinds equal to its Mana Cost.",
+   "flavor": "\"Mourn the Moon when the Sun rises.\"",
    "saga": "",
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
+   "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/userart_cmy959ccexjx4s_my974pg2.webp",
    "art": "",
    "cid": "cmx5jwwsovsq27satodic",
    "orbs": [
@@ -3261,7 +2477,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-12-02",
+   "lastUpdated": "2026-12-29",
    "testing": 1,
    "range": ""
   },
@@ -3538,56 +2754,6 @@
    "imageUrl": "",
    "art": "",
    "cid": "cmx5oj75fa246sjd1qzza",
-   "orbs": [
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-12-02",
-   "testing": 1,
-   "range": ""
-  },
-  {
-   "id": "cmx5olviwo8o41",
-   "name": "_Dark Presage",
-   "manaCost": "IV1",
-   "cmc": "3",
-   "colors": [
-    "indigo",
-    "violet"
-   ],
-   "superTypes": [
-    "Spell"
-   ],
-   "subTypes": [
-    "Demonic",
-    "Shaman"
-   ],
-   "attack": "",
-   "health": "",
-   "arcane": "",
-   "ruleText": "Look at the top 3 cards of target player's Deck. Put them back in any order. Reveal the top card of that Deck, any player may pay Life equal to that card's Mana Cost, if they do, Grind the revealed card. Repeat this process until no players choose to pay Life.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmx5olviw40jnu7q534x0",
    "orbs": [
     {
      "type": "hidden",

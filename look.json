@@ -1550,7 +1550,9 @@
   "cardLook": {
    "frame": "classic",
    "orbs": "",
-   "back": "sl-quicksilver-oceanlight"
+   "back": "epitaph",
+   "fmetal": "classic",
+   "ometal": "classic"
   },
   "gearTypes": [
    "Armament",
