@@ -7827,6 +7827,7 @@ function tdAltHide(){
   if(typeof cjSleeveLiveStop === 'function') cjSleeveLiveStop();
   if(el) el.remove();
   _tdAlt.uid = null;
+  if(el && window.CJ_FOIL) CJ_FOIL.look();
 }
 /* Looked up on the board of the half it is drawn in, or Alt is blank over an opponent's counter (HANDOFF §76.6). */
 function tdTokenOf(el){
@@ -7967,6 +7968,7 @@ function tdAltShowBack(){
   if(sl){ tdAltPlace(); cjSleeveLiveIn(z.querySelector('.cbk'), k); return; }
   tdBackHolo(z);
   tdAltPlace();
+  if(typeof cjBackLogoIn === 'function') cjBackLogoIn(z, k);   /* Cosmos: its logo is live (cat_sleeves.js) */
 }
 
 /* Only on the magnifier, and only in the main game (Rebirth's counters are its stats row). A minus counter is stored
@@ -8050,11 +8052,16 @@ function tdAltTilt(cardEl, rect){
     + ' rotateX(' + (-ny * TD_TILT_MAX).toFixed(2) + 'deg)';
   /* a sleeve's light follows this same tilt (cat_sleeves.js) */
   if(face.querySelector('.cbk-sleeve')){ if(typeof cjSleeveTilt === 'function') cjSleeveTilt(nx, ny); }
-  else if(face.querySelector('.cbk')) tdBackHolo(face, nx / 2 + 0.5, ny / 2 + 0.5);
+  else if(face.querySelector('.cbk')){
+    tdBackHolo(face, nx / 2 + 0.5, ny / 2 + 0.5);
+    if(typeof cjSleeveTilt === 'function') cjSleeveTilt(nx, ny);   /* its logo, where that is live */
+  }
   else {
     tdAltHolo(face, nx, ny);
     /* a frame's metal is lit with this same tilt (ed2_frmetal.js) */
     if(typeof window.frMetalTilt === 'function') window.frMetalTilt(face, nx, ny);
+    /* and its Holo Effects (cat_foil.js) */
+    if(window.CJ_FOIL) CJ_FOIL.point(nx / 2 + 0.5, ny / 2 + 0.5);
   }
 }
 

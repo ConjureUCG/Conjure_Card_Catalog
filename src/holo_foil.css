@@ -1,0 +1,374 @@
+/*! Conjure's Holo Effects: the holofoils of "Pokémon Cards Holographic effect in CSS", on a Conjure card's Highlights slots.
+
+   Copyright (C) 2022 Simon Goellner, @simeydotme
+   https://github.com/simeydotme/pokemon-cards-css (commit acb1197)
+
+   This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
+   published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is
+   distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+   or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details: https://www.gnu.org/licenses/gpl-3.0.html
+
+   Changed by Conjure UCG LLC in December 2026 (source: tools/holo_foil). The gradients, blend modes, filters and pictures
+   are the original's, value for value. What changed: the names (each variable has --hx- before it, each effect
+   the name the editor shows), the 3D and layout rules, which the site's card does itself, the shape an effect is cut to (--hx-clip: the card's art, background, pinlines or border, set by cat_foil.js), its
+   strength (--hx-a, the row's slider), and the foil picture of Reverse Foil, which is the card's own mana icons. */
+/* .hx        a layer, the size of the card and laid over it whole, cut to the slot's shape; only on the one card being viewed
+   .hx-shine  the foil itself, .hx-glare the light on it (.card__shine and .card__glare there)
+   Set as the pointer moves: --hx-pointer-x/-y, --hx-pointer-from-center/-top/-left, --hx-background-x/-y, --hx-card-opacity */
+
+.hx{
+  --hx-space:5%; --hx-angle:133deg; --hx-imgsize:cover; --hx-glittersize:25%;
+  --hx-red:#f80e35; --hx-yellow:#eedf10; --hx-green:#21e985; --hx-blue:#0dbde9; --hx-violet:#c929f1;
+  --hx-card-glow:hsl(175,100%,90%); --hx-foil-brightness:.55;
+  --hx-pointer-x:50%; --hx-pointer-y:50%; --hx-pointer-from-center:0; --hx-pointer-from-top:.5; --hx-pointer-from-left:.5;
+  --hx-background-x:50%; --hx-background-y:50%;
+  --hx-sunpillar-1:hsl(2,100%,73%); --hx-sunpillar-2:hsl(53,100%,69%); --hx-sunpillar-3:hsl(93,100%,69%);
+  --hx-sunpillar-4:hsl(176,100%,76%); --hx-sunpillar-5:hsl(228,100%,74%); --hx-sunpillar-6:hsl(283,100%,73%);
+  --hx-clr-1:var(--hx-sunpillar-1); --hx-clr-2:var(--hx-sunpillar-2); --hx-clr-3:var(--hx-sunpillar-3);
+  --hx-clr-4:var(--hx-sunpillar-4); --hx-clr-5:var(--hx-sunpillar-5); --hx-clr-6:var(--hx-sunpillar-6);
+  position:absolute; left:var(--hx-l,0px); top:var(--hx-t,0px); width:340px; height:476px; margin:0; pointer-events:none;
+  clip-path:var(--hx-clip,none);
+}
+/* the card's color, as the original's card types set it */
+.hx[data-hx-col='red']{--hx-card-glow:hsl(9,81%,59%)}
+.hx[data-hx-col='orange']{--hx-card-glow:rgb(145,90,39)}
+.hx[data-hx-col='yellow']{--hx-card-glow:hsl(54,87%,63%); --hx-foil-brightness:.7}
+.hx[data-hx-col='green']{--hx-card-glow:hsl(96,81%,65%)}
+.hx[data-hx-col='blue'],.hx[data-hx-col='indigo']{--hx-card-glow:hsl(192,97%,60%)}
+.hx[data-hx-col='violet']{--hx-card-glow:hsl(281,62%,58%)}
+.hx[data-hx-col='grey']{--hx-card-glow:hsl(184,20%,70%); --hx-foil-brightness:.6}
+
+.hx::before,.hx::after{position:absolute; inset:0}
+.hx-shine{
+  --hx-o:var(--hx-card-opacity,0);
+  background:transparent; background-size:cover; background-position:center;
+  filter:brightness(.85) contrast(2.75) saturate(.65); mix-blend-mode:color-dodge;
+  opacity:calc(var(--hx-o) * var(--hx-a,1));
+}
+.hx-shine::before{
+  --hx-clr-1:var(--hx-sunpillar-5); --hx-clr-2:var(--hx-sunpillar-6); --hx-clr-3:var(--hx-sunpillar-1);
+  --hx-clr-4:var(--hx-sunpillar-2); --hx-clr-5:var(--hx-sunpillar-3); --hx-clr-6:var(--hx-sunpillar-4);
+}
+.hx-shine::after{
+  --hx-clr-1:var(--hx-sunpillar-6); --hx-clr-2:var(--hx-sunpillar-1); --hx-clr-3:var(--hx-sunpillar-2);
+  --hx-clr-4:var(--hx-sunpillar-3); --hx-clr-5:var(--hx-sunpillar-4); --hx-clr-6:var(--hx-sunpillar-5);
+}
+.hx-glare{
+  --hx-o:var(--hx-card-opacity,0);
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(0,0%,100%,.8) 10%,hsla(0,0%,100%,.65) 20%,hsla(0,0%,0%,.5) 90%);
+  opacity:calc(var(--hx-o) * var(--hx-a,1)); mix-blend-mode:overlay;
+}
+
+/* ===== Lines: regular-holo.css (Rare Holo) ===== */
+.hx-shine.hx-lines{
+  --hx-scanlines-space:1px; --hx-scanlines-light:#666; --hx-scanlines-dark:black;
+  --hx-bars:3%; --hx-bar-color:hsla(0,0%,70%,1); --hx-bar-bg:hsla(0,0%,0%,1);
+  background-image:
+    repeating-linear-gradient(110deg,
+      var(--hx-violet),var(--hx-blue),var(--hx-green),var(--hx-yellow),var(--hx-red),
+      var(--hx-violet),var(--hx-blue),var(--hx-green),var(--hx-yellow),var(--hx-red),
+      var(--hx-violet),var(--hx-blue),var(--hx-green),var(--hx-yellow),var(--hx-red)),
+    repeating-linear-gradient(90deg,
+      var(--hx-scanlines-dark) calc(var(--hx-scanlines-space)*0),var(--hx-scanlines-dark) calc(var(--hx-scanlines-space)*2),
+      var(--hx-scanlines-light) calc(var(--hx-scanlines-space)*2),var(--hx-scanlines-light) calc(var(--hx-scanlines-space)*4));
+  background-position:
+    calc(((50% - var(--hx-background-x)) * 2.6) + 50%) calc(((50% - var(--hx-background-y)) * 3.5) + 50%),
+    center center;
+  background-size:400% 400%,cover;
+  background-blend-mode:overlay;
+  filter:brightness(1.1) contrast(1.1) saturate(1.2);
+}
+.hx-shine.hx-lines::before{
+  content:"";
+  background-image:
+    repeating-linear-gradient(90deg,
+      var(--hx-bar-bg) calc(var(--hx-bars)*2),var(--hx-bar-color) calc(var(--hx-bars)*3),var(--hx-bar-bg) calc(var(--hx-bars)*3.5),
+      var(--hx-bar-color) calc(var(--hx-bars)*4),var(--hx-bar-bg) calc(var(--hx-bars)*5),var(--hx-bar-bg) calc(var(--hx-bars)*14)),
+    repeating-linear-gradient(90deg,
+      var(--hx-bar-bg) calc(var(--hx-bars)*2),var(--hx-bar-color) calc(var(--hx-bars)*3),var(--hx-bar-bg) calc(var(--hx-bars)*3.5),
+      var(--hx-bar-color) calc(var(--hx-bars)*4),var(--hx-bar-bg) calc(var(--hx-bars)*5),var(--hx-bar-bg) calc(var(--hx-bars)*10));
+  background-position:
+    calc((((50% - var(--hx-background-x)) * 1.65) + 50%) + (var(--hx-background-y) * .5)) var(--hx-background-x),
+    calc((((50% - var(--hx-background-x)) * -.9) + 50%) - (var(--hx-background-y) * .75)) var(--hx-background-y);
+  background-size:200% 200%,200% 200%;
+  background-blend-mode:screen;
+  filter:brightness(1.15) contrast(1.1);
+  mix-blend-mode:hard-light;
+}
+.hx-shine.hx-lines::after{
+  content:"";
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(0,0%,90%,.8) 0%,hsla(0,0%,78%,.1) 25%,hsl(0,0%,0%) 90%);
+  background-position:center center; background-size:cover;
+  mix-blend-mode:luminosity; filter:brightness(.6) contrast(4);
+}
+@media screen and (max-width:900px){.hx-shine.hx-lines{--hx-scanlines-space:.5px}}
+.hx-glare.hx-lines{--hx-o:calc(var(--hx-card-opacity,0) * .8); filter:brightness(.8) contrast(1.5)}
+.hx-glare.hx-lines::after{
+  content:"";
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsl(180,100%,95%) 5%,hsla(0,0%,39%,.25) 55%,hsla(0,0%,0%,.36) 110%);
+  mix-blend-mode:overlay; filter:brightness(.6) contrast(3);
+}
+
+/* ===== Reverse Foil: reverse-holo.css (Reverse Holo). --hx-foil is the card's mana icons, drawn by cat_foil.js. The original's
+   .card__glare:after lies only on such a card's art, the one part without foil, so it has no place here ===== */
+.hx-shine.hx-reverse{
+  background-image:
+    radial-gradient(circle at var(--hx-pointer-x) var(--hx-pointer-y),#fff 5%,#000 50%,#fff 80%),
+    linear-gradient(-45deg,#000 15%,#fff,#000 85%),
+    var(--hx-foil,none);
+  background-blend-mode:soft-light,difference;
+  background-size:120% 120%,200% 200%,cover;
+  background-position:center center,calc(100% * var(--hx-pointer-from-left)) calc(100% * var(--hx-pointer-from-top)),center center;
+  filter:brightness(var(--hx-foil-brightness)) contrast(1.5) saturate(1);
+  --hx-o:calc((1.5 * var(--hx-card-opacity,0)) - var(--hx-pointer-from-center));
+}
+.hx-glare.hx-reverse{
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(0,0%,100%,.8) 10%,hsla(0,0%,100%,.5) 20%,hsla(0,0%,0%,.75) 90%);
+  filter:brightness(.7) contrast(1.5);
+}
+
+/* ===== Nebular: cosmos-holo.css (Rare Holo Cosmos) ===== */
+.hx-shine.hx-nebular{
+  --hx-space:4%;
+  --hx-bow:repeating-linear-gradient(82deg,
+    hsl(53,65%,60%) calc(var(--hx-space)*1),hsl(93,56%,50%) calc(var(--hx-space)*2),hsl(176,54%,49%) calc(var(--hx-space)*3),
+    hsl(228,59%,55%) calc(var(--hx-space)*4),hsl(283,60%,55%) calc(var(--hx-space)*5),hsl(326,59%,51%) calc(var(--hx-space)*6),
+    hsl(326,59%,51%) calc(var(--hx-space)*7),hsl(283,60%,55%) calc(var(--hx-space)*8),hsl(228,59%,55%) calc(var(--hx-space)*9),
+    hsl(176,54%,49%) calc(var(--hx-space)*10),hsl(93,56%,50%) calc(var(--hx-space)*11),hsl(53,65%,60%) calc(var(--hx-space)*12));
+  background-image:var(--hx-img-cosmos-bottom,none),var(--hx-bow),
+    radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(180,100%,89%,.5) 5%,hsla(180,14%,57%,.3) 40%,hsl(0,0%,0%) 130%);
+  background-blend-mode:color-burn,multiply;
+  background-position:var(--hx-cosmosbg,center center),
+    calc(10% + (var(--hx-pointer-from-left) * 80%)) calc(10% + (var(--hx-pointer-from-top) * 80%)),center center;
+  background-size:cover,400% 900%,cover;
+  filter:brightness(1) contrast(1) saturate(.8);
+}
+.hx-shine.hx-nebular::before{
+  content:""; z-index:2;
+  background-image:var(--hx-img-cosmos-middle,none),var(--hx-bow);
+  background-blend-mode:lighten,multiply;
+  background-position:var(--hx-cosmosbg,center center),
+    calc(15% + (var(--hx-pointer-from-left) * 70%)) calc(15% + (var(--hx-pointer-from-top) * 70%)),center center;
+  background-size:cover,400% 900%,cover;
+  filter:brightness(1.25) contrast(1.75) saturate(.8);
+  mix-blend-mode:overlay;
+}
+.hx-shine.hx-nebular::after{
+  content:""; z-index:3;
+  background-image:var(--hx-img-cosmos-top,none),var(--hx-bow);
+  background-blend-mode:multiply,multiply;
+  background-position:var(--hx-cosmosbg,center center),
+    calc(20% + (var(--hx-pointer-from-left) * 60%)) calc(20% + (var(--hx-pointer-from-top) * 60%)),center center;
+  background-size:cover,400% 900%,cover;
+  filter:brightness(1.25) contrast(1.75) saturate(.8);
+  mix-blend-mode:multiply;
+}
+.hx-glare.hx-nebular{
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(204,100%,95%,.8) 5%,hsla(250,15%,20%,1) 150%);
+  filter:brightness(.75) contrast(2) saturate(2);
+  --hx-o:calc(var(--hx-card-opacity,0) * (.25 + var(--hx-pointer-from-center)));
+}
+.hx-glare.hx-nebular::after{
+  content:"";
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsl(280,100%,96%) 5%,hsl(0,0%,10%) 60%);
+  filter:brightness(.75) contrast(2.5) saturate(2);
+  mix-blend-mode:soft-light;
+  opacity:calc(1 - var(--hx-pointer-from-top) * .75);
+}
+
+/* ===== Splash: amazing-rare.css (Amazing Rare) ===== */
+.hx-shine.hx-splash{
+  background-image:var(--hx-img-glitter,none),var(--hx-img-glitter,none),
+    radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(150,20%,10%,1) 10%,hsla(177,22%,80%,.1) 50%,hsla(0,0%,95%,.98) 90%);
+  background-size:var(--hx-glittersize) var(--hx-glittersize),var(--hx-glittersize) var(--hx-glittersize),cover;
+  background-position:40% 45%,55% 55%,center center;
+  background-blend-mode:soft-light,color-burn;
+  filter:brightness(1) contrast(1) saturate(.9);
+}
+.hx-shine.hx-splash::after{
+  content:"";
+  background-image:repeating-linear-gradient(calc(var(--hx-angle)),
+    var(--hx-clr-1) calc(var(--hx-space)*1),var(--hx-clr-2) calc(var(--hx-space)*2),var(--hx-clr-3) calc(var(--hx-space)*3),
+    var(--hx-clr-4) calc(var(--hx-space)*4),var(--hx-clr-5) calc(var(--hx-space)*5),var(--hx-clr-6) calc(var(--hx-space)*6),
+    var(--hx-clr-1) calc(var(--hx-space)*7));
+  background-size:400% 800%;
+  background-position:calc(50% + (50% - (var(--hx-background-x))) * 3) calc(50% + (50% - (var(--hx-background-y))) * 3);
+  filter:brightness(calc(.75 - (var(--hx-pointer-from-center) * .5))) contrast(1) saturate(1);
+  mix-blend-mode:saturation;
+}
+.hx-glare.hx-splash{
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(0,0%,100%,1) 10%,hsla(0,0%,100%,.85) 20%,hsla(0,0%,0%,.35) 90%);
+  mix-blend-mode:multiply;
+}
+
+/* ===== Radiant: radiant-holo.css (Radiant Rare) ===== */
+.hx-shine.hx-radiant{
+  --hx-barwidth:1.2%; --hx-space:200px;
+  --hx-steps:hsl(0,0%,10%) 0%,hsl(0,0%,10%) 1%,hsl(0,0%,10%) var(--hx-barwidth),
+    hsl(0,0%,20%) calc(var(--hx-barwidth) + .01%),hsl(0,0%,20%) calc(var(--hx-barwidth)*2),
+    hsl(0,0%,35%) calc(var(--hx-barwidth)*2 + .01%),hsl(0,0%,35%) calc(var(--hx-barwidth)*3),
+    hsl(0,0%,42.5%) calc(var(--hx-barwidth)*3 + .01%),hsl(0,0%,42.5%) calc(var(--hx-barwidth)*4),
+    hsl(0,0%,50%) calc(var(--hx-barwidth)*4 + .01%),hsl(0,0%,50%) calc(var(--hx-barwidth)*5),
+    hsl(0,0%,42.5%) calc(var(--hx-barwidth)*5 + .01%),hsl(0,0%,42.5%) calc(var(--hx-barwidth)*6),
+    hsl(0,0%,35%) calc(var(--hx-barwidth)*6 + .01%),hsl(0,0%,35%) calc(var(--hx-barwidth)*7),
+    hsl(0,0%,20%) calc(var(--hx-barwidth)*7 + .01%),hsl(0,0%,20%) calc(var(--hx-barwidth)*8),
+    hsl(0,0%,10%) calc(var(--hx-barwidth)*8 + .01%),hsl(0,0%,10%) calc(var(--hx-barwidth)*9),
+    hsl(0,0%,0%) calc(var(--hx-barwidth)*9 + .01%),hsl(0,0%,0%) calc(var(--hx-barwidth)*10);
+  background-image:
+    radial-gradient(farthest-corner ellipse at calc(((var(--hx-pointer-x)) * .5) + 25%) calc(((var(--hx-pointer-y)) * .5) + 25%),hsl(0,0%,95%) 20%,var(--hx-card-glow) 130%),
+    repeating-linear-gradient(45deg,var(--hx-steps)),
+    repeating-linear-gradient(-45deg,var(--hx-steps));
+  background-size:cover,210% 210%,210% 210%;
+  background-position:center,
+    calc(((var(--hx-background-x) - 50%) * 1.5) + 50%) calc(((var(--hx-background-y) - 50%) * 1.5) + 50%),
+    calc(((var(--hx-background-x) - 50%) * 1.5) + 50%) calc(((var(--hx-background-y) - 50%) * 1.5) + 50%);
+  background-blend-mode:exclusion,darken,color-dodge;
+  filter:brightness(.5) contrast(2) saturate(1.75);
+}
+.hx-shine.hx-radiant::after{
+  content:"";
+  background-image:var(--hx-img-trainerbg,none),
+    repeating-linear-gradient(55deg,
+      hsl(3,95%,85%) calc(var(--hx-space)*1),hsl(207,100%,84%) calc(var(--hx-space)*2),hsl(29,100%,85%) calc(var(--hx-space)*3),
+      hsl(160,100%,86%) calc(var(--hx-space)*4),hsl(309,94%,87%) calc(var(--hx-space)*5),hsl(188,95%,85%) calc(var(--hx-space)*6),
+      hsl(3,95%,85%) calc(var(--hx-space)*7));
+  background-size:25% auto,400% 100%;
+  background-position:center,calc(((var(--hx-background-x) - 50%) * -2.5) + 50%) calc(((var(--hx-background-y) - 50%) * -2.5) + 50%);
+  background-blend-mode:difference;
+  filter:brightness(.6) contrast(3) saturate(2);
+  mix-blend-mode:color-dodge;
+}
+.hx-shine.hx-radiant::before{
+  content:""; z-index:2;
+  background-image:var(--hx-img-glitter,none),
+    radial-gradient(farthest-corner ellipse at calc(((var(--hx-pointer-x)) * .5) + 25%) calc(((var(--hx-pointer-y)) * .5) + 25%),hsla(0,0%,58%,.8) 10%,hsla(0,0%,20%,.9) 20%,hsla(0,0%,20%,.5) 50%);
+  background-position:center; background-size:15% 15%,350% 350%;
+  background-blend-mode:color-dodge;
+  mix-blend-mode:overlay; filter:brightness(.66) contrast(2) saturate(.5);
+}
+.hx-glare.hx-radiant{
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(0,0%,100%,.33) 0%,hsl(0,0%,25%) 110%);
+  filter:brightness(1) contrast(1.5); mix-blend-mode:hard-light;
+}
+
+/* ===== Sunpillar: v-regular.css (Rare Holo V) ===== */
+.hx-shine.hx-sunpillar,.hx-shine.hx-sunpillar::after,.hx-shine.hx-etched,.hx-shine.hx-etched::after{
+  --hx-pillars:repeating-linear-gradient(0deg,
+    var(--hx-clr-1) calc(var(--hx-space)*1),var(--hx-clr-2) calc(var(--hx-space)*2),var(--hx-clr-3) calc(var(--hx-space)*3),
+    var(--hx-clr-4) calc(var(--hx-space)*4),var(--hx-clr-5) calc(var(--hx-space)*5),var(--hx-clr-6) calc(var(--hx-space)*6),
+    var(--hx-clr-1) calc(var(--hx-space)*7));
+  background-image:var(--hx-foil),var(--hx-pillars),
+    repeating-linear-gradient(var(--hx-angle),#0e152e 0%,hsl(180,10%,60%) 3.8%,hsl(180,29%,66%) 4.5%,hsl(180,10%,60%) 5.2%,#0e152e 10%,#0e152e 12%),
+    radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(0,0%,0%,.1) 12%,hsla(0,0%,0%,.15) 20%,hsla(0,0%,0%,.25) 120%);
+}
+.hx-shine.hx-sunpillar,.hx-shine.hx-sunpillar::after{
+  --hx-imgsize:500px; --hx-foil:var(--hx-img-grain,none);
+  background-blend-mode:screen,hue,hard-light;
+  background-size:var(--hx-imgsize) 100%,200% 700%,300% 100%,200% 100%;
+  background-position:center,0% var(--hx-background-y),var(--hx-background-x) var(--hx-background-y),var(--hx-background-x) var(--hx-background-y);
+  filter:brightness(.7) contrast(2) saturate(.5);
+}
+.hx-shine.hx-sunpillar::after{
+  content:"";
+  background-position:center,0% var(--hx-background-y),calc(var(--hx-background-x) * -1) calc(var(--hx-background-y) * -1),var(--hx-background-x) var(--hx-background-y);
+  background-size:var(--hx-imgsize) 100%,200% 400%,195% 100%,200% 100%;
+  filter:brightness(1) contrast(2.5) saturate(1.75);
+  mix-blend-mode:soft-light;
+}
+.hx-glare.hx-sunpillar{
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsl(0,0%,100%) 0%,hsla(210,3%,54%,.33) 45%,hsla(0,0%,20%,.9) 130%);
+  --hx-o:calc(var(--hx-card-opacity,0) * .5);
+  mix-blend-mode:hard-light; filter:brightness(.9) contrast(1.75);
+}
+
+/* ===== Etched: v-full-art.css (Rare Ultra) ===== */
+.hx-shine.hx-etched,.hx-shine.hx-etched::after{
+  --hx-imgsize:33%; --hx-foil:var(--hx-img-illusion,none);
+  background-position:center center,0% var(--hx-background-y),calc(var(--hx-background-x) + (var(--hx-background-y) * .2)) var(--hx-background-y),var(--hx-background-x) var(--hx-background-y);
+  background-blend-mode:exclusion,hue,hard-light;
+  background-size:var(--hx-imgsize),200% 700%,300% 100%,200% 100%;
+  filter:brightness(calc((var(--hx-pointer-from-center) * .3) + .35)) contrast(2) saturate(1.5);
+}
+.hx-shine.hx-etched::after{
+  content:"";
+  background-position:center center,0% var(--hx-background-y),calc((var(--hx-background-x) + (var(--hx-background-y) * .2)) * -1) calc(var(--hx-background-y) * -1),var(--hx-background-x) var(--hx-background-y);
+  background-size:var(--hx-imgsize),200% 400%,195% 100%,200% 100%;
+  filter:brightness(calc((var(--hx-pointer-from-center) * .5) + .8)) contrast(1.6) saturate(1.4);
+  mix-blend-mode:exclusion;
+}
+.hx-glare.hx-etched{
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsl(0,0%,75%) 5%,hsl(200,5%,35%) 60%,hsl(320,40%,10%) 150%);
+  background-size:120% 150%; background-position:center center;
+  mix-blend-mode:hard-light; filter:brightness(1) contrast(1.2) saturate(1);
+  --hx-o:calc(var(--hx-card-opacity,0) * .75);
+}
+
+/* ===== Pearl: trainer-gallery-holo.css (Trainer Gallery Rare Holo) ===== */
+.hx-shine.hx-pearl{
+  --hx-angle:-22deg; --hx-imgsize:300% 400%;
+  background-image:repeating-linear-gradient(var(--hx-angle),
+    hsla(283,49%,60%,.75) calc(var(--hx-space)*1),hsla(2,74%,59%,.75) calc(var(--hx-space)*2),hsla(53,67%,53%,.75) calc(var(--hx-space)*3),
+    hsla(93,56%,52%,.75) calc(var(--hx-space)*4),hsla(176,38%,50%,.75) calc(var(--hx-space)*5),hsla(228,100%,77%,.75) calc(var(--hx-space)*6),
+    hsla(283,49%,61%,.75) calc(var(--hx-space)*7));
+  background-blend-mode:color-dodge;
+  background-size:var(--hx-imgsize);
+  background-position:0% calc(var(--hx-background-y) * 1),var(--hx-background-x) var(--hx-background-y);
+  filter:brightness(calc((var(--hx-pointer-from-center) * .3) + .5)) contrast(2.3) saturate(1);
+}
+.hx-shine.hx-pearl::after{
+  content:"";
+  background-image:radial-gradient(farthest-corner ellipse at calc(((var(--hx-pointer-x)) * .5) + 25%) calc(((var(--hx-pointer-y)) * .5) + 25%),hsl(0,0%,100%) 5%,hsla(300,100%,11%,.6) 40%,hsl(0,0%,22%) 120%);
+  background-position:center center; background-size:400% 500%;
+  filter:brightness(calc((var(--hx-pointer-from-center) * .2) + .4)) contrast(.85) saturate(1.1);
+  mix-blend-mode:hard-light;
+}
+.hx-glare.hx-pearl{
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsla(0,0%,100%,1) 10%,hsla(0,0%,100%,.6) 35%,hsla(180,11%,35%,1) 60%);
+  mix-blend-mode:soft-light;
+}
+
+/* ===== Glitter: rainbow-holo.css (Rare Rainbow) ===== */
+.hx-shine.hx-glitter{
+  --hx-r1:hsl(0,57%,37%); --hx-r2:hsl(40,53%,39%); --hx-r3:hsl(90,60%,35%); --hx-r4:hsl(180,60%,35%);
+  --hx-r5:hsl(180,60%,35%); --hx-r6:hsl(210,57%,39%); --hx-r7:hsl(280,55%,31%);
+  --hx-run:var(--hx-r1),var(--hx-r2),var(--hx-r3),var(--hx-r4),var(--hx-r5),var(--hx-r6),var(--hx-r7);
+  background-image:linear-gradient(-45deg,var(--hx-r1),var(--hx-r5)),var(--hx-img-glitter,none),
+    linear-gradient(-30deg,var(--hx-run),var(--hx-run),var(--hx-run),var(--hx-r1));
+  background-blend-mode:luminosity,soft-light;
+  background-size:200% 200%,var(--hx-glittersize) var(--hx-glittersize),400% 400%;
+  background-position:
+    calc(25% + (50% * var(--hx-pointer-from-left))) calc(25% + (50% * var(--hx-pointer-from-top))),
+    center center,
+    calc(25% + (var(--hx-pointer-x) / 2)) calc(25% + (var(--hx-pointer-y) / 2));
+  filter:brightness(calc((var(--hx-pointer-from-center) * .25) + .6)) contrast(2.2) saturate(.75);
+}
+.hx-shine.hx-glitter::after{
+  content:"";
+  background-image:var(--hx-img-glitter,none),linear-gradient(-60deg,var(--hx-run),var(--hx-run),var(--hx-run),var(--hx-r1));
+  background-blend-mode:soft-light;
+  background-size:var(--hx-glittersize) var(--hx-glittersize),400% 400%;
+  background-position:center center,var(--hx-pointer-x) var(--hx-pointer-y);
+  filter:brightness(calc((var(--hx-pointer-from-center) * .3) + .55)) contrast(2) saturate(1);
+  mix-blend-mode:color-dodge;
+}
+.hx-shine.hx-glitter::before{
+  content:"";
+  background-image:var(--hx-img-illusion-mask,none); background-size:33%; background-position:center center;
+  filter:brightness(2.5) contrast(1);
+  opacity:calc((var(--hx-pointer-from-center) + .4) * .6);
+  background-blend-mode:difference; mix-blend-mode:darken;
+}
+.hx-glare.hx-glitter{
+  background-image:radial-gradient(farthest-corner circle at var(--hx-pointer-x) var(--hx-pointer-y),hsl(0,0%,80%),hsla(187,10%,85%,.25) 30%,hsl(197,6%,25%) 120%);
+  filter:brightness(.9) contrast(1.75); mix-blend-mode:hard-light;
+  --hx-o:calc(var(--hx-pointer-from-center) * .9 * var(--hx-card-opacity,0));
+}
+
+/* ===== the slots' places in a card's stack (ed2_frames.js, frames.css): the background's over its field and under the boxes, the
+   pinlines' and the border's over their highlights, and the same depths where a face turns ===== */
+.hx-on-bg{z-index:-1}
+.hx-on-pin,.hx-on-border{z-index:8}
+.mcard.fr-upl .hx-on-bg{z-index:3}
+#edPvHost .mcard.fr>.hx-on-bg,#mdi .mcard.fr>.hx-on-bg,#tdZoom .mcard.fr>.hx-on-bg{transform:translateZ(5px)}
+#edPvHost .mcard.fr>.hx-on-pin,#mdi .mcard.fr>.hx-on-pin,#tdZoom .mcard.fr>.hx-on-pin{transform:translateZ(15.2px)}
+#edPvHost .mcard.fr>.hx-on-border,#mdi .mcard.fr>.hx-on-border,#tdZoom .mcard.fr>.hx-on-border{transform:translateZ(15.3px)}

@@ -1699,6 +1699,7 @@ function cardLinkPreviewHide(){
   var el = document.getElementById('clPreview');
   if(el) el.remove();
   _clOpen = null;
+  if(el && window.CJ_FOIL) CJ_FOIL.look();
 }
 window.cardLinkPreviewHide = cardLinkPreviewHide;
 
@@ -2339,6 +2340,7 @@ function closeMod(){
   mo.classList.remove('on');
   modalClose(mo);
   cur=null; _3dOff(document.getElementById('mdi'));
+  if(window.CJ_FOIL) CJ_FOIL.look();
   if(_catBaseTitle !== null){ document.title = _catBaseTitle; _catBaseTitle = null; }
 }
 /* Closes the card window first, or it would stay over the editor that edEditCard switches to. */

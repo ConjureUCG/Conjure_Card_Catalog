@@ -1099,6 +1099,8 @@ function frameDecorate(root){
   if(!root) return;
   var cards=(root.matches&&root.matches('.mcard'))?[root]:[].slice.call(root.querySelectorAll('.mcard'));
   cards.forEach(function(card){ try{ frDecorateCard(card); }catch(_){} });
+  /* the Holo Effects of the one card being looked at go over what was just drawn (cat_foil.js) */
+  try{ if(window.CJ_FOIL)CJ_FOIL.drawn(root); }catch(_){}
 }
 function frDecorateCard(card){
   var key=frCardKey(card); if(!key) return;

@@ -178,7 +178,7 @@ function buildFaceHTML(c, opts){
   var ringTpl=tplFrame?(e(cssUrl(tplFrame))+" var(--tpl-x) var(--tpl-y)/var(--tpl-w) var(--tpl-h) no-repeat,"):'';
   /* The frame in use (ed2_frames.js): its classes, its own background and the variables the face stylesheet reads; a face with an uploaded frame image takes none of its layers. */
   var fs=frFaceStyle(fcols,frame,frameDark,inkDark,!!tplFrame,fullArtOf(c),!art);
-  return "<div class='mcard"+(isEssence?' mcard-essence':'')+frameCls+fitCls+tplCls+holoClasses(c)+fs.cls+"' style='background:"+ringTpl+fs.bg+fs.vars+holoStyleVars(c)+"'"+fs.attrs+">"
+  return "<div class='mcard"+(isEssence?' mcard-essence':'')+frameCls+fitCls+tplCls+holoClasses(c)+fs.cls+"' style='background:"+ringTpl+fs.bg+fs.vars+holoStyleVars(c)+"'"+fs.attrs+foilAttr(c)+">"
     +"<div class='mcard-inner'><div class='m-canvas'>"
       /* DOM order is the visual order (a flex column); the orbs sit inside .m-art so they anchor to the art box. */
       +"<div class='m-namebox'></div><div class='m-pinline m-pin-name'></div>"
@@ -1065,10 +1065,15 @@ function holoSectionHTML(c){
       +kwHlLabel(o)+"</option>"; }).join('');
     var bopts=HOLO_BLENDS.map(function(o){ return "<option value='"+o+"'"+(v.blend===o?' selected':'')+">"
       +(o==='soft-light'?'Soft light':(o.charAt(0).toUpperCase()+o.slice(1)))+"</option>"; }).join('');
+    /* the Holo Effects (session 109, cat_foil.js), to the right of the blending and as wide */
+    var fx=(window.CJ_FOIL&&CJ_FOIL.FX)||{};
+    var fopts=['none'].concat(Object.keys(fx)).map(function(o){ return "<option value='"+o+"'"+(v.foil===o?' selected':'')+">"
+      +(o==='none'?'None':fx[o])+"</option>"; }).join('');
     return "<div class='ed2-hl-row'>"
       +"<label class='ed2-hl-h'>"+HOLO_SLOT_LABEL[k]+"</label>"
       +"<select class='ed2-in' aria-label='"+HOLO_SLOT_LABEL[k]+" highlight' onchange=\"edSetHolo('"+k+"','set',this.value)\">"+opts+"</select>"
       +"<select class='ed2-in' title='Blend mode' aria-label='"+HOLO_SLOT_LABEL[k]+" blend mode' onchange=\"edSetHolo('"+k+"','blend',this.value)\">"+bopts+"</select>"
+      +"<select class='ed2-in' title='Holo effect: drawn on the card while it is hovered or viewed' aria-label='"+HOLO_SLOT_LABEL[k]+" holo effect' id='edHlF-"+k+"' onchange=\"edSetHolo('"+k+"','foil',this.value)\">"+fopts+"</select>"
       +"<input type='range' min='0' max='1' step='0.01' value='"+v.a+"' title='Strength' aria-label='"+HOLO_SLOT_LABEL[k]+" strength' "
       +"id='edHl-"+k+"' oninput=\"edSetHolo('"+k+"','a',this.value)\">"
       +"<input type='number' class='ed2-in ed2-hl-n' min='0' max='1' step='0.01'"
@@ -1164,6 +1169,12 @@ window.edClearFrameColor=function(){
   markDirty(c);
   edOvrRepaint(c);
 };
+function holoShowA(slot,a){
+  /* Only when it differs: writing the box being typed in moves its caret to the end. */
+  var s=document.getElementById('edHl-'+slot), n=document.getElementById('edHlN-'+slot);
+  if(s&&parseFloat(s.value)!==a)s.value=a;
+  if(n&&parseFloat(n.value)!==a)n.value=a;
+}
 window.edSetHolo=function(slot,field,val){
   var c=curCard(); if(!c)return;
   var live=holoLive(c);
@@ -1172,14 +1183,18 @@ window.edSetHolo=function(slot,field,val){
     a=Math.max(0,Math.min(1,a));
     a=Math.round(a*100)/100;
     live[slot].a=a;
-    /* Only when it differs: writing the box being typed in moves its caret to the end. */
-    var s=document.getElementById('edHl-'+slot), n=document.getElementById('edHlN-'+slot);
-    if(s&&parseFloat(s.value)!==a)s.value=a;
-    if(n&&parseFloat(n.value)!==a)n.value=a;
+    holoShowA(slot,a);
   }
   else if(field==='set')live[slot].set=String(val||'none');
+  else if(field==='foil'){
+    var had=live[slot].foil!=='none'; live[slot].foil=foilKey(val)||'none';
+    /* the first effect on a row nobody has touched starts at full strength, as the original draws it */
+    if(!had&&live[slot].foil!=='none'&&live[slot].set==='none'&&live[slot].a===0.35){ live[slot].a=1; holoShowA(slot,1); }
+  }
   else live[slot].blend=String(val||'screen');
-  var any=HOLO_SLOTS.some(function(k){return live[k].set&&live[k].set!=='none';});
+  var any=HOLO_SLOTS.some(function(k){return live[k].set!=='none'||live[k].foil!=='none';});
+  /* a row without an effect is kept as it always was */
+  HOLO_SLOTS.forEach(function(k){ if(live[k].foil==='none')delete live[k].foil; });
   edBorderWrite(c,{holo:any?live:null});
   markDirty(c); renderPreview(c);
 };

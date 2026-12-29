@@ -617,20 +617,38 @@ body.light .ed2-group,body.arcane .ed2-group{--grp-face:var(--s1)}
 
 .ed2-xf-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 
-.ed2-hlbox{display:grid;grid-template-columns:auto 1fr auto 1fr auto;gap:6px 8px;align-items:center;
+/* label, gradient, blending, holo effect (as wide as the blending), strength, its number (the author, session 109) */
+.ed2-hlbox{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr)) minmax(16px,.42fr) auto;gap:6px;align-items:center;
   margin-bottom:0}
 .ed2-hl-row{display:contents}
 .ed2-hl-h{font-family:'Cinzel',serif;font-size:.66rem;font-weight:700;letter-spacing:.05em;
   color:var(--tx);white-space:nowrap}
 .ed2-hlbox select{min-width:0;background:var(--s2);border:1px solid var(--b1);color:var(--tx);
-  font-family:'Crimson Pro',serif;font-size:.8rem;padding:3px 4px;border-radius:0}
+  font-family:'Crimson Pro',serif;font-size:.8rem;padding:3px 2px;border-radius:0}
 .ed2-hlbox input[type=range]{min-width:0;width:100%;accent-color:var(--go)}
-.ed2-hl-n{width:4.4em;min-width:0;background:var(--s2);border:1px solid var(--b1);
+.ed2-hl-n{width:3.7em;min-width:0;background:var(--s2);border:1px solid var(--b1);
   color:var(--tx);font-family:'Crimson Pro',serif;font-size:.78rem;padding:3px 4px;
   border-radius:0;text-align:right;font-variant-numeric:tabular-nums}
-.ed2-hl-mark select{grid-column:2 / -1}
-.ed2-hl-markbtn{justify-self:start;font-family:var(--btn-font);font-size-adjust:var(--btn-adjust);font-size:.62rem;
+/* a line of its own, or its button's width would hold the dropdowns above away from their labels */
+.ed2-hl-mark{display:flex;grid-column:1 / -1;align-items:center;gap:8px}
+.ed2-hl-mark select{flex:1 1 0}
+.ed2-hl-markbtn{flex:0 0 auto;font-family:var(--btn-font);font-size-adjust:var(--btn-adjust);font-size:.62rem;
   letter-spacing:.02em;padding:3px 7px;white-space:nowrap}
+/* a narrower window: the same line, its parts closer and smaller, so the dropdowns keep what room there is */
+@media (min-width:900px) and (max-width:2200px){
+  .ed2-hlbox{column-gap:4px}
+  .ed2-hlbox .ed2-hl-h{font-size:.56rem;letter-spacing:.02em}
+  .ed2-hlbox select{padding:3px 0;font-size:.74rem}
+  .ed2-hlbox .ed2-hl-n{width:3.1em;padding:3px 2px}
+}
+/* narrower still, and a dropdown would be only its arrow: a slot takes two lines, its strength beside its label */
+@media (min-width:900px) and (max-width:1700px){
+  .ed2-hlbox{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .ed2-hl-row:not(.ed2-hl-mark){display:grid;grid-column:1 / -1;grid-template-columns:subgrid;gap:3px 4px;margin-bottom:3px}
+  .ed2-hl-row:not(.ed2-hl-mark) .ed2-hl-h{align-self:center;font-size:.5rem;letter-spacing:0}
+  .ed2-hl-row:not(.ed2-hl-mark) input[type=range]{grid-column:2;grid-row:1}
+  .ed2-hl-row:not(.ed2-hl-mark) .ed2-hl-n{grid-column:3;grid-row:1;width:auto}
+}
 
 /* Its flex never applies: `.ed2-field label` outranks it, so the header is an inline flow (see .ed2-split-ctl). */
 .ed2-fmt-lbl{display:flex;align-items:center;justify-content:flex-start;gap:8px}

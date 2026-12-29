@@ -762,8 +762,9 @@
 
   #pane-editor .ed2-hlbox{display:block;padding-bottom:4px}
   #pane-editor .ed2-hl-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:8px 0;border-bottom:1px solid var(--b1)}
-  #pane-editor .ed2-hl-h{flex:0 0 96px;font-size:12px;color:var(--td)}
-  #pane-editor .ed2-hlbox select{flex:1 1 0;height:44px;padding:0 4px;font-size:16px}
+  /* the label on a line of its own: three dropdowns share the next, and the strength the one after */
+  #pane-editor .ed2-hl-h{flex:0 0 100%;font-size:12px;color:var(--td)}
+  #pane-editor .ed2-hlbox select{flex:1 1 30%;height:44px;padding:0 4px;font-size:16px}
   #pane-editor .ed2-hlbox input[type=range]{flex:1 1 calc(100% - 82px);height:44px;margin:0}
   #pane-editor .ed2-hl-n{flex:0 0 72px;width:72px;height:44px;padding:0 6px;background:var(--mob-in);font-size:16px;text-align:left}
   #pane-editor .ed2-hl-mark{padding-bottom:0;border-bottom:0}

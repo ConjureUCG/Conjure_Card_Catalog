@@ -21,6 +21,10 @@ var CJ_SLEEVE_KEY = /^sl-(lair|northern|molten|phantom|quicksilver|font|gothic)-
    colours and no Gradient list. Its stills are in card_backs.css, so nothing is drawn to show it face down, and they
    stand in for it where there is no WebGL 2. */
 var CJ_BACK_SLEEVES = { epitaph: 'epitaph' };
+/* (session 109) A back the page draws that wears a sleeve's logo (the author: Cosmos, Epitaph's), by that logo's key in the
+   library. Where the back is shown whole the logo is live, in the back's own .cbk-logo layer; the layer's still picture
+   (card_backs.css) stands in for it where there is no WebGL 2, and in every picture of the back. */
+var CJ_LOGO_BACKS = { cosmos: 'epitaphlogo' };
 
 /* The highlight sets, from the editor (edHlSets, ed2_frames.js); null until the editor has loaded. */
 function cjHl(){
@@ -116,6 +120,25 @@ function cjSleeveLiveIn(host, k){
   _cjSlLive = L.live(cv, s.fam, s.grad, { follow: true });
   return true;
 }
+/* The live logo of a back that has one (CJ_LOGO_BACKS), in root's copy of that back; null for any other back. */
+function cjLogoLive(root, k){
+  var fam = Object.prototype.hasOwnProperty.call(CJ_LOGO_BACKS, k) ? CJ_LOGO_BACKS[k] : '';
+  var host = fam && root ? root.querySelector('.cbk-logo') : null, L = host ? cjSleevesLib() : null;
+  if(!L) return null;
+  var r = host.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cv = document.createElement('canvas');
+  cv.className = 'cbk-sl-live';
+  cv.width = Math.max(120, Math.round((r.width || 340) * dpr));
+  cv.height = Math.max(168, Math.round((r.height || 476) * dpr));
+  host.appendChild(cv);
+  host.classList.add('on');
+  return L.live(cv, fam, 'none', { follow: true });
+}
+/* ...in the Alt zoom, in the live sleeve's place: one or the other is drawn, never both */
+function cjBackLogoIn(z, k){
+  cjSleeveLiveStop();
+  _cjSlLive = cjLogoLive(z, k);
+}
 /* The zoom's tilt, -1..1 each way, as tdAltTilt reads it from the pointer on the board token. */
 function cjSleeveTilt(nx, ny){
   if(_cjSlLive) _cjSlLive.view(nx, ny);
@@ -137,6 +160,7 @@ function cjBackPreview(box, k){
     live = L.live(cv, s.fam, s.grad, { follow: true });
   } else if(typeof CB_MARKUP !== 'undefined' && CB_MARKUP[k]){
     inner.innerHTML = "<div class='cbk cbk-" + k + "'>" + CB_MARKUP[k] + "</div>";
+    live = cjLogoLive(inner, k);
   } else if(s){
     cjSleeveCss(k);
     inner.innerHTML = "<div class='cbk-tok cbk-tok-" + k + "'></div>";
@@ -144,7 +168,7 @@ function cjBackPreview(box, k){
   function tilt(nx, ny){
     inner.style.transform = (nx || ny) ? 'rotateY(' + (nx * CJ_TILT_MAX).toFixed(2) + 'deg) rotateX(' + (-ny * CJ_TILT_MAX).toFixed(2) + 'deg)' : '';
     if(live) live.view(nx, ny);
-    else if(typeof tdBackHolo === 'function' && inner.querySelector('.cbk'))
+    if(typeof tdBackHolo === 'function' && inner.querySelector('.cbk'))
       (nx || ny) ? tdBackHolo(inner, nx / 2 + 0.5, ny / 2 + 0.5) : tdBackHolo(inner);
   }
   function move(ev){

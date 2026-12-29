@@ -60,5 +60,15 @@ Third-party code and fonts keep their own licences:
                     domain under CC0 1.0
                     (https://creativecommons.org/publicdomain/zero/1.0/).
 
+  src/holo_foil.css, src/holo_foil_tex.js, src/catalog/cat_foil.js
+                    The Holo Effects, from "Pokemon Cards Holographic effect
+                    in CSS" (https://github.com/simeydotme/pokemon-cards-css),
+                    Copyright (C) 2022 Simon Goellner, changed by Conjure UCG
+                    LLC in December 2026, under the GNU General Public
+                    License, version 3 or later (GPL-3.0-or-later,
+                    https://www.gnu.org/licenses/gpl-3.0.html). The files they
+                    were made from, the pictures and that licence are in
+                    tools/holo_foil.
+
 src/fonts.css is part of the build but is not published here: the fonts it
 embeds are not ours to license.

@@ -1903,7 +1903,8 @@ function artXfCss(c){
   return ";transform:translate("+t.x+"%,"+t.y+"%) rotate("+t.r+"deg) scale("+sx+","+t.z+")";
 }
 
-/* c.holo = {image, bg, pin, border}, each {set, a, blend}; absent or 'none' emits nothing, and the old single {set,a,bg,pin} is migrated on read. */
+/* c.holo = {image, bg, pin, border}, each {set, a, blend, foil}; absent or 'none' emits nothing, and the old single {set,a,bg,pin} is migrated on read.
+   foil (session 109) is a Holo Effect (CJ_FOIL.FX, cat_foil.js), with a gradient or on its own; a row's strength is both's. */
 var HOLO_SLOTS=['image','bg','pin','border'];
 var HOLO_SLOT_LABEL={image:'Image',bg:'Background',pin:'Pinlines',border:'Border'};
 var HOLO_BLENDS=['screen','multiply','overlay','soft-light','normal'];
@@ -1928,6 +1929,25 @@ function holoOf(c){
     });
   }
   return any?out:null;
+}
+/* ---- Holo Effects (session 109) ---- */
+function foilKey(k){ return (typeof k==='string'&&window.CJ_FOIL&&Object.prototype.hasOwnProperty.call(CJ_FOIL.FX,k))?k:''; }
+function foilOf(c){
+  var h=c&&variantOf(c).holo; if(!h||typeof h!=='object'||h.set!==undefined)return null;
+  var out={},any=false;
+  HOLO_SLOTS.forEach(function(k){
+    var v=h[k], f=v&&foilKey(v.foil); if(!f)return;
+    var a=numAttr(v.a,0.35,0,1); if(!(a>0))return;
+    out[k]={foil:f,a:+a}; any=true;
+  });
+  return any?out:null;
+}
+/* All a face carries of its effects: "image:lines:0.578,bg:reverse:1". They are drawn only on the one card being looked at (cat_foil.js).
+   An effect shows at 1-(1-a)^2 of its row's strength, or beside a gradient at the usual 0.35 it could hardly be seen. */
+function foilAttr(c){
+  var f=foilOf(c); if(!f)return '';
+  return " data-foil='"+HOLO_SLOTS.filter(function(k){return f[k];}).map(function(k){
+    return k+':'+f[k].foil+':'+(+(1-(1-f[k].a)*(1-f[k].a)).toFixed(3)); }).join(',')+"'";
 }
 /* A sheen laid over the card fades to transparent at both ends, unlike a pill's ramp. */
 function holoGradient(setName){
@@ -1966,14 +1986,15 @@ function holoClasses(c){
 function holoLive(c){
   var h=(c&&variantOf(c).holo)||{}, out={};
   if(h.set!==undefined){ var m=holoOf(c)||{};
-    HOLO_SLOTS.forEach(function(k){ out[k]=m[k]?Object.assign({},m[k]):{set:'none',a:0.35,blend:'screen'}; });
+    HOLO_SLOTS.forEach(function(k){ out[k]=Object.assign({set:'none',a:0.35,blend:'screen',foil:'none'},m[k]||{}); });
     return out; }
   /* checked whatever the record holds: both are written into the panel's markup */
   HOLO_SLOTS.forEach(function(k){
     var v=h[k]||{}, set=kwHlNow(v.set);
     out[k]={set:(set&&set!=='none'&&Object.prototype.hasOwnProperty.call(KW_HLSETS,set))?set:'none',
             a:numAttr(v.a,0.35,0,1),
-            blend:(HOLO_BLENDS.indexOf(v.blend)>=0?v.blend:'screen')};
+            blend:(HOLO_BLENDS.indexOf(v.blend)>=0?v.blend:'screen'),
+            foil:foilKey(v.foil)||'none'};
   });
   return out;
 }
