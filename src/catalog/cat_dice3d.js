@@ -5,17 +5,17 @@
    (the author: "I want the ACTUAL dice to roll"), and counts and lists the rest; none is a crit or a high roll (the
    author: the dice "DON'T need the crit or high roll effect"). The look is this browser's, one for each game, as the
    card back is. */
-/* colors: the look's Color list ('game', the game's colours; 'stones', Gemstone's), orig its first choice "Original" (its
-   own colours); grads: its Gradient list, the gradient painted over the die ('paint') or its skin's colours following it
-   ('skin') (the author, session 101: "add all of the easy, A and B ... skip Prism and Opal") */
+/* colors: the colours in the look's list ('game', the game's colours; 'stones', Gemstone's); grads: it lists the gradients
+   too, the gradient painted over the die ('paint') or its skin's colours following it ('skin') (the author, session 101:
+   "add all of the easy, A and B ... skip Prism and Opal"; one list since session 110, cjDiceChoices) */
 var CJ_DICE = [
   { key: 'default', name: 'Default', colors: 'game', grads: 'paint' },
-  { key: 'glass', name: 'Glass', colors: 'game', orig: 1, grads: 'paint' },
-  { key: 'crystal', name: 'Crystal', colors: 'game', orig: 1, grads: 'paint' },
-  { key: 'gilded', name: 'Gilded', colors: 'game', orig: 1, grads: 'paint' },
-  { key: 'obsidian', name: 'Obsidian', colors: 'game', orig: 1 },
+  { key: 'glass', name: 'Glass', colors: 'game', grads: 'paint' },
+  { key: 'crystal', name: 'Crystal', colors: 'game', grads: 'paint' },
+  { key: 'gilded', name: 'Gilded', colors: 'game', grads: 'paint' },
+  { key: 'obsidian', name: 'Obsidian', colors: 'game', white: 1 },
   { key: 'prism', name: 'Prism' },
-  { key: 'voidstone', name: 'Voidstone', colors: 'game', orig: 1 }
+  { key: 'voidstone', name: 'Voidstone', colors: 'game', white: 1 }
 ];
 /* and after them the looks made in the Dice Workshop (cat_dicelooks.js), each by its own key once */
 (window.CJ_DICE_LOOKS || []).forEach(function(l){
@@ -24,21 +24,22 @@ var CJ_DICE = [
 });
 /* and after them Card Tabletop's dice skins (the play-table prototype's, mockups/play_table_fx; in the bundle as
    tools/cjdice/source/dice_skins.js), the author: "add those dice as types to the existing dice choices". The prototype's
-   six Crystal stones are one choice, Gemstone (ConJure's own Crystal is a choice already), its stone picked in its Color
-   list; every skin but Opal takes a colour and a gradient (cjDiceColorChoices, cjDiceGrad). */
+   six Crystal stones are one choice, Gemstone (ConJure's own Crystal is a choice already), its stone picked in its
+   list; every skin but Opal takes a colour or a gradient (cjDiceChoices). white: the look's numbers are always white
+   (the author, session 110: Obsidian, Voidstone, Lava and Lair). */
 [
   { key: 'skin-classic', name: 'Classic', skin: 'classic', colors: 'game', grads: 'skin' },
-  { key: 'skin-galaxy', name: 'Galaxy', skin: 'galaxy', colors: 'game', orig: 1, grads: 'skin' },
+  { key: 'skin-galaxy', name: 'Galaxy', skin: 'galaxy', colors: 'game', grads: 'skin' },
   { key: 'skin-gemstone', name: 'Gemstone', skin: 'crystal', colors: 'stones', grads: 'skin' },
-  { key: 'skin-lava', name: 'Lava', skin: 'lava', colors: 'game', orig: 1, grads: 'skin' },
-  { key: 'skin-frost', name: 'Frost', skin: 'frost', colors: 'game', orig: 1, grads: 'skin' },
+  { key: 'skin-lava', name: 'Lava', skin: 'lava', colors: 'game', grads: 'skin', white: 1 },
+  { key: 'skin-frost', name: 'Frost', skin: 'frost', colors: 'game', grads: 'skin' },
   { key: 'skin-opal', name: 'Opal', skin: 'opal' },
-  { key: 'skin-marble', name: 'Marble', skin: 'marble', colors: 'game', orig: 1, grads: 'skin' },
-  { key: 'skin-neon', name: 'Neon', skin: 'neon', colors: 'game', orig: 1, grads: 'skin' },
+  { key: 'skin-marble', name: 'Marble', skin: 'marble', colors: 'game', grads: 'skin' },
+  { key: 'skin-neon', name: 'Neon', skin: 'neon', colors: 'game', grads: 'skin' },
   { key: 'skin-ghost', name: 'Ghost', skin: 'ghost', colors: 'game', grads: 'skin' },
-  { key: 'skin-molten', name: 'Molten', skin: 'molten', colors: 'game', orig: 1, grads: 'skin' },
-  { key: 'skin-aurora', name: 'Aurora', skin: 'aurora', colors: 'game', orig: 1, grads: 'skin' },
-  { key: 'skin-lair', name: 'Lair', skin: 'lair', colors: 'game', orig: 1, grads: 'skin' }
+  { key: 'skin-molten', name: 'Molten', skin: 'molten', colors: 'game', grads: 'skin' },
+  { key: 'skin-aurora', name: 'Aurora', skin: 'aurora', colors: 'game', grads: 'skin' },
+  { key: 'skin-lair', name: 'Lair', skin: 'lair', colors: 'game', grads: 'skin', white: 1 }
 ].forEach(function(d){ if(!CJ_DICE.some(function(x){ return x.key === d.key; })) CJ_DICE.push(d); });
 /* a skin's look: ConJure's Default under it, its inner glow, bloom and gold edge lines off (the skin is the whole die) */
 function cjDiceSkinBase(id){ return { cjSkin: id, mass: 'none', bloom: 0, edgeOpacity: 0, numeralGlow: 0 }; }
@@ -115,16 +116,14 @@ function cjHexHsl(hex, sMin, l){
   return '#' + q.map(function(v){ return ('0' + Math.round((v + m) * 255).toString(16)).slice(-2); }).join('');
 }
 /* each die's look for a throw of these kinds in the look picked: under a look that takes a colour, each kind in the colour
-   picked for it (its own under "Default"); a skin in a gradient, the skin's colours following it (cjDiceGradLook); else
-   none (the throw's: its own colours, "Original", or a gradient painted over it, cjDiceIn) */
+   picked for it (its own under "Default"); a skin in a gradient, the skin's colours following it (cjDiceGradLook); a look
+   with a gradient painted over it, the look made for the paint (cjDicePaintLook); else none (the throw's) */
 function cjDiceLooksFor(kinds, key){
   var d = cjDiceOf(key), pick = cjDiceColor(key);
   if(!d) return null;
-  if(cjDiceGradStops(key)){
-    var gk = d.grads === 'skin' ? cjDiceGradLook(d) : '';
-    return gk ? kinds.map(function(){ return gk; }) : null;
-  }
-  if(!pick || pick === 'original') return null;
+  var gk = cjDicePaintOf(key) ? cjDicePaintLook(key) : cjDiceGradStops(key) && d.grads === 'skin' ? cjDiceGradLook(d) : '';
+  if(gk) return kinds.map(function(){ return gk; });
+  if(!pick || cjDiceGradStops(key)) return null;
   if(key === 'default') return kinds.map(function(n){ return cjDiceKindLook(n, pick); });
   if(d.skin && d.colors) return kinds.map(function(n){ return cjDiceSkinLook(d, n, pick); });
   if(CJ_DICE_TINTS[key]) return kinds.map(function(n){ return cjDiceTintLook(d, n, pick); });
@@ -135,6 +134,10 @@ function cjDiceGradLook(d){
   var L = cjDiceLib(), g = cjDiceGrad(d.key), st = cjDiceGradStops(d.key);
   if(!L || typeof L.addLook !== 'function' || !st) return '';
   var key = d.key + '-g-' + g;
+  /* (session 110) Prism's pale colours lit came out white and green: here they are pure, and on Classic, a plain body in
+     strong light, any gradient at a third of its light */
+  var plain = d.skin === 'classic';
+  if(plain || /^(prism|transcendent)$/.test(g)) st = st.map(function(h){ return cjDicePaintHex(h, plain ? .3 : .8, plain ? .8 : 1); });
   if(!_cjKindLooks[key]){ L.addLook(key, d.key, { cjGrad: st.slice() }); _cjKindLooks[key] = 1; }
   return key;
 }
@@ -160,20 +163,20 @@ var CJ_DICE_COLOR_STORE = 'conjure_dice_colors' + (window.REBIRTH ? '_rebirth' :
 /* the bundle's stones (dice_skins.js STONES), named here so the list is drawn before the bundle runs */
 var CJ_DICE_STONES = [['amethyst', 'Amethyst'], ['sapphire', 'Sapphire'], ['emerald', 'Emerald'], ['ruby', 'Ruby'],
   ['citrine', 'Citrine'], ['diamond', 'Diamond']];
-/* a look's Color list, [value, name] each, "Default" first, or "Original" (its own colours) and then "Default" for a look
-   that has colours of its own (the author, session 101); null for a look that keeps its own colours */
+/* a look's colours or stones, [value, name] each, "Default" first (each kind its own colour) and picked where nothing else
+   is; null for a look that keeps its own colours. "Original" is gone (the author, session 110): a browser that kept it
+   falls to "Default". */
 function cjDiceColorChoices(k){
   var d = cjDiceOf(k), kind = d && d.colors;
   if(kind === 'stones') return [['default', 'Default']].concat(CJ_DICE_STONES);
   if(kind !== 'game') return null;
   var names = typeof COLORS !== 'undefined' && COLORS.length ? COLORS : ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Indigo', 'Violet'];
-  return (d.orig ? [['original', 'Original']] : []).concat([['default', 'Default']], names.map(function(c){ return [c, c]; }));
+  return [['default', 'Default']].concat(names.map(function(c){ return [c, c]; }));
 }
 function cjDiceColors(){
   try{ var o = JSON.parse(localStorage.getItem(CJ_DICE_COLOR_STORE) || '{}'); return o && typeof o === 'object' ? o : {}; }catch(_){ return {}; }
 }
-/* the colour picked for a look: one of its list, else its list's first ("Original" or "Default"); '' for a look without
-   a list */
+/* the colour picked for a look: one of its list, else "Default"; '' for a look without a list */
 function cjDiceColor(k){
   var ch = cjDiceColorChoices(k), v = cjDiceColors()[k];
   if(!ch) return '';
@@ -208,8 +211,7 @@ function cjDiceSleeve(k){
 function cjDiceGradOk(fam, g){
   return typeof window.cjSleeveOf !== 'function' || !!window.cjSleeveOf('sl-' + fam + '-' + g);
 }
-/* (the author, session 101) a look made for one (CJ_DICE grads) has a Gradient list too, "None" first (its colours,
-   from its Color list); a gradient picked is over its colour */
+/* (the author, session 101) a look made for one (CJ_DICE grads) takes a gradient too; one picked is over its colour */
 function cjDiceHlSets(){ var h = typeof window.edHlSets === 'function' ? window.edHlSets() : null; return h && h.sets ? h.sets : null; }
 /* the gradient a look's sleeve is in: the one picked for it, else its own; a look made for a gradient, the one picked
    or 'none'; '' for any other look */
@@ -231,29 +233,88 @@ function cjDiceGradStops(k){
 }
 function cjDiceSetGrad(k, g){
   var fam = cjDiceSleeve(k), d = cjDiceOf(k), sets = cjDiceHlSets();
-  if(!/^[a-z]+$/.test(String(g || ''))) return false;
-  if(fam){ if(!cjDiceGradOk(fam, g)) return false; }
+  var own = fam && g === '';   /* back to the gradient the look was made in */
+  if(!own && !/^[a-z]+$/.test(String(g || ''))) return false;
+  if(fam){ if(!own && !cjDiceGradOk(fam, g)) return false; }
   else if(!d || !d.grads || (g !== 'none' && !(sets && Array.isArray(sets[g])))) return false;
   var o = cjDiceGrads();
-  o[k] = g;
+  if(own) delete o[k]; else o[k] = g;
   try{ localStorage.setItem(CJ_DICE_GRAD_STORE, JSON.stringify(o)); }catch(_){}
   var L = typeof window.cjDiceRun === 'function' ? window.cjDiceRun() : null;
   if(L && CJ_DICE_ADDED && fam) cjDiceAddTo(L, d);
   return true;
 }
+/* ---- one list for each look (the author, session 110): "Default", then its colours (Gemstone's stones), then a section of the
+   gradients; no "None" and no "Original". A sleeve's look starts with "Default", the gradient it was made in, and "Classic",
+   its sleeve's own colours. [{name: the section's or '', items: [[value, name]]}]; a gradient's value is 'g:' and its key;
+   null for a look with nothing to pick (Prism, Opal). grads: the gradients' keys in their lists' order. */
+function cjDiceChoices(k, grads){
+  var fam = cjDiceSleeve(k), d = cjDiceOf(k), top = fam ? [['default', 'Default'], ['g:none', 'Classic']] : cjDiceColorChoices(k), out;
+  if(!d || !top) return null;
+  out = [{ name: '', items: top }];
+  if(fam || d.grads) out.push({ name: 'Gradients', items: (grads || []).map(function(g){ return ['g:' + g, typeof window.cjGradName === 'function' ? window.cjGradName(g) : g]; }) });
+  return out;
+}
+/* what is picked in it */
+function cjDicePick(k){
+  var g = cjDiceGrad(k);
+  if(cjDiceSleeve(k)) return cjDiceGrads()[k] ? 'g:' + g : 'default';
+  return g && g !== 'none' ? 'g:' + g : cjDiceColor(k);
+}
+function cjDiceSetPick(k, v){
+  v = String(v || '');
+  if(v.slice(0, 2) === 'g:') return cjDiceSetGrad(k, v.slice(2));
+  if(cjDiceSleeve(k)) return v === 'default' && cjDiceSetGrad(k, '');
+  if(!cjDiceSetColor(k, v)) return false;
+  if(cjDiceOf(k).grads) cjDiceSetGrad(k, 'none');
+  return true;
+}
 /* (the author: Default, Glass, Crystal and Gilded) a gradient painted over the die as a sleeve's picture is, ConJure's
    way with a commander's art (the engine's skin: the picture over the body, its glow in the picture's colour); one
    picture for each gradient. Shown as a sleeve's is (the glue's dress): how much glass each look keeps, how much the
-   picture glows. */
-var CJ_DICE_PAINT = { 'default': { glass: .35, glow: .3 }, glass: { glass: .35, glow: .3 }, crystal: { glass: .4, glow: .3 }, gilded: { glass: 0, glow: .25 } };
+   picture glows. Prism wears the site's Prism gradient always: ConJure's own is clear glass with a green light in it
+   (the author, session 110: "more Green than actually prism-like"). */
+var CJ_DICE_PAINT = { 'default': { glass: .35, glow: .3 }, glass: { glass: .35, glow: .3 }, crystal: { glass: .4, glow: .3 }, gilded: { glass: 0, glow: .25 },
+  prism: { glass: .45, glow: .35 } };
+/* the stops painted over a look's dice, or null */
+function cjDicePaintOf(k){
+  var d = cjDiceOf(k), sets = k === 'prism' ? cjDiceHlSets() : null;
+  if(k === 'prism') return sets && Array.isArray(sets.prism) ? sets.prism : null;
+  return d && d.grads === 'paint' ? cjDiceGradStops(k) : null;
+}
+/* the look under the paint: its core and its bloom low, which were white over the colours */
+function cjDicePaintLook(k){
+  var L = cjDiceLib(), key = 'cj-paint-' + k;
+  if(!L || typeof L.addLook !== 'function') return '';
+  if(!_cjKindLooks[key]){
+    L.addLook(key, k, Object.assign({ massIntensity: .08, bloom: .1 }, k === 'prism' ? { attenColor: '#FFFFFF', attenDist: 8, massColor: '#FFFFFF' } : {}));
+    _cjKindLooks[key] = 1;
+  }
+  return key;
+}
 var _cjGradPaint = {};
+/* a colour with some of its light (.3 unless given) and most of its grey taken out (rich, .8; a grey keeps its own), in
+   linear light */
+function cjDicePaintHex(h, light, rich){
+  var n = parseInt(h.slice(1), 16), a = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function(v){ v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+  var grey = Math.min(a[0], a[1], a[2]), top = Math.max(a[0], a[1], a[2]), cut = grey * (rich || .8) * (rich === 1 ? 1 : top ? 1 - grey / top : 0);
+  return '#' + a.map(function(v){ v = (v - cut) * (light || .3); v = v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055;
+    return ('0' + Math.round(Math.max(0, v) * 255).toString(16)).slice(-2); }).join('');
+}
 function cjDiceGradPaint(st){
   var k = st.join(',');
   if(_cjGradPaint[k]) return _cjGradPaint[k];
   var N = 512, c = document.createElement('canvas'), x = c.getContext('2d'), G = x.createLinearGradient(0, 0, N, N), r = 0, g = 0, b = 0;
   c.width = c.height = N;
-  st.forEach(function(h, i){
-    G.addColorStop(i / (st.length - 1), h);
+  /* (session 110) the dice's lights are strong and washed bright colours out to white: each is painted richer and at under a
+     third of its light, so that lit it is the colour in the list; and the run is drawn over the picture's middle, which is
+     all a face shows, and back again outside it */
+  var rich = st.map(function(h){ return cjDicePaintHex(h); }), N1 = st.length - 1;
+  for(var j = -N1; j <= 2 * N1; j++){
+    var at = .26 + .48 * j / N1;
+    if(at >= 0 && at <= 1) G.addColorStop(at, rich[N1 - Math.abs(N1 - Math.abs(j))]);
+  }
+  st.forEach(function(h){
     var n = parseInt(h.slice(1), 16); r += n >> 16 & 255; g += n >> 8 & 255; b += n & 255;
   });
   x.fillStyle = G; x.fillRect(0, 0, N, N);
@@ -290,9 +351,10 @@ function cjDiceLib(){
    are (cjHcNumDecals); the engine's own numbers then draw nothing. Unlit, so the studio lights no longer blow the
    numbers out. Sizes in a face's inner radius. */
 var CJ_DICE_INK = ['crystal', 'obsidian', 'prism', 'voidstone', 'sleeve-molten', 'sleeve-phantom'];
-/* (the author, session 101) and in the same way: Lava's numbers in its own orange with a dark brown outline and halo, the
-   brown of its crust (lava: the line's colour); and the numbers of every die in a highlight gradient filled with the
-   gradient, outlined and haloed in its colours made very dark (dark: how much of each is left) */
+/* (the author, session 101) and in the same way the numbers of every die in a highlight gradient, filled with the
+   gradient, outlined and haloed in its colours made very dark (dark: how much of each is left); and (session 110) white
+   numbers in every colour and gradient on Obsidian, Voidstone, Lava and Lair (CJ_DICE white), Lava's with the dark brown
+   of its crust round them (lava: the line's colour) */
 var CJ_INK = { line: .05, halo: .2, haloA: .8, ink: '#08060c', reach: 1.2, lava: '#2a170c', dark: .2 };
 var _cjInkTex = {};
 /* each die's number picture for a throw of these values in a look (and a look for each die): {fill, line} or {grad}; null
@@ -300,13 +362,13 @@ var _cjInkTex = {};
 function cjDiceInkFor(key, looks, n){
   var d = cjDiceOf(key), L = cjDiceLib(), st = d ? cjDiceGradStops(key) : null, out = [];
   if(!d || !L) return null;
-  var lava = d.skin === 'lava', inked = CJ_DICE_INK.indexOf(key) >= 0;
-  if(!st && !lava && !inked) return null;
+  if(!st && !d.white && CJ_DICE_INK.indexOf(key) < 0) return null;
   for(var i = 0; i < n; i++){
     var lk = looks && looks[i] ? looks[i] : key, fill = '';
+    if(d.white){ out.push({ fill: '#ffffff', line: d.skin === 'lava' ? CJ_INK.lava : CJ_INK.ink }); continue; }
     if(st){ out.push({ grad: st }); continue; }
-    try{ fill = lava && typeof L.numColor === 'function' ? L.numColor(lk) : L.look(lk).numeralColor; }catch(_){ fill = ''; }
-    out.push({ fill: /^#[0-9a-f]{6}$/i.test(String(fill || '')) ? fill : '#f5ecd0', line: lava ? CJ_INK.lava : CJ_INK.ink });
+    try{ fill = L.look(lk).numeralColor; }catch(_){ fill = ''; }
+    out.push({ fill: /^#[0-9a-f]{6}$/i.test(String(fill || '')) ? fill : '#f5ecd0', line: CJ_INK.ink });
   }
   return out;
 }
@@ -424,9 +486,9 @@ function cjDiceIn(box){
       opts = opts || {};
       return engine().then(function(e){
         if(!e || dead) return null;
-        var key = opts.look || cjDiceKey(), d = cjDiceOf(key), st = d ? cjDiceGradStops(key) : null, o = {};
+        var key = opts.look || cjDiceKey(), st = cjDicePaintOf(key), o = {};
         /* a look made for it in a gradient painted over each die (cjDiceGradPaint) */
-        if(st && d.grads === 'paint' && !opts.skins){
+        if(st && !opts.skins){
           var pic = cjDiceGradPaint(st);
           o.skins = values.map(function(){ return pic; });
           o.paint = CJ_DICE_PAINT[key] || CJ_DICE_PAINT['default'];

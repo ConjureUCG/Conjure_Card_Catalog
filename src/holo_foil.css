@@ -368,7 +368,11 @@
    pinlines' and the border's over their highlights, and the same depths where a face turns ===== */
 .hx-on-bg{z-index:-1}
 .hx-on-pin,.hx-on-border{z-index:8}
+.hx-on-art{z-index:5}
+.hx-on-stat{z-index:1}
 .mcard.fr-upl .hx-on-bg{z-index:3}
 #edPvHost .mcard.fr>.hx-on-bg,#mdi .mcard.fr>.hx-on-bg,#tdZoom .mcard.fr>.hx-on-bg{transform:translateZ(5px)}
 #edPvHost .mcard.fr>.hx-on-pin,#mdi .mcard.fr>.hx-on-pin,#tdZoom .mcard.fr>.hx-on-pin{transform:translateZ(15.2px)}
 #edPvHost .mcard.fr>.hx-on-border,#mdi .mcard.fr>.hx-on-border,#tdZoom .mcard.fr>.hx-on-border{transform:translateZ(15.3px)}
+#edPvHost .mcard.fr>.hx-on-art,#mdi .mcard.fr>.hx-on-art,#tdZoom .mcard.fr>.hx-on-art{transform:translateZ(5.3px)}
+#edPvHost .mcard.fr .m-orbs>.hx-on-stat,#mdi .mcard.fr .m-orbs>.hx-on-stat,#tdZoom .mcard.fr .m-orbs>.hx-on-stat{transform:translateZ(var(--hx-up,0px))}

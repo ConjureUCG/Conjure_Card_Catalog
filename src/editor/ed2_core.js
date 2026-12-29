@@ -735,23 +735,35 @@ function orbDmgEntry(v){
 }
 /* Drawn as kwPill draws a pill: the Outline's gradient under the Fill's, inset by the outline's width, and the letters ringed in the
    Outline colour. Text that names no Damage Type wears the default pill. */
-function dmgOrbSVG(value){
-  var d=orbDmgEntry(value), n=d?d.name:'';
-  var s=kwStyleClean(Object.assign({},KW_DEFAULT,RB_DAMAGE_STYLE[n]||{},KWSTYLE[n]||{}));
+function dmgOrbStyle(value){
+  var d=orbDmgEntry(value), n=d?d.name:'', s=kwStyleClean(Object.assign({},KW_DEFAULT,RB_DAMAGE_STYLE[n]||{},KWSTYLE[n]||{}));
+  s.line=+Math.max(1.5,Math.min(5,(+s.w||1.5)*1.6)).toFixed(2);
+  return s;
+}
+/* its outline alone, white, for the Pinlines set (frOrbPinHTML) */
+function dmgOrbRim(value){
+  var w=dmgOrbStyle(value).line;
+  return '<rect x="'+(3+w/2)+'" y="'+(3+w/2)+'" width="'+(32-w)+'" height="'+(32-w)+'" rx="1.5" fill="none" stroke="#fff" stroke-width="'+w+'"/>';
+}
+/* part: 'box' the square alone, 'text' its letters alone, for a card whose Pinlines effects go between the two (faceOrbHTML) */
+function dmgOrbSVG(value,part){
+  var s=dmgOrbStyle(value);
   var uid='od'+Math.random().toString(36).slice(2,8), txt=String(value==null?'':value);
   var grad=function(id,a,b){
     return '<linearGradient id="'+uid+id+'" data-rot="1" gradientTransform="'+ORB_ANG+'">'
       +kwGradStops(a,b,s.hl).map(function(p){ return '<stop offset="'+p[1]+'%" stop-color="'+p[0]+'"/>'; }).join('')
       +'</linearGradient>';
   };
-  var L=txt.length, fs=L>3?10:L>2?12.5:15, w=+Math.max(1.5,Math.min(5,(+s.w||1.5)*1.6)).toFixed(2);
+  var L=txt.length, fs=L>3?10:L>2?12.5:15, w=s.line;
+  var box='<rect x="3" y="3" width="32" height="32" rx="2" fill="url(#'+uid+'o)"/>'
+    +'<rect x="'+(+(3+w).toFixed(2))+'" y="'+(+(3+w).toFixed(2))+'" width="'+(+(32-2*w).toFixed(2))+'" height="'+(+(32-2*w).toFixed(2))+'" rx="1" fill="url(#'+uid+'f)"/>';
+  var text='<text x="19" y="19" text-anchor="middle" dominant-baseline="central" font-family="\'Book Antiqua\',Georgia,serif" font-weight="700" font-size="'+fs+'"'
+    +(L*fs*0.62>27?' textLength="27" lengthAdjust="spacingAndGlyphs"':'')
+    +' fill="'+s.t+'" style="paint-order:stroke;stroke:'+s.o+';stroke-width:'+(+(fs*0.15).toFixed(2))+'px;stroke-linejoin:round">'+e(txt)+'</text>';
+  if(part==='text') return '<svg class="o-num" width="38" height="38" viewBox="0 0 38 38">'+text+'</svg>';
   return '<svg width="38" height="38" viewBox="0 0 38 38" style="filter:drop-shadow(calc(var(--ico-sx,.91px)*1.2) calc(var(--ico-sy,1.82px)*1.2) calc(var(--ico-blur,3.03px)*1.5) rgba(0,0,0,.75))">'
     +'<defs>'+grad('o',s.o,s.oh)+grad('f',s.f,s.fh)+'</defs>'
-    +'<rect x="3" y="3" width="32" height="32" rx="2" fill="url(#'+uid+'o)"/>'
-    +'<rect x="'+(+(3+w).toFixed(2))+'" y="'+(+(3+w).toFixed(2))+'" width="'+(+(32-2*w).toFixed(2))+'" height="'+(+(32-2*w).toFixed(2))+'" rx="1" fill="url(#'+uid+'f)"/>'
-    +'<text x="19" y="19" text-anchor="middle" dominant-baseline="central" font-family="\'Book Antiqua\',Georgia,serif" font-weight="700" font-size="'+fs+'"'
-    +(L*fs*0.62>27?' textLength="27" lengthAdjust="spacingAndGlyphs"':'')
-    +' fill="'+s.t+'" style="paint-order:stroke;stroke:'+s.o+';stroke-width:'+(+(fs*0.15).toFixed(2))+'px;stroke-linejoin:round">'+e(txt)+'</text></svg>';
+    +box+(part==='box'?'':text)+'</svg>';
 }
 /* Rebuilt through orbShapeByType, not patched in the DOM; only the stats cardOrbs gives are shifted, and a value such as * is left alone. */
 window.edOrbsHTMLShifted=function(c,delta){
@@ -761,11 +773,10 @@ window.edOrbsHTMLShifted=function(c,delta){
     var raw=String(o.value==null?'':o.value).trim();
     var n=(raw!==''&&/^-?\d+$/.test(raw))?parseInt(raw,10):null;
     if(d===0||n===null)
-      return "<div class='m-orb-slot'>"+faceOrbHTML(o.type,o.value)+"</div>";
+      return faceOrbSlotHTML(c,o.type,o.value);
     var badge="<span class='m-orb-delta"+(d<0?' neg':'')+"'>"
       +(d>0?'+':'−')+Math.abs(d)+"</span>";
-    return "<div class='m-orb-slot m-orb-mod'>"
-      +faceOrbHTML(o.type,String(n+d))+badge+"</div>";
+    return faceOrbSlotHTML(c,o.type,String(n+d),'m-orb-mod',badge);
   }).join('');
 };
 /* A Rebirth card's Health as a number, from the stats cardOrbs gives (Health, or Health and Arcane); null for a card with none. */
@@ -787,8 +798,8 @@ window.edOrbsHTMLHurt=function(c,dmg){
     var raw=String(o.value==null?'':o.value).trim();
     var n=/^-?\d+$/.test(raw)?parseInt(raw,10):null;
     if(!d||n===null||(o.type!=='health'&&o.type!=='health and arcane'))
-      return "<div class='m-orb-slot'>"+faceOrbHTML(o.type,o.value)+"</div>";
-    return "<div class='m-orb-slot m-orb-hurt'>"+faceOrbHTML(o.type,String(Math.max(0,n-d)))+"</div>";
+      return faceOrbSlotHTML(c,o.type,o.value);
+    return faceOrbSlotHTML(c,o.type,String(Math.max(0,n-d)),'m-orb-hurt');
   }).join('');
 };
 function orbs(c){ return cardOrbs(c).map(function(o){ return orbShapeByType(o.type,o.value); }).join(''); }

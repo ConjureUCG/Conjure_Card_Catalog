@@ -166,7 +166,7 @@ function buildFaceHTML(c, opts){
   var orbHtml='';
   if(!isEssence){
     var list=cardOrbs(c);
-    orbHtml=list.map(function(o){ return "<div class='m-orb-slot'>"+faceOrbHTML(o.type,o.value)+"</div>"; }).join('');
+    orbHtml=list.map(function(o){ return faceOrbSlotHTML(c,o.type,o.value); }).join('');
   }
   var rulesAlign='align-'+al.v+' just-'+al.h;
   /* Classes on .mcard, not <body>: see the note on TPL_DEFAULTS in ed2_core.js. */

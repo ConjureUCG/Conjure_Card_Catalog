@@ -84,6 +84,8 @@ body .mcard.fr.fr:not(.fr-upl).holo-pin .m-tl-panel{background:linear-gradient(v
 body .mcard.fr.fr .m-pin-holo{position:absolute;z-index:8;pointer-events:none;display:none;box-sizing:border-box;border:4px solid transparent;border-radius:7px;background:var(--holo-pin-img,none) border-box;background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);opacity:var(--holo-pin-a,0);mix-blend-mode:var(--holo-pin-blend,screen);-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude}
 body .mcard.fr.fr.holo-pin .m-pin-holo{display:block}
 body .mcard.fr.fr .m-pin-holo[data-box='type']{border:0;border-radius:0;-webkit-mask:none;mask:none}
+body .mcard.fr.fr .m-pin-holo[data-box='art']{z-index:5;border:0;border-radius:0;-webkit-mask:none;mask:none}
+body .mcard.fr.fr .m-pin-holo[data-box='orb']{z-index:auto;left:-4px;top:-4px;width:46px;height:46px;border:0;border-radius:0;--hl-w:92px;--hl-h:92px;--hl-x:-18.6px;--hl-y:-20.5px;-webkit-mask:var(--orb-rim) 0 0/100% 100% no-repeat;mask:var(--orb-rim) 0 0/100% 100% no-repeat}
 body .mcard.fr.fr-fa .m-art-holo{display:none}
 body .mcard.fr.fr-fa.holo-image .art-full::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--holo-image-img,none);background-size:var(--hl-w,auto) var(--hl-h,auto);background-position:var(--hl-x,0px) var(--hl-y,0px);opacity:var(--holo-image-a,0);mix-blend-mode:var(--holo-image-blend,screen)}
 body .mcard.fr.fr-fa.holo-fx-image-glitch .art-full::after{background-size:calc(var(--hl-w,100%) * 3.2) var(--hl-h,100%);--fx-anim:mHoloGlitch 1.7s steps(1,end) infinite}
@@ -107,6 +109,8 @@ body .mcard.fr.fr .m-orb-slot .o-galimg,body .tpp-icons .m-orb-slot .o-galimg{po
 body .mcard.fr.fr .m-orb-slot .o-galimg.o-haloimg,body .tpp-icons .m-orb-slot .o-galimg.o-haloimg{left:-82.89%;top:-82.89%;width:265.79%;height:265.79%;opacity:.5}
 body .mcard.fr.fr .m-orb-slot .o-sheen,body .tpp-icons .m-orb-slot .o-sheen{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:.8}
 body .mcard.fr.fr .m-orb-slot .o-ring,body .tpp-icons .m-orb-slot .o-ring{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+/* a numeral on a layer of its own (a card with Pinlines effects) stays over them; the Holo Effect lies in .m-orbs at 1 (holo_foil.css) */
+body .mcard.fr.fr .m-orb-slot svg.o-num,body .mcard.fr.fr .m-orb-slot .m-orb-img span{z-index:2}
 /* ===== depth, only where a face turns (the editor preview, the card window, Alt zoom on the board): the layers 5px apart, the stat icons 3px ===== */
 #edPvHost .mcard.fr,#mdi .mcard.fr,#tdZoom .mcard.fr,#edPvHost .mcard.fr .mcard-inner,#mdi .mcard.fr .mcard-inner,#tdZoom .mcard.fr .mcard-inner,#edPvHost .mcard.fr .m-art,#mdi .mcard.fr .m-art,#tdZoom .mcard.fr .m-art,#edPvHost .mcard.fr .m-mid,#mdi .mcard.fr .m-mid,#tdZoom .mcard.fr .m-mid,#edPvHost .mcard.fr .m-mana-bar,#mdi .mcard.fr .m-mana-bar,#tdZoom .mcard.fr .m-mana-bar,#edPvHost .mcard.fr .m-orbs,#mdi .mcard.fr .m-orbs,#tdZoom .mcard.fr .m-orbs,#edPvHost .mcard.fr .m-orb-slot,#mdi .mcard.fr .m-orb-slot,#tdZoom .mcard.fr .m-orb-slot,#edPvHost .mcard.fr .m-rules.has-ident,#mdi .mcard.fr .m-rules.has-ident,#tdZoom .mcard.fr .m-rules.has-ident,#edPvHost .mcard.fr .m-rules.has-ident .m-rsecs,#mdi .mcard.fr .m-rules.has-ident .m-rsecs,#tdZoom .mcard.fr .m-rules.has-ident .m-rsecs{transform-style:preserve-3d}
 #tdZoom .td-zoom-face,#tdZoom .mcard-fit,#tdZoom .mcard-scale{transform-style:preserve-3d}
@@ -118,6 +122,7 @@ body .mcard.fr.fr .m-orb-slot .o-ring,body .tpp-icons .m-orb-slot .o-ring{positi
 #edPvHost .mcard.fr .m-mana-bar,#mdi .mcard.fr .m-mana-bar,#tdZoom .mcard.fr .m-mana-bar,#edPvHost .mcard.fr .m-orbs,#mdi .mcard.fr .m-orbs,#tdZoom .mcard.fr .m-orbs,#edPvHost .mcard.fr .ring-lift,#mdi .mcard.fr .ring-lift,#tdZoom .mcard.fr .ring-lift,#edPvHost .mcard.fr .m-rules-rim,#mdi .mcard.fr .m-rules-rim,#tdZoom .mcard.fr .m-rules-rim,#edPvHost .mcard.fr .fa-edge,#mdi .mcard.fr .fa-edge,#tdZoom .mcard.fr .fa-edge{transform:translateZ(15px)}
 #edPvHost .mcard.fr .fa-scrim,#mdi .mcard.fr .fa-scrim,#tdZoom .mcard.fr .fa-scrim{transform:translateZ(5px)}
 #edPvHost .mcard.fr .m-pin-holo,#mdi .mcard.fr .m-pin-holo,#tdZoom .mcard.fr .m-pin-holo{transform:translateZ(15.2px)}
+#edPvHost .mcard.fr .m-pin-holo[data-box='art'],#mdi .mcard.fr .m-pin-holo[data-box='art'],#tdZoom .mcard.fr .m-pin-holo[data-box='art']{transform:translateZ(5.2px)}
 #edPvHost .mcard.fr.holo-border::before,#mdi .mcard.fr.holo-border::before,#tdZoom .mcard.fr.holo-border::before{transform:translateZ(15.3px)}
 #mdi .mcard-fit,#edPvHost .mcard-fit{overflow:visible}
 #edPvHost .mcard.fr .m-rules.has-ident .m-rsec.ident,#mdi .mcard.fr .m-rules.has-ident .m-rsec.ident,#tdZoom .mcard.fr .m-rules.has-ident .m-rsec.ident{transform:translateZ(4.6px)}
@@ -126,6 +131,11 @@ body .mcard.fr.fr .m-orb-slot .o-ring,body .tpp-icons .m-orb-slot .o-ring{positi
 #edPvHost .mcard.fr .m-orb-slot svg.o-mid2,#mdi .mcard.fr .m-orb-slot svg.o-mid2,#tdZoom .mcard.fr .m-orb-slot svg.o-mid2{transform:translateZ(calc(var(--orbS,3px)*2))}
 #edPvHost .mcard.fr .m-orb-slot .o-sheen,#mdi .mcard.fr .m-orb-slot .o-sheen,#tdZoom .mcard.fr .m-orb-slot .o-sheen{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) - .1px))}
 #edPvHost .mcard.fr .m-orb-slot .o-ring,#mdi .mcard.fr .m-orb-slot .o-ring,#tdZoom .mcard.fr .m-orb-slot .o-ring{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .1px))}
+#edPvHost .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb'],#mdi .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb'],#tdZoom .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb']{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .2px))}
+#edPvHost .mcard.fr .m-orb-slot svg.o-num,#mdi .mcard.fr .m-orb-slot svg.o-num,#tdZoom .mcard.fr .m-orb-slot svg.o-num{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .6px))}
+#edPvHost .mcard.fr .m-orb-slot .m-orb-delta,#mdi .mcard.fr .m-orb-slot .m-orb-delta,#tdZoom .mcard.fr .m-orb-slot .m-orb-delta{transform:translateZ(11px)}
+#edPvHost .mcard.fr .m-orb-slot .m-orb-img,#mdi .mcard.fr .m-orb-slot .m-orb-img,#tdZoom .mcard.fr .m-orb-slot .m-orb-img{transform-style:preserve-3d}
+#edPvHost .mcard.fr .m-orb-slot .m-orb-img span,#mdi .mcard.fr .m-orb-slot .m-orb-img span,#tdZoom .mcard.fr .m-orb-slot .m-orb-img span{transform:translateZ(.6px)}
 /* ===== a face wearing an uploaded frame image (fr-upl): the inner frame as the site drew it, no rim ===== */
 body .mcard.fr.fr-upl .mcard-inner{background:var(--frame-dark,var(--frame))!important;box-shadow:0 0 0 1.5px var(--ink-dark,#141418)!important}
 body .mcard.fr.fr-upl .m-rules-rim{display:none}

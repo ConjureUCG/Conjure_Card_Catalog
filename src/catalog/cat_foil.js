@@ -80,7 +80,34 @@ var CJ_FOIL=(function(){
     }
     return cut(d.join(' '));
   }
-  /* where each slot's layers go: the element they go in, its place on the card, and the shape they are cut to */
+  /* the art's outline, as the frame draws it (session 110): layers of their own, under the type line and the stats that cross it */
+  function artRing(card){
+    var a=card.querySelector('.m-art'), l=window.edArtLine&&edArtLine(card); if(!a||!a.offsetWidth||!l) return null;
+    var b=place(a,card), o=l[0], i=l[1]-l[0];
+    return {host:card,cls:'hx-on-art',clip:cut(rr(b[0]-o,b[1]-o,b[2]+2*o,b[3]+2*o,6+o)+' '+rr(b[0]+i,b[1]+i,b[2]-2*i,b[3]-2*i,6-i))};
+  }
+  /* the stat icons, whole (session 110): one pair of layers over the column, inside it, so it takes the icons' depth and lights nothing
+     under them; only the numerals stay over it, to be read. Cut to the icons' shapes, an uploaded icon to its own picture. */
+  function statIcons(card){
+    var col=card.querySelector('.m-orbs'), drawn='', masks=[], ys=[], x=0;
+    if(!col||!col.offsetWidth||!window.edOrbWhole) return null;
+    var c=place(col,card), top=null;
+    col.querySelectorAll('.m-orb-slot').forEach(function(s){
+      var b=place(s,card), im=s.querySelector('.m-orb-img img');
+      top=top||s.querySelector('svg.o-top'); x=b[0]; ys.push(b[1]);
+      if(!im){ drawn+='<svg x="'+(b[0]-4)+'" y="'+(b[1]-4)+'" width="46" height="46" viewBox="-4 -4 46 46">'+edOrbWhole(s.getAttribute('data-stat')||'')+'</svg>'; return; }
+      var k=Math.min(b[2]/(im.naturalWidth||1),b[3]/(im.naturalHeight||1)), w=(im.naturalWidth||1)*k, h=(im.naturalHeight||1)*k;
+      masks.push('url("'+(im.currentSrc||im.src).split('"').join('%22')+'") '+(b[0]+(b[2]-w)/2).toFixed(2)+'px '+(b[1]+(b[3]-h)/2).toFixed(2)+'px/'+w.toFixed(2)+'px '+h.toFixed(2)+'px no-repeat');
+    });
+    if(!ys.length) return null;
+    if(drawn) masks.push('url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+drawn+'</svg>')+'") 0 0/'+W+'px '+H+'px no-repeat');
+    /* where the card turns: just over the icons' own top layer, and under their numerals */
+    var up=top?(parseFloat(getComputedStyle(top.parentNode).getPropertyValue('--orbS'))||3)*(parseFloat(top.style.getPropertyValue('--orbN'))||1):0;
+    var y1=Math.min.apply(0,ys)-5, y2=Math.max.apply(0,ys)+43;
+    return {host:col,box:c,cls:'hx-on-stat',up:up+.4,mask:masks.join(','),clip:cut(rr(x-5,y1,48,y2-y1,0))};
+  }
+  /* where each slot's layers go: the element they go in, its place on the card, and the shape they are cut to. A list where a slot
+     has more than one: the pinlines' are on the boxes' frames, the art's outline and the stat icons. */
   function spots(card,slot){
     var kid=function(cls){ return [].filter.call(card.children,function(k){ return k.classList.contains(cls); })[0]; };
     var full=card.classList.contains('fr-fa'), upl=card.classList.contains('fr-upl'), bare=document.body.classList.contains('edge-none');
@@ -89,7 +116,7 @@ var CJ_FOIL=(function(){
       if(!art||card.querySelector('.m-art.empty')) return null;
       return {host:art,box:place(art,card),clip:full?cut(rr(0,0,W,H,16)):'none'};
     }
-    if(slot==='pin') return {host:card,clip:pins(card)};
+    if(slot==='pin') return [{host:card,clip:pins(card)},artRing(card),statIcons(card)].filter(Boolean);
     if(slot==='border'){
       if(bare) return null;
       return {host:card,clip:cut(full?rr(1.5,1.5,337,473,14.5)+' '+rr(5.5,5.5,329,465,10.5):rr(0,0,W,H,16)+' '+rr(8.1,8.1,323.8,459.8,10))};
@@ -161,17 +188,17 @@ var CJ_FOIL=(function(){
     var fcols=colsOf(card);
     var icons=iconsOf(fcols), n=seedOf(card), layers=[];
     want.forEach(function(w){
-      var at=spots(card,w.slot); if(!at) return;
-      ['glare','shine'].forEach(function(part){   /* the foil over the light on it, as there */
+      [].concat(spots(card,w.slot)||[]).forEach(function(at){ ['glare','shine'].forEach(function(part){   /* the foil over the light on it, as there */
         var d=document.createElement('div');
-        d.className='hx hx-'+part+' hx-'+w.fx+' hx-on-'+w.slot;
+        d.className='hx hx-'+part+' hx-'+w.fx+' '+(at.cls||'hx-on-'+w.slot);
         d.setAttribute('data-hx-col',fcols[0]||'grey'); d.setAttribute('aria-hidden','true');
         d.style.setProperty('--hx-a',w.a); d.style.setProperty('--hx-clip',at.clip);
+        if(at.mask){ d.style.webkitMask=at.mask; d.style.mask=at.mask; d.style.setProperty('--hx-up',at.up+'px'); }
         if(at.box){ d.style.setProperty('--hx-l',(-at.box[0]-(at.host.clientLeft||0))+'px'); d.style.setProperty('--hx-t',(-at.box[1]-(at.host.clientTop||0))+'px'); }
         if(w.fx==='nebular') d.style.setProperty('--hx-cosmosbg',(n%734)+'px '+((n>>>9)%1280)+'px');
         at.host.appendChild(d); layers.push(d);
         if(w.fx==='reverse'&&part==='shine') iconFoil(icons).then(function(u){ d.style.setProperty('--hx-foil',u); });
-      });
+      }); });
     });
     on={card:card,box:box,layers:layers,says:card.getAttribute('data-foil')};
     if(!same){

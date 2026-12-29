@@ -260,10 +260,11 @@ function frOrbGoldDefs(uid){
   return '<linearGradient id="'+uid+'gold" data-rot="1" gradientTransform="rotate(120 .5 .5)" x1=".5" y1="1" x2=".5" y2="0">'+frStops(FR_GOLD_STOPS)+'</linearGradient>';
 }
 /* the Leatherbound frame's brackets, gemless and bevelled, at a shape's top and bottom brackets */
-function frOrbBrackets(k,uid,L,w){
+function frOrbBrackets(k,uid,L,w,flat){
   L=L||6.2; w=w||3.0; var out=[];
   var piece=function(pts){
     var d='M '+pts.map(function(p){ return f2(p[0])+','+f2(p[1]); }).join(' L ');
+    if(flat) return '<path d="'+d+'" fill="none" stroke="#fff" stroke-width="'+f2(w)+'" stroke-linejoin="miter" stroke-linecap="round"/>';   /* its shape alone (FR_ORB_RIM) */
     return '<path d="'+d+'" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="'+f2(w+2.4)+'" stroke-linejoin="miter" stroke-linecap="round" transform="translate(-1 -1)"/>'
       +'<path d="'+d+'" fill="none" stroke="#2a1a06" stroke-opacity=".8" stroke-width="'+f2(w+2.4)+'" stroke-linejoin="miter" stroke-linecap="round" transform="translate(1 1)"/>'
       +'<path d="'+d+'" fill="none" stroke="url(#'+uid+'gold)" stroke-width="'+f2(w)+'" stroke-linejoin="miter" stroke-linecap="round"/>'
@@ -487,7 +488,7 @@ function frIdSuffix(markup,uid,sfx){
 }
 function frIsTuple(m){ return Array.isArray(m); }
 /* one stat in one style, as the layers of a .m-orb-slot; opt (frOrbTinted): col its own colour, apart the numeral on a layer
-   of its own, stretch every other layer to the slot's shape */
+   of its own, stretch every other layer to the slot's shape; pin, markup laid over the outline, the numeral over it */
 function frOrbSvg(type,value,uid,mode,opt){
   opt=opt||{};
   var s=String(value==null?'':value), isStar=s.trim()==='*', n=s.length;
@@ -541,8 +542,47 @@ function frOrbSvg(type,value,uid,mode,opt){
   }).join('');
   return frHaloHtml(halo)+'<svg class="o-base" width="38" height="38" viewBox="0 0 38 38"'+par+'><defs>'+defs+'</defs>'+base+'</svg>'+midHtml
     +'<svg class="o-top" width="38" height="38" viewBox="0 0 38 38"'+par+' style="overflow:visible;--orbN:'+orbn+'"><defs>'+frIdSuffix(defs,uid,'t')+'</defs>'+frIdSuffix(top,uid,'t')+'</svg>'
+    +(opt.pin?opt.pin.replace("style='","style='--orbN:"+orbn+';'):'')
     +(opt.apart?'<svg class="o-top o-num" width="38" height="38" viewBox="0 0 38 38" style="overflow:visible;--orbN:'+orbn+'"><defs>'+frIdSuffix(defs,uid,'n')+'</defs>'+frIdSuffix(numeral,uid,'n')+'</svg>':'');
 }
+/* ---- a stat icon's outline and its whole shape (session 110), white on nothing, as masks: the Pinlines set colours the outline
+   alone, its Holo Effect the whole icon. FR_ORB_RIM: each set's outline over the shape's path d, as the set draws it; '' for
+   Cabochon, which has none (its edge is the stone's own bevel). */
+var FR_ORB_RIM={
+  app:function(d){ return frRimStroke(d,3.6); },
+  stone:function(d){ return frRimStroke(d,5,1.02); },
+  arcane:function(d){ return frRimStroke(d,2.8); },
+  stars:function(d){ return frRimStroke(d,3.4); },
+  wax:function(d){ return frRimStroke(d,3); },
+  coin:function(d){ return '<path fill="#fff" fill-rule="evenodd" d="'+frScalePath(d,1.04)+' '+frScalePath(d,.89)+'"/>'; },
+  gem:function(){ return ''; },
+  bound:function(d,k){ return frRimStroke(d,1.9)+frOrbBrackets(k,'',0,0,true); },
+  ink:function(d,k){ var out=k==='atk'||k==='rng';   /* these two are drawn thicker, on the outside alone */
+    return frRimStroke(d,2.8,1.08)+(out?'<mask id="k"><path d="M-9-9H47V47H-9Z" fill="#fff"/><path d="'+frScalePath(d,1.08)+'" fill="#000"/></mask><g mask="url(#k)">'+frRimStroke(d,6.8,1.08)+'</g>':''); },
+  glass:function(d){ return frRimStroke(d,3.4); }
+};
+function frRimStroke(d,w,s){ return '<path d="'+(s?frScalePath(d,s):d)+'" fill="none" stroke="#fff" stroke-width="'+f2(w)+'" stroke-linejoin="round"/>'; }
+/* whole: the icon's shape filled as well. A combined stat is the top half of one shape and the bottom half of the circle, as it is drawn. */
+function frOrbCut(type,whole){
+  if(type==='damage type') return whole?'<rect x="3" y="3" width="32" height="32" rx="2" fill="#fff"/>':'';
+  var rim=FR_ORB_RIM[frOrbMode()]||FR_ORB_RIM.app;
+  var one=function(k){ var d=FR_ORB_PATH[k], r=rim(d,k); return (whole?'<path d="'+d+'" fill="#fff"/>':'')+r; };
+  var half=function(s,y){ return s&&'<svg x="-9" y="'+y+'" width="56" height="28.3" viewBox="-9 '+y+' 56 28.3">'+s+'</svg>'; };
+  return FR_FUSED[type]?half(one(FR_FUSED[type]),-9)+half(one('arc'),19):one(FR_ORB_KIND[type]||'arc');
+}
+function frSvgUrl(box,markup){ return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'">'+markup+'</svg>')+'")'; }
+/* the Pinlines set over an icon's outline; an icon with no outline of its own has none */
+function frOrbPinHTML(type,value){
+  if(!type||type==='blank'||type==='hidden'||(type!=='damage type'&&tplGet('orb:'+type))) return '';
+  var rim=type==='damage type'?dmgOrbRim(value):frOrbCut(type);
+  return rim?"<div class='m-pin-holo' data-box='orb' style='--orb-rim:"+frSvgUrl('-4 -4 46 46',rim)+"'></div>":'';
+}
+/* for the Holo Effect (cat_foil.js): the whole icon as white markup in its own 38px box, and the art outline's [out, width] on a face */
+window.edOrbWhole=function(type){ return frOrbCut(type,true); };
+window.edArtLine=function(card){
+  if(!card||card.classList.contains('fr-upl')||card.classList.contains('fr-fa')) return null;
+  var d=FR_DESIGNS[frCardKey(card)]; return d&&d.artLine||null;
+};
 /* A token on a Rebirth map, or the damage on a card with no Health (cat_rbgrid.js, cat_rbplay.js): the Arcane or the Health
    shape of the set in use, every layer of it, in a colour of its own, the text where the numeral goes. Never an uploaded
    icon (session 95). stretch: a token longer than it is wide is the shape drawn out to an oval. */
@@ -612,11 +652,12 @@ function frSiteFrameGrad(id,fcols){
 /* ---------------------------------------------------------------- the frames
    Each: skin(col,cols) - the variables set on .mcard; layers(col,uid,t,fcols,cols) - [[z, markup, depth]] decoration layers;
    extras(col,cols) - markup under the face; secPin(sc) - an identity section's border material in its own colour; secStyle(sc) -
-   more variables for a section; sheetAll - every layer of a box's background painted from the card-wide sheet. Colours are
+   more variables for a section; sheetAll - every layer of a box's background painted from the card-wide sheet; artLine - the
+   art's outline as [how far out from the art box it starts, how wide it is], none on Scroll, for the Pinlines set. Colours are
    names from FR_COLS: col the card's first, cols all of them, blended along the sheet by frPalAt where a part takes the colour. */
 var FR_DESIGNS={};
 /* Default: the frame the catalog draws today, on the shared layer layout, with the art outlined the way the text box is */
-FR_DESIGNS.classic={orb:'app',
+FR_DESIGNS.classic={orb:'app',artLine:[0,4],
   skin:function(col){ return {}; },
   layers:function(col,uid,t,fcols){
     var idp=uid, defs=frSiteFrameGrad(idp+'fr',fcols);
@@ -631,7 +672,7 @@ function frInlay(d,idp,w){
     +'<path d="'+d+'" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".4" transform="translate(-.35 -.35)"/>';
 }
 /* the Inlaid boxes' fill: the parchment at 55% over the card-wide iron, stop by stop, 15% brighter */
-FR_DESIGNS.inlaid={orb:'stone',sheetAll:true,
+FR_DESIGNS.inlaid={orb:'stone',artLine:[3.35,2.9],sheetAll:true,
   skin:function(col,cols){ var P=frPalAt(cols);
     return {'--frame':frIronCss(),'--pin':frIronCss(),'--frame-dark':'linear-gradient(180deg,'+frMix(P(FR_DARK,0),P(FR_DEEP,0),.22)+','+frMix(P(FR_DARK,1),'#000',.3)+')',
       '--ink-dark':'#0c0d10','--m-panel':'rgba(255,251,240,.55)','--m-ink':'#1c140a','--m-meta-ink':'#f0e6d2','--m-bevel':'rgba(255,255,255,.35)','--m-rule':'rgba(90,60,20,.4)'};
@@ -653,7 +694,7 @@ FR_DESIGNS.inlaid={orb:'stone',sheetAll:true,
 /* Arcanic: smoky steel, a luminous channel of the colour round the border and inside every box, dark glass panels */
 var FR_ARC_LUM=1.5;
 function frArcGlow(d,idp,w){ return frGlowPath(d,idp,w*2,FR_ARC_LUM,'lumb'); }
-FR_DESIGNS.arcane={orb:'arcane',
+FR_DESIGNS.arcane={orb:'arcane',artLine:[6,4.8],
   skin:function(col,cols){
     var J=frJewelAt(cols), j=J(.5), g='rgba(6,8,14,.86)';
     return {'--frame':frSteelCss(),'--pin':frGlassCss(g),'--m-panel':'rgba(6,8,14,0)',
@@ -690,7 +731,7 @@ function frStarfield(cols,G){
   for(i=0;i<160;i++){ out.push('<circle cx="'+f1(ix+2+r()*(iw-4))+'" cy="'+f1(iy+2+r()*(ih-4))+'" r=".3" fill="#fff" fill-opacity="'+(.15+.5*r()).toFixed(2)+'"/>'); }
   return out.join('');
 }
-FR_DESIGNS.stellar={orb:'stars',
+FR_DESIGNS.stellar={orb:'stars',artLine:[2.3,3.05],
   skin:function(col,cols){
     var g='rgba(8,10,16,.72)', J=frJewelAt(cols);
     return {'--frame':'linear-gradient(#0b0d16,#0b0d16)',
@@ -722,7 +763,7 @@ function frRuneBand(){
   for(y=26;y<FR_H-26;y+=step){ place(m,y,-90); place(FR_W-m,y,90); }
   return out.join('');
 }
-FR_DESIGNS.stone={orb:'stone',
+FR_DESIGNS.stone={orb:'stone',artLine:[2.05,1.8],
   skin:function(col,cols){
     var st=frStoneCss(cols);
     return {'--frame':st,'--pin':st,'--frame-dark':'linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.34)),'+st,
@@ -822,7 +863,7 @@ function frSeme(idp,t){
   var body='<g mask="url(#'+idp+'seme)" clip-path="url(#'+idp+'semeclip)"><rect x="0" y="'+(y0-sz-1)+'" width="'+FR_W+'" height="'+(FR_H-y0+sz+1)+'" fill="url(#'+idp+'semetile)"/></g>';
   return [defs,body];
 }
-FR_DESIGNS.sevenfold={orb:'coin',
+FR_DESIGNS.sevenfold={orb:'coin',artLine:[2.6,2],
   skin:function(col,cols){
     var L=frTexCss('leather');
     return {'--frame':frDyeCss(cols)+L,'--frame-dark':'linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),'+L,'--pin':frHaloCss(cols),'--m-panel':'rgba(22,13,6,.90)',
@@ -889,7 +930,7 @@ function frNebStars(seed){
   return out.join('');
 }
 function frNebEdge(d,w){ return '<path d="'+d+'" fill="none" stroke="#06081a" stroke-opacity=".85" stroke-width="'+f2(w+1.2)+'"/>'; }
-FR_DESIGNS.nebula={orb:'stars',
+FR_DESIGNS.nebula={orb:'stars',artLine:[3.4,3],
   skin:function(col,cols){
     var g='rgba(6,8,20,.15)', none='rgba(6,8,20,0)', pn=frNebPanel(cols);
     return {'--frame':none,'--frame-dark':none,'--pin':frGlassCss(g),'--m-panel':pn,'--tl-bg':pn,'--ink-dark':g,
@@ -979,8 +1020,9 @@ function frPhHTML(fcols){
   return "<div class='m-art-ph' style='--n:"+cols.length+"'>"+(g?"<div class='m-ph-em'>"+g+"</div>":'')+"</div>";
 }
 /* the Pinlines highlight (session 92): an overlay per box, placed over the frame's own box lines by frPlacePinHolo, so the
-   slot reads alike on every frame: a 4px ring on the name and rules boxes, the type line's band in its own polygon */
-function frPinHoloHTML(){ return "<div class='m-pin-holo' data-box='name'></div><div class='m-pin-holo' data-box='type'></div><div class='m-pin-holo' data-box='rules'></div>"; }
+   slot reads alike on every frame: a 4px ring on the name and rules boxes, the type line's band in its own polygon, and
+   (session 110) the art's outline where the frame draws it. The stat icons' outlines carry their own (faceOrbSlotHTML). */
+function frPinHoloHTML(){ return ['name','type','rules','art'].map(function(k){ return "<div class='m-pin-holo' data-box='"+k+"'></div>"; }).join(''); }
 /* the Background highlight's sheen, in the field's own shape (frDecorateCard moves it over the frame's field layers) */
 function frBgHoloHTML(){ return "<div class='m-bg-holo'></div>"; }
 /* the layers under the face: the inner frame's fill, the border's shade and lift, a frame's own extras (Nebula's sky), and the
@@ -994,13 +1036,21 @@ function frExtrasHTML(fcols,art,holo){
     +"<div class='art-full'"+(art?" style='background-image:"+e(cssUrl(art))+"'":'')+"></div><div class='fa-edge'><i></i></div><div class='fa-scrim'></div>"
     +(holo.pin?frPinHoloHTML():'')+(holo.bg?frBgHoloHTML():'');
 }
-/* a stat on the face: an uploaded icon as ever; else the stat in the icon set in use */
-function faceOrbHTML(type,value){
+/* a stat on the face: an uploaded icon as ever; else the stat in the icon set in use. on, for a card with a Pinlines set or Holo
+   Effect: its numeral goes on a layer of its own over them, and on.pin (frOrbPinHTML) lies between that and the outline. */
+function faceOrbHTML(type,value,on){
   if(!type||type==='blank'||type==='hidden') return '';
   /* a Type stat is the same square in every icon set: its Damage Type's pill colours (dmgOrbSVG) */
-  if(type==='damage type') return orbShapeByType(type,value);
+  if(type==='damage type') return on?dmgOrbSVG(value,'box')+on.pin+dmgOrbSVG(value,'text'):orbShapeByType(type,value);
   if(tplGet('orb:'+type)) return orbShapeByType(type,value);
-  return frOrbSvg(type,value,frUid(),frOrbMode());
+  return frOrbSvg(type,value,frUid(),frOrbMode(),on?{apart:true,pin:on.pin}:null);
+}
+/* one of a card's stats as a slot of its .m-orbs. The slot says which stat it holds, for the Holo Effect cut to the icons'
+   shapes (cat_foil.js); a card with a Pinlines set has it on each icon's outline (session 110). */
+function faceOrbSlotHTML(c,type,value,cls,badge){
+  var h=holoOf(c), f=foilOf(c), pin=h&&h.pin;
+  return "<div class='m-orb-slot"+(cls?' '+cls:'')+"' data-stat='"+e(type)+"'>"
+    +faceOrbHTML(type,value,pin||(f&&f.pin)?{pin:pin?frOrbPinHTML(type,value):''}:null)+(badge||'')+'</div>';
 }
 /* ---------------------------------------------------------------- measuring the face, after fitFace has laid it out */
 function frOffs(el,stop){
@@ -1138,16 +1188,21 @@ function frDecorateCard(card){
    as its rim is; the type line's in the band's own polygon, read off the type line's frame layer */
 function frPlacePinHolo(card,G){
   var ov=frChildren(card,'m-pin-holo'); if(!ov.length) return;
-  var box={name:G.name,type:G.type,rules:G.rules};
+  var box={name:G.name,type:G.type,rules:G.rules}, line=window.edArtLine(card), a=G.art;
+  if(line&&a&&a[2]&&a[3]) box.art=[a[0]-line[0],a[1]-line[0],a[2]+2*line[0],a[3]+2*line[0]];
   ov.forEach(function(o){
     var k=o.getAttribute('data-box'), r=box[k];
     if(!r||!r[2]){ o.style.display='none'; return; }
+    /* the art's ring goes over the frame's own layers, just drawn, and stays under the type line and the stats */
+    if(k==='art') card.appendChild(o);
     o.style.display=''; o.style.left=r[0]+'px'; o.style.top=r[1]+'px'; o.style.width=r[2]+'px'; o.style.height=r[3]+'px';
     /* drawn from its border box: its part of the card's sheet (alignFrameGradients) */
     o.style.setProperty('--hl-x',(-r[0])+'px'); o.style.setProperty('--hl-y',(-r[1])+'px');
     var cp='';
     if(k==='type'){ try{ cp=frTypeBand(card.querySelector('.m-typeline')); }catch(_){} }
     else if(k==='rules'){ var rim=card.querySelector('.m-rules-rim'); if(rim) cp=rim.style.clipPath; }
+    /* cut to the line, not a border: a border is drawn in whole pixels, and a line of 2.9 would be 2 */
+    else if(k==='art'){ var R=FR_R_ART+line[0], w=line[1]; cp='path(evenodd,"'+frRR(0,0,r[2],r[3],R)+' '+frRR(w,w,r[2]-2*w,r[3]-2*w,Math.max(R-w,0))+'")'; }
     o.style.clipPath=(cp&&cp!=='none')?cp:'';
   });
 }
@@ -1629,21 +1684,16 @@ function tppDiceHTML(){
       return "<button type='button' class='nb nb-s tpp-dchip"+(on?' on':'')+"' aria-pressed='"+(on?'true':'false')+"' data-tpp-dkind='"+n+"'>D"+n+"</button>"; }).join('')
     +"</div><button type='button' class='nb nb-gold nb-m tpp-droll' data-tpp-droll='1'>Roll</button></div></div>";
 }
-/* a look that wears a sleeve: its Gradient list, as a sleeve on the Card Back has (cat_dice3d.js cjDiceGrad, the author);
-   a look made to take a colour: its Color list, "Default" (each kind its own colour) and the game's colours, or
-   Gemstone's stones (cat_dice3d.js cjDiceColorChoices, the author, session 101), "Original" first for a look with
-   colours of its own; and a look made for a gradient its Gradient list, "None" first, its Color list greyed while a
-   gradient is picked (a gradient is over the colour) */
+/* the picked look's one list (the author, session 110): "Default", its colours or Gemstone's stones, then the highlight
+   gradients under their own heading (cat_dice3d.js cjDiceChoices); nothing for a look with nothing to pick */
 function tppDiceGradHTML(k){
-  var g=typeof window.cjDiceGrad==='function'?window.cjDiceGrad(k):'', out='', sl=typeof window.cjDiceSleeve==='function'&&!!window.cjDiceSleeve(k);
-  if(g) out+="<label class='tpp-dgradl'><span>Gradient</span><select class='tpp-dgrad' data-tpp-dgrad='"+e(k)+"' aria-label='Gradient'>"
-    +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(x===g?' selected':'')+">"+e(x==='none'&&!sl?'None':window.cjGradName(x))+"</option>"; }).join('')
-    +"</select></label>";
-  var ch=typeof window.cjDiceColorChoices==='function'?window.cjDiceColorChoices(k):null, c=ch?window.cjDiceColor(k):'', off=!!g&&g!=='none'&&!sl;
-  if(ch) out+="<label class='tpp-dgradl'><span>Color</span><select class='tpp-dcolor' data-tpp-dcolor='"+e(k)+"' aria-label='Color'"+(off?" disabled title='A gradient is picked'":'')+">"
-    +ch.map(function(x){ return "<option value='"+e(x[0])+"'"+(x[0]===c?' selected':'')+">"+e(x[1])+"</option>"; }).join('')
-    +"</select></label>";
-  return out;
+  var ch=typeof window.cjDiceChoices==='function'?window.cjDiceChoices(k,frHlKeys()):null, on=ch?window.cjDicePick(k):'';
+  if(!ch) return '';
+  return "<label class='tpp-dgradl'><span>Color</span><select class='tpp-dcolor' data-tpp-dcolor='"+e(k)+"' aria-label='Color'>"
+    +ch.map(function(s){
+      var o=s.items.map(function(x){ return "<option value='"+e(x[0])+"'"+(x[0]===on?' selected':'')+">"+e(x[1])+"</option>"; }).join('');
+      return s.name?"<optgroup label='"+e(s.name)+"'>"+o+"</optgroup>":o;
+    }).join('')+"</select></label>";
 }
 var FR_DPV=null;
 function tppDicePv(root){
@@ -1741,18 +1791,8 @@ function tppBind(body){
   /* a sleeve's Gradient list (session 101) */
   body.addEventListener('change',function(e){
     var s=e.target;
-    /* a dice look's Color list: the look in that colour from now on, thrown to show it */
-    if(s.classList&&s.classList.contains('tpp-dcolor')){ if(window.cjDiceSetColor(s.getAttribute('data-tpp-dcolor'),s.value)&&FR_DPV) FR_DPV.roll(); return; }
-    /* a dice look's Gradient list (a sleeve's, or a look made for one): the look in it from now on, thrown to show it */
-    if(s.classList&&s.classList.contains('tpp-dgrad')){
-      var dk=s.getAttribute('data-tpp-dgrad');
-      if(!window.cjDiceSetGrad(dk,s.value)) return;
-      /* the Color list greyed while a gradient is over it (a sleeve's look has none) */
-      var dc=s.closest('.tpp-dgradrow'), cs=dc&&dc.querySelector('.tpp-dcolor');
-      if(cs){ cs.disabled=s.value!=='none'; if(cs.disabled) cs.title='A gradient is picked'; else cs.removeAttribute('title'); }
-      if(FR_DPV) FR_DPV.roll();
-      return;
-    }
+    /* a dice look's list: the look in that colour, stone or gradient from now on, thrown to show it */
+    if(s.classList&&s.classList.contains('tpp-dcolor')){ if(window.cjDiceSetPick(s.getAttribute('data-tpp-dcolor'),s.value)&&FR_DPV) FR_DPV.roll(); return; }
     if(!s.classList||!s.classList.contains('tpp-sgrad')) return;
     window.edSetBack('sl-'+s.getAttribute('data-tpp-sfam')+'-'+s.value);
   });
@@ -1761,7 +1801,7 @@ function tppBind(body){
       if(e.key==='Enter'){ e.preventDefault(); var a=body.querySelector('[data-tpp-gear-add]'); if(a) tppGear(a); }
       return;
     }
-    if(e.target.classList&&(e.target.classList.contains('tpp-sgrad')||e.target.classList.contains('tpp-dgrad')||e.target.classList.contains('tpp-dcolor'))) return;
+    if(e.target.classList&&(e.target.classList.contains('tpp-sgrad')||e.target.classList.contains('tpp-dcolor'))) return;
     if(e.key!=='Enter'&&e.key!==' ') return;
     var t=e.target.closest('.tpp-opt'); if(!t) return;
     e.preventDefault(); tppPick(t);
