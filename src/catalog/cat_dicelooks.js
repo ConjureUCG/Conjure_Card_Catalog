@@ -11,7 +11,7 @@
 var CJ_DICE_LOOKS = [
   {
     "key": "sleeve-molten",
-    "name": "Molten Metal",
+    "name": "Metal",
     "base": "glass",
     "look": {
       "sleeve": "molten",

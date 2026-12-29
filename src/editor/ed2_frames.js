@@ -1481,7 +1481,7 @@ var NebSky=(function(){
     var q=card.__nebq||[0.5,0.5,120]; if(st.last===q.join(',')) return;
     draw(card,q);
   }
-  function is3D(card){ return !!(card.closest&&card.closest('#edPvHost,#mdi,#tdZoom')); }
+  function is3D(card){ return !!(card.closest&&card.closest('#edPvHost,#mdi,#tdZoom,#tppPv')); }
   /* a card just laid out: a shared still picture, or its own canvases where it can turn */
   function apply(card){
     if(!frChildren(card,'neb').length) return;
@@ -1589,8 +1589,8 @@ function frLookChanged(what){
 }
 window.edFrameBoot=function(){ try{ frGalLoad(); }catch(_){} try{ frNoiseDefs(); }catch(_){} };
 
-/* ===== The Templates page (#tplPageBody): a card preview with Flip under it, then Card Frame and Card Back side by side; under them
-   Stat Icons and Dice side by side; Adjustments on the Card Frame heading's row (the author, session 111) =====
+/* ===== The Templates page (#tplPageBody): Card Frame and Card Back side by side with the card preview between them, Adjustments over
+   it, Flip and the picked sleeve's Gradient list under it (the author, session 112); under them Stat Icons and Dice side by side =====
    The old Templates window (guides, uploads, custom icons) stays as it was, behind Adjustments. Since session 92 the page has no
    jump bar and no Art section: Full art is a card's own option in the editor's art row. */
 var TPP_SECS=[['frame','Card Frame'],['back','Card Back'],['orbs','Stat Icons']];
@@ -1633,8 +1633,7 @@ function tppMetalRow(what){
 }
 function tppFramesHTML(){
   var c=frSampleCard();
-  return tppHead('frame','Card Frame',FR_KEYS.length,tppEdgeRow()+tppMetalRow('frame')
-      +"<button type='button' class='nb nb-gold nb-s tpp-adj' onclick='edOpenTemplates()'>Adjustments</button>")+"<div class='tpp-grid tpp-frames'>"
+  return tppHead('frame','Card Frame',FR_KEYS.length,tppEdgeRow()+tppMetalRow('frame'))+"<div class='tpp-grid tpp-frames' data-tpp-room='8'>"
     +FR_KEYS.map(function(k){
       var face='';
       if(c){ try{ face=frWithLook({frame:k},function(){ return buildFaceHTML(c,{}); }); }catch(_){ face=''; } }
@@ -1652,29 +1651,66 @@ function tppOrbRow(mode){
 function tppOrbsHTML(){
   var own=FR_ORB_OF[frFrameKey()]||'app';
   var list=[['','Frame’s own ('+FR_ORB_NAMES[own]+')',own]].concat(FR_ORB_SETS.map(function(k){ return [k,FR_ORB_NAMES[k],k]; }));
-  return tppHead('orbs','Stat Icons',FR_ORB_SETS.length,tppMetalRow('orbs'))+"<div class='tpp-grid tpp-orbsets'>"
+  return tppHead('orbs','Stat Icons',FR_ORB_SETS.length,tppMetalRow('orbs'))+"<div class='tpp-grid tpp-orbsets' data-tpp-room='11'>"
     +list.map(function(e){ return tppOpt('orbs',e[0],FR_LOOK.orbs===e[0],tppOrbRow(e[2]),e[1]); }).join('')+"</div>";
 }
 function tppBackHTML(){
   var list=window.CB_LIST||[], cur=FR_LOOK.back||frBackDefault();
-  /* the sleeves after the backs (session 101): each wears the gradient last picked for it, and the one in use carries the Gradient list */
+  /* the sleeves after the backs (session 101): each wears the gradient last picked for it; the one in use has its list under the preview */
   var fams=typeof window.CJ_SLEEVES!=='undefined'?window.CJ_SLEEVES:[], curS=fams.length?window.cjSleeveOf(cur):null, mem=frSleeveGrads();
   var sl=fams.map(function(f){
     var g=curS&&curS.fam===f.key?curS.grad:(mem[f.key]||'none'), k=window.cjBackNow('sl-'+f.key+'-'+g);
     if(!window.cjSleeveOf(k)) k='sl-'+f.key+'-none';
     window.cjSleeveCss(k);
-    var on=cur===k, pick=on?"<select class='tpp-sgrad' data-tpp-sfam='"+f.key+"' aria-label='Gradient'>"
-      +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(k==='sl-'+f.key+'-'+x?' selected':'')+">"+e(window.cjGradName(x))+"</option>"; }).join('')+"</select>":'';
-    return tppOpt('back',k,on,"<span class='tpp-back cbk-tok cbk-tok-"+k+"'></span>",f.name,pick);
+    return tppOpt('back',k,cur===k,"<span class='tpp-back cbk-tok cbk-tok-"+k+"'></span>",f.name);
   });
-  return tppHead('back','Card Back',list.length+fams.length)+"<div class='tpp-grid tpp-backs'>"
+  return tppHead('back','Card Back',list.length+fams.length)+"<div class='tpp-grid tpp-backs' data-tpp-room='10'>"
     +list.map(function(b){
       return tppOpt('back',b.key,cur===b.key,"<span class='tpp-back cbk-tok cbk-tok-"+b.key+"'></span>",b.name);
     }).join('')+sl.join('')+"</div>";
 }
+/* the Gradient list of the sleeve in use, under Flip (the author, session 112); nothing for a back without one */
+function tppSleeveGradHTML(){
+  var s=typeof window.CJ_SLEEVES!=='undefined'&&typeof window.cjSleeveOf==='function'?window.cjSleeveOf(FR_LOOK.back||frBackDefault()):null;
+  if(!s||s.back||!window.CJ_SLEEVES.some(function(f){ return f.key===s.fam; })) return '';
+  return "<select class='tpp-sgrad' data-tpp-sfam='"+s.fam+"' aria-label='Gradient'>"
+    +['none'].concat(frHlKeys()).map(function(x){ return "<option value='"+x+"'"+(s.grad===x?' selected':'')+">"+e(window.cjGradName(x))+"</option>"; }).join('')+"</select>";
+}
+/* What a section takes up on the page is what its first tiles take (data-tpp-room: the frames, backs and icon sets there were when the
+   author asked, session 112): any more are scrolled to inside it. And its names are on one line each, all in the one size at which the
+   longest fits. Run again when the page's width changes. */
+function tppRoom(root){
+  root.querySelectorAll('.tpp-grid[data-tpp-room]').forEach(function(g){
+    var opts=g.children, n=+g.getAttribute('data-tpp-room'), more=opts.length>n, names=[].slice.call(g.querySelectorAll('.tpp-name'));
+    g.classList.remove('tpp-more');
+    g.style.maxHeight=g.style.gridTemplateColumns=''; g.style.setProperty('--tpp-fs','');
+    if(!g.clientWidth) return;
+    if(more){
+      var top=g.getBoundingClientRect().top, b=0, cols=getComputedStyle(g).gridTemplateColumns.split(' ').length;
+      for(var i=0;i<n;i++) b=Math.max(b,opts[i].getBoundingClientRect().bottom);
+      g.classList.add('tpp-more');
+      g.style.maxHeight=Math.ceil(b-top)+'px'; g.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+    }
+    var k=1; names.forEach(function(s){ if(s.scrollWidth>s.clientWidth&&s.clientWidth) k=Math.min(k,s.clientWidth/s.scrollWidth); });
+    if(k<1) g.style.setProperty('--tpp-fs',Math.max(8,Math.floor(parseFloat(getComputedStyle(names[0]).fontSize)*k*10-1)/10)+'px');
+  });
+}
+var FR_ROOM_RO=null;
+function tppRoomWatch(body){
+  if(FR_ROOM_RO||typeof ResizeObserver==='undefined') return;
+  var w=0; FR_ROOM_RO=new ResizeObserver(function(){ var n=body.clientWidth; if(n&&n!==w){ w=n; tppRoom(body); } });
+  FR_ROOM_RO.observe(body);
+  /* a name's width is not known before its letters are here */
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ tppRoom(body); });
+}
+/* a section drawn again keeps the place it was scrolled to */
+function tppRedraw(sec,html){
+  var g=sec.querySelector('.tpp-grid'), at=g?g.scrollTop:0; sec.innerHTML=html;
+  tppRoom(sec); g=sec.querySelector('.tpp-grid'); if(g&&at) g.scrollTop=at;
+}
 /* The Dice section (session 101): the dice a player uses (cat_dice3d.js), a chip each, and a tray Roll throws them in; All throws one
-   of each (the author). Everything in it is in the same three columns (the author, session 111): the looks, the tray across them,
-   All, D4 D6 D8, D10 D12 D20 and Roll; the picked look's colours beside the heading. */
+   of each (the author). The looks are in five columns, All, the six dice and Roll in one row of eight (the author, session 112); the
+   picked look's colours beside the heading. */
 function tppDiceHTML(){
   var list=window.CJ_DICE||[], cur=typeof window.cjDiceKey==='function'?window.cjDiceKey():'';
   if(!list.length) return '';
@@ -1724,12 +1760,38 @@ function tppDice(t){
   if(FR_DPV) FR_DPV.set(k);
   return true;
 }
-/* The card preview at the page's far left (the author, session 111): the template in use, its front (a card in the frame and icons
-   in use) or its back (live, as before), and Flip turns it over. Picking a frame or icons shows the front, picking a back the back.
-   Both sides lean under the pointer (cat_sleeves.js cjBackPreview). */
-var FR_BPV_STOP=null, FR_PV_BACK=false;
+/* The card preview between Card Frame and Card Back (the author, session 112): the template in use, its front (a card in the frame and
+   icons in use) or its back (live, as before), and Flip turns it over. Picking a frame or icons shows the front, picking a back the
+   back. Both sides lean under the pointer (cat_sleeves.js cjBackPreview), and the front is a turning face like the card window's:
+   #tppPv is one of the hosts with depth (make_frames_css.py D3), a live sky (NebSky) and Holo Effects (cat_foil.js), lit by tppLight. */
+var FR_BPV_STOP=null, FR_PV_BACK=false, FR_PV_FLAT=0;
 function tppPvHTML(){
-  return "<div class='tpp-bpv' aria-hidden='true'></div><button type='button' class='nb nb-gold nb-m tpp-flip' data-tpp-flip='1'>Flip</button>";
+  return "<button type='button' class='nb nb-gold nb-s tpp-adj' onclick='edOpenTemplates()'>Adjustments</button>"
+    +"<div class='tpp-bpv' id='tppPv' aria-hidden='true'></div><button type='button' class='nb nb-gold nb-m tpp-flip' data-tpp-flip='1'>Flip</button>"
+    +"<div class='tpp-pvgrad'>"+tppSleeveGradHTML()+"</div>";
+}
+/* The front's light for a lean of nx, ny (-1..1), as the board's zoom has it (tdAltHolo in cat_testdeck.js): the gradients, the icons'
+   shadows, the frame's lines, the galaxies, the sky and the metal. At rest, as it is drawn. */
+function tppLight(box,nx,ny){
+  var card=box.querySelector('.mcard'), rest=!nx&&!ny; if(!card) return;
+  /* its layers have depth from the lean's start to the end of its way back (.cbk-pv-in's transition) */
+  clearTimeout(FR_PV_FLAT);
+  if(!rest) box.classList.add('tpp-lean'); else FR_PV_FLAT=setTimeout(function(){ box.classList.remove('tpp-lean'); },160);
+  if(rest){
+    ['--holo-ang','--ico-sx','--ico-sy'].forEach(function(p){ card.style.removeProperty(p); });
+    card.querySelectorAll('linearGradient[data-rot]').forEach(function(g){ g.setAttribute('gradientTransform',ORB_ANG); });
+    frameTiltReset(card);
+  } else {
+    var px=nx/2+.5, py=ny/2+.5, ang=Math.round(90+(px-.5)*220+(py-.5)*90);
+    card.style.setProperty('--holo-ang',ang+'deg');
+    card.style.setProperty('--ico-sx',(0.91-(px-.5)*4.8).toFixed(2)+'px');
+    card.style.setProperty('--ico-sy',(1.82-(py-.5)*4.8).toFixed(2)+'px');
+    card.querySelectorAll('linearGradient[data-rot]').forEach(function(g){ g.setAttribute('gradientTransform','rotate('+ang+' .5 .5)'); });
+    frameTilt(card,px,py,ang);
+  }
+  if(typeof window.frMetalTilt==='function') window.frMetalTilt(box,rest?null:nx,rest?null:ny);
+  /* and its Holo Effects (cat_foil.js) */
+  if(window.CJ_FOIL&&CJ_FOIL.worn()===card){ if(rest) CJ_FOIL.rest(); else CJ_FOIL.point(nx/2+.5,ny/2+.5); }
 }
 function tppCardPv(root){
   if(FR_BPV_STOP){ FR_BPV_STOP(); FR_BPV_STOP=null; }
@@ -1742,11 +1804,12 @@ function tppCardPv(root){
   box.innerHTML="<div class='cbk-pv-in'><div class='mcard-fit'><div class='mcard-scale'>"+face+"</div></div></div>";
   var fit=box.querySelector('.mcard-fit');
   if(face&&typeof scaleFaceIn==='function'){ try{ scaleFaceIn(fit); }catch(_){} }
-  FR_BPV_STOP=typeof window.cjTiltIn==='function'?window.cjTiltIn(box):null;
+  FR_BPV_STOP=typeof window.cjTiltIn==='function'?window.cjTiltIn(box,function(nx,ny){ tppLight(box,nx,ny); }):null;
 }
-/* the preview on this side, turned over edge on if it was on the other */
-function tppTurn(back){
-  var pv=document.querySelector('#tplPageBody .tpp-pv'), box=pv&&pv.querySelector('.tpp-bpv'), turned=FR_PV_BACK!==!!back;
+/* the preview on this side, turned over edge on: if it was on the other, and for a frame or a back newly picked (flip; the author,
+   session 112) */
+function tppTurn(back,flip){
+  var pv=document.querySelector('#tplPageBody .tpp-pv'), box=pv&&pv.querySelector('.tpp-bpv'), turned=!!flip||FR_PV_BACK!==!!back;
   FR_PV_BACK=!!back;
   if(!box) return;
   var still=!turned||typeof box.animate!=='function'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
@@ -1796,13 +1859,15 @@ function tppFitFaces(root){
 window.edRenderTplPage=function(){
   var body=document.getElementById('tplPageBody');
   if(!body) return;
-  body.innerHTML="<div class='tpp-two tpp-three'><div class='tpp-pv'>"+tppPvHTML()+"</div>"
-    +"<div class='tpp-sec' data-tpp-sec='frame'>"+tppFramesHTML()+"</div>"
+  body.innerHTML="<div class='tpp-two tpp-three'><div class='tpp-sec' data-tpp-sec='frame'>"+tppFramesHTML()+"</div>"
+    +"<div class='tpp-pv'>"+tppPvHTML()+"</div>"
     +"<div class='tpp-sec' data-tpp-sec='back'>"+tppBackHTML()+"</div></div>"
     +"<div class='tpp-two'><div class='tpp-sec' data-tpp-sec='orbs'>"+tppOrbsHTML()+"</div>"
     +"<div class='tpp-sec' data-tpp-sec='dice'>"+tppDiceHTML()+"</div></div>"
     +(window.REBIRTH?"<div class='tpp-sec' data-tpp-sec='gear'>"+tppGearHTML()+"</div>":"");
   tppBind(body);
+  tppRoom(body);
+  tppRoomWatch(body);
   tppFitFaces(body);
   tppCardPv(body);
   tppDicePv(body);
@@ -1819,7 +1884,7 @@ function tppPick(el){
 function tppBind(body){
   if(body.__tpp) return; body.__tpp=1;
   body.addEventListener('click',function(e){ if(e.target.closest('[data-tpp-flip]')){ tppTurn(!FR_PV_BACK); return; } if(tppGear(e.target)) return; if(tppDice(e.target)) return; tppPick(e.target); });
-  /* a sleeve's Gradient list (session 101) */
+  /* the sleeve's Gradient list (session 101) */
   body.addEventListener('change',function(e){
     var s=e.target;
     /* a dice look's list: the look in that colour, stone or gradient from now on, thrown to show it */
@@ -1851,17 +1916,18 @@ function tppSync(what){
   var secs={};
   body.querySelectorAll('.tpp-sec').forEach(function(s){ secs[s.getAttribute('data-tpp-sec')]=s; });
   if(!secs.frame||!secs.orbs||!secs.back) return;
-  var faces=function(){ secs.frame.innerHTML=tppFramesHTML(); tppFitFaces(secs.frame); };
-  /* drawn again, not only marked: a sleeve's tile shows the gradient picked, and the one in use carries the list (session 101) */
+  var faces=function(){ tppRedraw(secs.frame,tppFramesHTML()); tppFitFaces(secs.frame); };
+  /* drawn again, not only marked: a sleeve's tile shows the gradient picked (session 101) */
   if(what==='back'){
-    var had=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('tpp-sgrad');
-    secs.back.innerHTML=tppBackHTML();
-    tppTurn(true);
-    var sel=had?secs.back.querySelector('.tpp-sgrad'):null; if(sel) sel.focus();
+    tppRedraw(secs.back,tppBackHTML());
+    var gr=body.querySelector('.tpp-pvgrad'), had=gr&&gr.contains(document.activeElement);
+    if(gr) gr.innerHTML=tppSleeveGradHTML();
+    tppTurn(true,true);
+    var sel=had?gr.querySelector('.tpp-sgrad'):null; if(sel) sel.focus();
     return;
   }
-  tppTurn(false);
-  if(what==='frame'){ tppMark(secs.frame,'frame',FR_LOOK.frame); secs.orbs.innerHTML=tppOrbsHTML(); frMetalOrbs(secs.orbs); return; }
+  tppTurn(false,what==='frame');
+  if(what==='frame'){ tppMark(secs.frame,'frame',FR_LOOK.frame); tppRedraw(secs.orbs,tppOrbsHTML()); frMetalOrbs(secs.orbs); return; }
   /* the Outline changed: the mini faces are drawn again, their fills shaped to it, and the row's lit button follows */
   if(what==='edge'||what==='orbs'){ faces(); return; }
   window.edRenderTplPage();

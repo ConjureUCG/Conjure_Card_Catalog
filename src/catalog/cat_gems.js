@@ -6,7 +6,10 @@
    down and laid over any shape: a bar's slanted parts, a curve's upright ones, a pie's slices.
    A chart is {w, h, gems, over, under}: gems the shapes, under(ctx) what lies behind them, over(ctx, live) the words on
    them. A gem is {kind: 'bar', a, b, y0, y1, dx, k, ...} (its foot from a to b at y1, its top dx further right at y0) or
-   {kind: 'pie', x, y, r, cuts, ...}. k is the mana, Violet 0 to Red 6 as the sleeve counts them, 7 for colourless.
+   {kind: 'pie', x, y, r, cuts, ...}: one ball, each cut the whole ball in its mana with that symbol as large as the ball,
+   seen in its own part of the turn and blended into the next (the author, session 112). k is the mana, Violet 0 to Red 6 as
+   the sleeve counts them, 7 for colourless. In a light theme the glass is white, its threads the colours, its symbols and
+   words black (uLight).
    One WebGL canvas draws every chart, and each is copied to its own page canvas, so the words, the clicks and the sizes
    are the page's as before. Only charts on the screen move, at about 30 pictures a second, and none where the reader asks
    for less motion or the machine is too slow for it; where there is no WebGL they are plain jewels (cjGemPlain). */
@@ -27,7 +30,7 @@ var CJ_GEM_FS = [
   '#else',
   'precision mediump float;',
   '#endif',
-  'varying vec2 vP;uniform vec4 uG,uIc;uniform vec3 uTx;uniform float uDx,uK,uT,uPx,uPie,uGlow,uSeed,uReach,uN;uniform vec4 uCut[8];uniform sampler2D uA;',
+  'varying vec2 vP;uniform vec4 uG,uIc;uniform vec3 uTx;uniform float uDx,uK,uT,uPx,uPie,uGlow,uSeed,uReach,uLight;uniform vec4 uCut;uniform sampler2D uA;',
   '/* the hash and the value noise of the sleeves */',
   'float nwH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
   'float nwN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nwH(i),nwH(i+vec2(1.,0.)),f.x),mix(nwH(i+vec2(0.,1.)),nwH(i+vec2(1.,1.)),f.x),f.y);}',
@@ -42,6 +45,13 @@ var CJ_GEM_FS = [
   'vec3 tint(float h,float w,float k){vec3 m=mana(k);m=max(mix(vec3(lum(m)),m,1.40),0.);return mix(m*(1.+.30*sin(12.566*h)),mix(m,vec3(1.),.55),w*.8);}',
   '/* a symbol: how far inside its drawing a spot is. l runs from -1 to 1 across it, y down */',
   'float icon(vec2 l,float k){vec2 c=clamp(l*32.+32.,.5,63.5);return (texture2D(uA,vec2((c.x+64.*k)/448.,c.y/64.)).r*255.-128.)/127.*.25;}',
+  '/* how much of a cut of the pie is seen at an angle, r from its middle. uCut: from and to in turns from the top, and how far its blend',
+  '   may reach over each end (0 and 0 for a whole pie). Two cuts side by side always add up to one */',
+  'float share(vec2 q,float r){if(uCut.z<=0.)return 1.;float b=4./(6.28318530718*max(r,1.)),hs=min(b,uCut.z),he=min(b,uCut.w),n=uCut.y-uCut.x;',
+  ' float a=fract(atan(q.x,-q.y)/6.28318530718-uCut.x+hs+2.);return smoothstep(0.,2.*hs,a)*(1.-smoothstep(n+hs-he,n+hs+he,a));}',
+  '/* a white wisp of smoke in small patches, drifting (the author, session 112) */',
+  'float wisp(vec2 q){float a=nwN(q*1.7+uT*.06),b=nwN(q.yx*1.7+9.-uT*.05),f=nwN(vec2(q.x*.78,q.y*1.7)+vec2(a,b)*1.9+uT*vec2(.055,.02));',
+  ' return pow(1.-abs(2.*f-1.),13.)*smoothstep(.36,.70,nwN(q*.62+3.7-uT*.03));}',
   '/* the round of the glass where an edge is t away, 0 to 1 */',
   'float arch(float t){t=1.-clamp(t,.008,1.);return sqrt(1.-t*t);}',
   'void main(){vec2 p=vP;float k=uK,d,h,U,cut=1.;vec2 g,g0,c0;',
@@ -55,34 +65,40 @@ var CJ_GEM_FS = [
   '  g=sl*s.x*B*C*E-sl*s.y*A*C*E+vec2(0.,1.)*(s.z*A*B*E-s.w*A*B*C);',
   '  g0=g;c0=vec2(uG.x+uG.y+uDx,uG.z+uG.w)*.5;U=26.;',
   ' }else{',
-  '  /* the pie: one ball, cut from its middle out. Its cuts are {from, to, mana, where its symbol is}, in turns from the top */',
-  '  vec2 q=p-uG.xy;float r=length(q),an=fract(atan(q.x,-q.y)/6.28318530718+1.);U=uG.z;d=U-r;float A=arch(d/U);h=A;g=-q/max(r,.001)*(1.-clamp(d/U,.008,1.))/A;g0=g;c0=uG.xy;',
-  '  if(uN>1.5){float dc=1e3;vec2 way=vec2(0.);for(int i=0;i<8;i++){if(float(i)>=uN)break;vec4 u=uCut[i];float in1=step(u.x,an)*step(an,u.y);if(in1>.5)k=u.z;',
-  '    float th=u.x*6.28318530718;vec2 dr=vec2(sin(th),-cos(th));float al=dot(q,dr),ac=dot(q,vec2(-dr.y,dr.x)),ds=al>0.?abs(ac):r;if(ds<dc){dc=ds;way=al>0.?vec2(-dr.y,dr.x)*sign(ac):q/max(r,.001);}}',
-  '   dc-=1.1;cut=smoothstep(-uPx*.6,uPx*.6,dc);float w=min(9.,U*.3),W=arch(dc/w);g=g*W+way*(1.-clamp(dc/w,.008,1.))/W*A*.8;h*=W;}',
+  '  /* the pie: the whole ball in this cut\'s mana, as much of it as the cut shows here */',
+  '  vec2 q=p-uG.xy;float r=length(q);U=uG.z;d=U-r;cut=share(q,r);if(cut<=0.)discard;float A=arch(d/U);h=A;g=-q/max(r,.001)*(1.-clamp(d/U,.008,1.))/A;g0=g;c0=uG.xy;',
   ' }',
   ' if(uGlow>.5){',
-  '  /* its light on what is round it */',
-  '  float o=max(-d,0.),f=smoothstep(uReach,uReach*.25,o);vec3 m=tint(0.,.1,k),c=soft(m*(exp(-o*.34)*.80+exp(-o*.13)*.42)*f);gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));return;}',
+  '  /* its light on what is round it. A pie\'s parts are added up, so its light keeps out of the ball */',
+  '  float o=max(-d,0.),f=smoothstep(uReach,uReach*.25,o);if(uPie>.5)f*=1.-smoothstep(-uPx*.5,uPx*.5,d);vec3 m=tint(0.,.1,k),c=soft(m*(exp(-o*.34)*.80+exp(-o*.13)*.42)*f)*cut;gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));return;}',
   ' float cov=smoothstep(-uPx*.5,uPx*.5,d)*cut;if(cov<=0.)discard;',
   ' /* the ball the glass is a part of at this spot: its face (Ns), the eye (V) and the light (L), y up. The rest is the sleeve\'s soBall */',
   ' vec3 Ns=normalize(vec3(-g.x,g.y,1.));float r=length(Ns.xy);if(r>.985)Ns=vec3(Ns.xy*.985/r,.1725);',
   ' vec3 V=vec3(0.,0.,1.),L=normalize(vec3(-.42,.62,.75)),rd=refract(-V,Ns,1./1.22),ro=Ns,H2=normalize(L+V),lt=vec3(1.,.98,.95);',
-  ' vec2 P0=vec2(p.x-c0.x,c0.y-p.y)/U;if(uPie<.5)P0=vec2(p.x,-p.y)/U;float bb=dot(ro,rd),ic=0.,nr=0.;vec3 col=tint(0.,0.,k)*.045;',
+  ' vec2 P0=vec2(p.x-c0.x,c0.y-p.y)/U;if(uPie<.5)P0=vec2(p.x,-p.y)/U;float bb=dot(ro,rd),ic=0.,nr=0.,dk=0.;vec3 col=tint(0.,0.,k)*(uPie>.5?.30:.10),back=vec3(0.);',
   ' /* the symbol, and the room its number stands in */',
-  ' vec4 I=uIc;if(uPie>.5&&uN>1.5){I=vec4(0.);for(int i=0;i<8;i++){if(float(i)>=uN)break;if(abs(uCut[i].z-k)<.5&&uCut[i].w>0.){float an=(uCut[i].x+uCut[i].y)*3.14159265,s=sin(min((uCut[i].y-uCut[i].x)*3.14159265,1.5708));I=vec4(uG.xy+vec2(sin(an),-cos(an))*U/(1.+s),uCut[i].w,1.);}}}',
+  ' vec4 I=uIc;',
   ' vec2 off=vec2(rd.x,-rd.y)/max(-rd.z,.2)*max(ro.z-.30,0.)*U*.6,iq=I.w>.5?(p+off-I.xy)/I.z:vec2(2.);float it=icon(clamp(iq,-1.,1.),k),id=I.w>.5?it-max(length(iq)-1.,0.):-3.;float ip=uPx/max(I.z,1.);',
   ' if(uTx.z>0.)nr=smoothstep(1.5,.2,length(vec2(max(abs(p.x-uTx.x)-uTx.z+15.,0.)/21.,(p.y-uTx.y)/19.)));',
   ' for(int i=0;i<6;i++){float rr=i==0||i==5?.94:i==1||i==4?.68:.40;',
-  '  if(i==3){ic=smoothstep(-max(.030,ip),max(.030,ip),id);vec3 m=tint(0.,0.,k);col*=1.-.80*smoothstep(-.26,.02,id);col+=m*exp(-max(-id,0.)*13.)*.42*(1.-ic);col=mix(col,mix(m,vec3(1.),.84)*(.98+.30*smoothstep(-.6,.7,-iq.y+iq.x*.3)),ic);col*=1.-.55*nr;}',
+  '  if(i==3){ic=smoothstep(-max(.030,ip),max(.030,ip),id);vec3 m=tint(0.,0.,k);',
+  '   /* half way into the glass: the white wisp, then the symbol, a thin black line round it and a soft black shade round that */',
+  '   col+=vec3(.92,.96,1.)*wisp(P0*.9-Ns.xy*.35+uSeed+k*2.3)*.50*(1.-uLight)*(1.-.6*nr);',
+  '   float ln=1.4/max(I.z,1.),wd=min((uPie>.5?4.:7.)/max(I.z,1.),.24);dk=I.w*smoothstep(-ln-ip,-ln+ip,id);float sh=I.w*smoothstep(-wd,-ln,id);',
+  '   if(uLight>.5){back=col;col=vec3(0.);dk=max(dk,sh*.8);}else{col*=(1.-.80*sh)*(1.-dk);col=mix(col,mix(m,vec3(1.),uPie>.5?.62:.84)*(.98+.30*smoothstep(-.6,.7,-iq.y+iq.x*.3)),ic);col*=1.-.55*nr;}}',
   '  float c=1.-rr*rr,disc=bb*bb-c;if(disc<0.)continue;float sq=sqrt(disc);vec3 s=(ro+rd*(i<3?-bb+sq:-bb-sq))/rr;',
   '  vec2 P=P0*.5+rr*s.xy/(1.+abs(s.z))-Ns.xy*.5;float a=rr*2.4+(i<3?.7:0.);P=mat2(cos(a),sin(a),-sin(a),cos(a))*P+uT*.0075*(rr<.5?vec2(1.,-.6):rr<.8?vec2(-.8,.5):vec2(.5,.7));',
-  '  float w=max(min(pow(1.05*nqNeuro(P*(.34+.16*rr)*.95+vec2(1.7,2.9)+k*3.1+uSeed,uT*(.17+.10*(1.-rr))+rr*9.+k*3.1+2.),2.9)*1.1-.10,1.6),0.),fw=(i<3?.45:1.)*smoothstep(0.,.75,sq/rr)*(1.-.86*ic)*(1.-.62*nr);',
+  '  float w=max(min(pow(1.05*nqNeuro(P*(.34+.16*rr)*.95+vec2(1.7,2.9)+k*3.1+uSeed,uT*(.17+.10*(1.-rr))+rr*9.+k*3.1+2.),2.9)*1.1-.10,1.6),0.),fw=(i<3?.45:1.)*smoothstep(0.,.75,sq/rr)*(1.-.86*max(ic,dk*.92))*(1.-.62*nr);',
   '  vec2 S=P*2.;float nz=nwN(S*1.5+rr*9.),hu=(rr>.8?.80:rr>.5?.62:.30)*dot(s,rr>.8?vec3(.80,.52,.30):rr>.5?vec3(-.45,.84,.30):vec3(.35,-.70,.62))+.18*nz+(rr>.8?.52:rr>.5?.10:.93)+uT*.012;',
   '  float pl=clamp((rr>.8?.04:rr>.5?.84:.22)+(nwN(S.yx*1.8+rr*23.)-.5)*.90,0.,1.);vec3 cc=tint(hu,pl,k);',
-  '  float mi=nwN(S*2.1+vec2(nwN(S.yx*2.3+rr*4.),nwN(S*2.3+rr*7.+uT*.05))*1.7+rr*13.);col+=cc*smoothstep(.40,.95,mi)*fw*(rr<.5?.05:.15)*.55;',
-  '  col*=1.-.45*clamp(w,0.,1.)*fw;col+=(cc*w*(rr<.5?.92:rr<.8?.95:1.12)+mix(cc,lt,.6)*smoothstep(.75,1.45,w)*(rr<.5?.22:.42))*fw*.90;}',
-  ' float fr=pow(1.-max(dot(Ns,V),0.),3.);col*=1.-.45*fr;col+=tint(0.,.45,k)*.95*fr;',
+  '  float mi=nwN(S*2.1+vec2(nwN(S.yx*2.3+rr*4.),nwN(S*2.3+rr*7.+uT*.05))*1.7+rr*13.);col+=cc*smoothstep(.40,.95,mi)*fw*(rr<.5?.05:.15)*.95;',
+  '  col*=1.-.45*clamp(w,0.,1.)*fw;col+=(cc*w*(rr<.5?.92:rr<.8?.95:1.12)+mix(cc,lt,.6)*smoothstep(.75,1.45,w)*(rr<.5?.22:.42))*fw;}',
+  ' float fr=pow(1.-max(dot(Ns,V),0.),3.);',
+  ' /* white glass: what glows in the dark one is the colour in this one. The symbol is black, its line and its shade white */',
+  ' if(uLight>.5){vec3 mn=mana(k),pg=mix(mn*mn,mn,.45);float sm=1.-.75*nr,lo=uPie>.5?.06:.20,fa=1.-exp(-max(max(back.r,max(back.g,back.b))-lo,0.)*1.05),fb=1.-exp(-max(max(col.r,max(col.g,col.b))-lo*.7,0.)*1.05);',
+  '  vec3 w=mix(vec3(1.),pg,fa*.80*sm);w=mix(w,vec3(1.),dk);w=mix(w,vec3(.035,.03,.04),ic);w=mix(w,pg,fb*.80*sm*(1.-dk));w=mix(w,pg*.92,clamp(fr*.85+.55*smoothstep(3.2,.6,d),0.,.92));',
+  '  gl_FragColor=vec4(w,1.)*cov;return;}',
+  ' col*=1.-.45*fr;col+=tint(0.,.45,k)*.95*fr;',
   ' /* what the glass mirrors: a tall window, and a paler echo of it low on the far side */',
   ' vec3 Nw=normalize(vec3(-g0.x,g0.y,1.)),R=reflect(-V,Nw);vec2 r2=R.xy/(1.+max(R.z,-.5)),lk=L.xy/(1.+L.z),ax=normalize(lk),w2=r2-lk*1.30;w2=vec2(dot(w2,vec2(ax.y,-ax.x)),dot(w2,ax));',
   ' float win=smoothstep(.030,-.020,max(abs(w2.x+w2.y*w2.y*.5)-.20,abs(w2.y)-.10))*(1.-.7*smoothstep(.016,.008,abs(w2.x)));vec2 w3=r2+lk*1.55;float up=smoothstep(-.35,-.05,R.z),ec=exp(-dot(w3,w3)*16.)*up;win*=up;',
@@ -134,7 +150,7 @@ function cjGemReady(G){
   [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function(w){ gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); });
   [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function(f){ gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR); });
   G.u = {};
-  ['uBox', 'uRes', 'uG', 'uIc', 'uTx', 'uDx', 'uK', 'uT', 'uPx', 'uPie', 'uGlow', 'uSeed', 'uReach', 'uN', 'uCut', 'uA'].forEach(function(n){ G.u[n] = gl.getUniformLocation(pr, n); });
+  ['uBox', 'uRes', 'uG', 'uIc', 'uTx', 'uDx', 'uK', 'uT', 'uPx', 'uPie', 'uGlow', 'uSeed', 'uReach', 'uLight', 'uCut', 'uA'].forEach(function(n){ G.u[n] = gl.getUniformLocation(pr, n); });
   gl.uniform1i(G.u.uA, 0);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   G.ok = true;
@@ -150,7 +166,7 @@ function cjGemRender(G, ch, t){
   if(G.cv.width < W || G.cv.height < H){ G.cv.width = Math.max(G.cv.width, W); G.cv.height = Math.max(G.cv.height, H); }
   gl.viewport(0, G.cv.height - H, W, H);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.uniform2f(u.uRes, ch.w, ch.h); gl.uniform1f(u.uPx, px); gl.uniform1f(u.uT, t);
+  gl.uniform2f(u.uRes, ch.w, ch.h); gl.uniform1f(u.uPx, px); gl.uniform1f(u.uT, t); gl.uniform1f(u.uLight, ch.light ? 1 : 0);
   [1, 0].forEach(function(glow){
     gl.uniform1f(u.uGlow, glow);
     ch.gems.forEach(function(g, i){
@@ -161,13 +177,19 @@ function cjGemRender(G, ch, t){
       gl.uniform3f(u.uTx, g.tx || 0, g.ty || 0, g.tw || 0);
       gl.uniform4f(u.uIc, g.ix || 0, g.iy || 0, g.ir || 1, g.ir ? 1 : 0);
       if(pie){
-        var cuts = new Float32Array(32);
-        g.cuts.forEach(function(c, j){ cuts.set([c.from, c.to, c.k, c.ir || 0], j * 4); });
-        gl.uniform4fv(u.uCut, cuts); gl.uniform1f(u.uN, g.cuts.length); gl.uniform1f(u.uK, g.cuts[0].k);
         gl.uniform4f(u.uG, g.x, g.y, g.r, 0);
         gl.uniform4f(u.uBox, g.x - g.r - m, g.y - g.r - m, g.x + g.r + m, g.y + g.r + m);
+        /* its parts add up to one whole ball, so where two meet their colours and symbols are mixed */
+        gl.blendFunc(gl.ONE, gl.ONE);
+        g.cuts.forEach(function(c, j){
+          var b = cjGemBlend(g.cuts, j);
+          gl.uniform4f(u.uCut, c.from, c.to, b[0], b[1]); gl.uniform1f(u.uK, c.k);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        });
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        return;
       } else {
-        gl.uniform1f(u.uN, 0); gl.uniform1f(u.uK, g.k); gl.uniform1f(u.uDx, g.dx || 0);
+        gl.uniform4f(u.uCut, 0, 1, 0, 0); gl.uniform1f(u.uK, g.k); gl.uniform1f(u.uDx, g.dx || 0);
         gl.uniform4f(u.uG, g.a, g.b, g.y0, g.y1);
         gl.uniform4f(u.uBox, g.a - m, g.y0 - m, g.b + (g.dx || 0) + m, g.y1 + m);
       }
@@ -175,25 +197,46 @@ function cjGemRender(G, ch, t){
     });
   });
 }
+/* How far a cut's blend may reach over its two ends, in turns: under half of the smaller of the two parts that meet there;
+   none for a pie of one part. */
+function cjGemBlend(cuts, j){
+  var n = cuts.length, len = function(i){ var c = cuts[(i + n) % n]; return c.to - c.from; };
+  return n < 2 ? [0, 0] : [.45 * Math.min(len(j), len(j - 1)), .45 * Math.min(len(j), len(j + 1))];
+}
 function cjGemCss(k, m){
   var c = CJ_GEM_RGB[k];
   return 'rgb(' + c.map(function(v){ return Math.round(m < 1 ? v * m : v + (255 - v) * (m - 1)); }).join(',') + ')';
 }
-/* A plain jewel in the same colours, where the gems cannot be drawn: dark glass, a lit rim, its light round it. */
-function cjGemPlain(ctx, g){
+/* A plain jewel in the same colours, where the gems cannot be drawn: dark glass (white in a light theme), a lit rim, its
+   light round it. */
+function cjGemPlain(ctx, g, light){
   var one = function(path, k, x0, y0, x1, y1){
-    ctx.save(); path(); ctx.shadowColor = cjGemCss(k, 1); ctx.shadowBlur = 9; ctx.fillStyle = cjGemCss(k, .3); ctx.fill(); ctx.restore();
+    ctx.save(); path(); ctx.shadowColor = cjGemCss(k, 1); ctx.shadowBlur = 9; ctx.fillStyle = cjGemCss(k, light ? 1 : .3); ctx.fill(); ctx.restore();
     var f = ctx.createLinearGradient(x0, y0, x1, y1);
-    f.addColorStop(0, cjGemCss(k, .95)); f.addColorStop(.45, cjGemCss(k, .42)); f.addColorStop(1, cjGemCss(k, .7));
-    ctx.save(); path(); ctx.fillStyle = f; ctx.fill(); ctx.clip(); path(); ctx.strokeStyle = cjGemCss(k, 1.45); ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+    (light ? [1.6, 1.95, 1.75] : [.95, .42, .7]).forEach(function(m, i){ f.addColorStop([0, .45, 1][i], cjGemCss(k, m)); });
+    ctx.save(); path(); ctx.fillStyle = f; ctx.fill(); ctx.clip(); path(); ctx.strokeStyle = cjGemCss(k, light ? .85 : 1.45); ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
   };
   if(g.kind === 'pie'){
-    g.cuts.forEach(function(c){
-      one(function(){
-        ctx.beginPath();
-        if(g.cuts.length > 1) ctx.moveTo(g.x, g.y);
-        ctx.arc(g.x, g.y, g.r, c.from * Math.PI * 2 - Math.PI / 2, c.to * Math.PI * 2 - Math.PI / 2); ctx.closePath();
-      }, c.k, g.x - g.r, g.y - g.r, g.x + g.r, g.y + g.r);
+    /* each part a whole ball with its symbol on it, seen in its own part of the turn and mixed into the next */
+    var out = ctx, m = out.getTransform ? out.getTransform().a : 1, S = Math.ceil((g.r + CJ_GEM_MARGIN) * 2 * m);
+    g.cuts.forEach(function(c, j){
+      var cv = document.createElement('canvas'), b = cjGemBlend(g.cuts, j), n = c.to - c.from, o = g.r + CJ_GEM_MARGIN;
+      cv.width = cv.height = S; ctx = cv.getContext('2d');
+      ctx.scale(m, m); ctx.translate(o - g.x, o - g.y);
+      one(function(){ ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.closePath(); }, c.k, g.x - g.r, g.y - g.r, g.x + g.r, g.y + g.r);
+      if(g.icon) g.icon(ctx, c.k);
+      if(b[0]){
+        ctx.globalCompositeOperation = 'destination-in';
+        if(ctx.createConicGradient){
+          /* a small part of the turn before the cut, where it begins to show */
+          var w = Math.min(.02, b[0]), v = Math.min(.02, b[1]), q = ctx.createConicGradient((c.from - w) * Math.PI * 2 - Math.PI / 2, g.x, g.y);
+          [[0, 0], [2 * w, 1], [n + w - v, 1], [n + w + v, 0], [1, 0]].forEach(function(s){ q.addColorStop(Math.min(1, s[0]), 'rgba(0,0,0,' + s[1] + ')'); });
+          ctx.fillStyle = q; ctx.fillRect(g.x - o, g.y - o, 2 * o, 2 * o);
+        } else {
+          ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.arc(g.x, g.y, o * 1.5, c.from * Math.PI * 2 - Math.PI / 2, c.to * Math.PI * 2 - Math.PI / 2); ctx.closePath(); ctx.fill();
+        }
+      }
+      out.save(); out.globalCompositeOperation = 'lighter'; out.drawImage(cv, g.x - o, g.y - o, 2 * o, 2 * o); out.restore();
     });
     return;
   }
@@ -226,6 +269,7 @@ function cjGemDrop(cv){
 }
 function cjGemPaint(ch){
   var G = _cjGem, ctx = ch.cv.getContext('2d'), live = !!(G && G.ok);
+  ch.light = document.body.classList.contains('light');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ch.cv.width, ch.cv.height);
   ctx.save(); ctx.scale(ch.cv.width / ch.w, ch.cv.height / ch.h);
@@ -233,8 +277,8 @@ function cjGemPaint(ch){
   if(live){
     cjGemRender(G, ch, _cjGemT);
     ctx.drawImage(G.cv, 0, 0, Math.round(ch.cv.width * cjGemQ(ch)), Math.round(ch.cv.height * cjGemQ(ch)), 0, 0, ch.w, ch.h);
-  } else ch.gems.forEach(function(g){ cjGemPlain(ctx, g); });
-  if(ch.over) ch.over(ctx, live);
+  } else ch.gems.forEach(function(g){ cjGemPlain(ctx, g, ch.light); });
+  if(ch.over) ch.over(ctx, live, ch.light);
   ctx.restore();
 }
 /* They move while they can be seen. Six pictures that took too long, one after another, and they stand still for good. */

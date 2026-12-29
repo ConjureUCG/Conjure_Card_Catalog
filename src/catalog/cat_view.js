@@ -277,7 +277,7 @@ function drawStats(mainCards, essDeck){
   _lockChartWidths();
   var deckCards = mainCards;
   var isLight=document.body.classList.contains('light');
-  var textClr=isLight?'#2c2818':'#d4ccbb';
+  var textClr=isLight?'#000000':'#d4ccbb';
   var gridClr=isLight?'rgba(0,0,0,.1)':'rgba(255,255,255,.1)';
 
   /* Each bar is stacked by its cards' pips (shared as manaPips shares them), colourless on top, as tall as its count (HANDOFF §12.1). */
@@ -360,7 +360,7 @@ function dvLevelDraw(textClr){
   var h=sec.querySelector('h4'); if(h && h.textContent!=='Level') h.textContent='Level';
   sec.style.display=lL.length ? '' : 'none';
   if(!lL.length) return;
-  if(textClr==null) textClr=document.body.classList.contains('light') ? '#2c2818' : '#d4ccbb';
+  if(textClr==null) textClr=document.body.classList.contains('light') ? '#000000' : '#d4ccbb';
   var lV=lL.map(function(c){ return cnt[c]; });
   var lHex=lL.map(function(c){ return [CHEX[c]||'#888']; });
   drawPieMulti('chart-esspie',lL,lV,lHex,textClr,null,'mini');
@@ -375,6 +375,12 @@ function cjGemOf(name){ return Object.prototype.hasOwnProperty.call(CJ_GEM_K, na
 // PIP_FILL/PIP_OUTLINE repeat COLOR_FILL_HEX/COLOR_OUTLINE_HEX (cat_core.js) value for value.
 var PIP_FILL    = {Red:'#f9aa8f',Orange:'#e7af83',Yellow:'#fff799',Green:'#9bd3ae',Blue:'#aae0fa',Indigo:'#b298f0',Violet:'#e898de'};
 var PIP_OUTLINE = {Red:'#200000',Orange:'#2b1b07',Yellow:'#322d00',Green:'#00160b',Blue:'#061922',Indigo:'#1d0a26',Violet:'#2a000f'};
+
+/* A colour's own icon, a disc with its symbol, over a plain jewel (no WebGL). */
+function dvIcon(ctx, name, x, y, r){
+  var img = ICON_IMGS[name];
+  if(img && img.complete && img.naturalWidth) ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+}
 
 function drawPipBar(id, labels, values){
   var canvas = document.getElementById(id); if(!canvas) return;
@@ -436,16 +442,16 @@ function drawPipBar(id, labels, values){
     return {kind:'bar', a:a + OX, b:b + OX, y0:BY, y1:BY + BH, dx:dx, k:cjGemOf(s.name), ix:s.cx + OX, iy:segCy, ir:ir >= 6 ? ir : 0,
             tx:s.cx + OX + ICON_R + 5 + tw / 2, ty:segCy, tw:tw / 2};
   });
-  cjGemChart(canvas, {w:W_CANVAS, h:H, gems:canvas._gems, over:function(ctx, live){
+  cjGemChart(canvas, {w:W_CANVAS, h:H, gems:canvas._gems, over:function(ctx, live, light){
     ctx.translate(OX, 0);
     /* the plain jewels have no symbols of their own: the page's icons */
     if(!live) segs.forEach(function(s, i){
-      var img = ICON_IMGS[s.name], r = Math.min(ICON_R, canvas._gems[i].ir);
-      if(r && img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, s.cx - r, segCy - r, r * 2, r * 2);
+      var r = Math.min(ICON_R, canvas._gems[i].ir);
+      if(r) dvIcon(ctx, s.name, s.cx, segCy, r);
     });
     /* the shares over it all, to be read */
     ctx.font = '700 19px Cinzel, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 5 * dpr; ctx.fillStyle = '#fff';
+    ctx.shadowColor = light ? 'rgba(255,255,255,.95)' : 'rgba(0,0,0,.95)'; ctx.shadowBlur = 5 * dpr; ctx.fillStyle = light ? '#000' : '#fff';
     segs.forEach(function(s){ if(s.fits) ctx.fillText(s.pct + '%', s.cx + ICON_R + 5, segCy + 1); });
   }});
 }
@@ -609,15 +615,12 @@ function drawPieMulti(id,labels,values,colorsArr,textClr,cardCounts,squareLegend
     canvas.style.width=S+'px';
     var total=values.reduce(function(a,b){return a+b;},0);
     if(!total){ cjGemDrop(canvas); return; }
-    /* one round gem (the author, session 111: "that same new gem style"), cut from its middle into its colours, each part's
-       symbol in it as large as the part can hold */
-    var R=S/2-8, at=0, only=values.filter(function(v){ return v>0; }).length<2;
-    var cuts=[]; values.forEach(function(v,i){
-      if(!v) return;
-      var f=v/total, s=Math.sin(Math.min(f,.5)*Math.PI), ir=R*s/(1+s)*.76;
-      cuts.push({from:at, to:at+f, k:cjGemOf(labels[i]), ir:ir>=5.5?ir:0}); at+=f;
-    });
-    canvas._gems=[{kind:'pie', x:S/2, y:S/2, r:R, reach:8, cuts:cuts, ix:S/2, iy:S/2, ir:only?R*.68:0}];
+    /* one round gem (the author, session 111: "that same new gem style"): every colour's symbol full size in the middle, seen
+       only in its own part, and the parts blended into each other with no line between them (session 112) */
+    var R=S/2-8, at=0, cuts=[];
+    values.forEach(function(v,i){ if(v){ cuts.push({from:at, to:at+v/total, k:cjGemOf(labels[i]), name:labels[i]}); at+=v/total; } });
+    canvas._gems=[{kind:'pie', x:S/2, y:S/2, r:R, reach:8, cuts:cuts, ix:S/2, iy:S/2, ir:R*.86,
+      icon:function(ctx,k){ var c=cuts.filter(function(c){ return c.k===k; })[0]; if(c) dvIcon(ctx, c.name, S/2, S/2, R-1); }}];
     cjGemChart(canvas,{w:S, h:S, gems:canvas._gems});
     return;
   }

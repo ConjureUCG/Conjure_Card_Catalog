@@ -364,6 +364,12 @@
   --hx-o:calc(var(--hx-pointer-from-center) * .9 * var(--hx-card-opacity,0));
 }
 
+/* .hx-win (session 112): a window over a part of the card (the name and type boxes, the rules box, the stat icons), with the whole layer
+   in it. The window has the layer's blending, strength and mask, the layer in it everything else, so it looks the same and only the
+   window's own pixels are drawn. */
+.hx.hx-win{left:var(--hx-l,0px); top:var(--hx-t,0px); width:var(--hx-w); height:var(--hx-h); background:none; filter:none; overflow:hidden; clip-path:none}
+.hx.hx-win::before,.hx.hx-win::after{content:none}
+.hx-win>.hx.hx-in{mix-blend-mode:normal; opacity:1}
 /* ===== the slots' places in a card's stack (ed2_frames.js, frames.css): the background's over its field and under the boxes, the
    pinlines' and the border's over their highlights, and the same depths where a face turns ===== */
 .hx-on-bg{z-index:-1}
@@ -371,8 +377,8 @@
 .hx-on-art{z-index:5}
 .hx-on-stat{z-index:1}
 .mcard.fr-upl .hx-on-bg{z-index:3}
-#edPvHost .mcard.fr>.hx-on-bg,#mdi .mcard.fr>.hx-on-bg,#tdZoom .mcard.fr>.hx-on-bg{transform:translateZ(5px)}
-#edPvHost .mcard.fr>.hx-on-pin,#mdi .mcard.fr>.hx-on-pin,#tdZoom .mcard.fr>.hx-on-pin{transform:translateZ(15.2px)}
-#edPvHost .mcard.fr>.hx-on-border,#mdi .mcard.fr>.hx-on-border,#tdZoom .mcard.fr>.hx-on-border{transform:translateZ(15.3px)}
-#edPvHost .mcard.fr>.hx-on-art,#mdi .mcard.fr>.hx-on-art,#tdZoom .mcard.fr>.hx-on-art{transform:translateZ(5.3px)}
-#edPvHost .mcard.fr .m-orbs>.hx-on-stat,#mdi .mcard.fr .m-orbs>.hx-on-stat,#tdZoom .mcard.fr .m-orbs>.hx-on-stat{transform:translateZ(var(--hx-up,0px))}
+#edPvHost .mcard.fr>.hx-on-bg,#mdi .mcard.fr>.hx-on-bg,#tdZoom .mcard.fr>.hx-on-bg,#tppPv.tpp-lean .mcard.fr>.hx-on-bg{transform:translateZ(5px)}
+#edPvHost .mcard.fr>.hx-on-pin,#mdi .mcard.fr>.hx-on-pin,#tdZoom .mcard.fr>.hx-on-pin,#tppPv.tpp-lean .mcard.fr>.hx-on-pin{transform:translateZ(15.2px)}
+#edPvHost .mcard.fr>.hx-on-border,#mdi .mcard.fr>.hx-on-border,#tdZoom .mcard.fr>.hx-on-border,#tppPv.tpp-lean .mcard.fr>.hx-on-border{transform:translateZ(15.3px)}
+#edPvHost .mcard.fr>.hx-on-art,#mdi .mcard.fr>.hx-on-art,#tdZoom .mcard.fr>.hx-on-art,#tppPv.tpp-lean .mcard.fr>.hx-on-art{transform:translateZ(5.3px)}
+#edPvHost .mcard.fr .m-orbs>.hx-on-stat,#mdi .mcard.fr .m-orbs>.hx-on-stat,#tdZoom .mcard.fr .m-orbs>.hx-on-stat,#tppPv.tpp-lean .mcard.fr .m-orbs>.hx-on-stat{transform:translateZ(var(--hx-up,0px))}

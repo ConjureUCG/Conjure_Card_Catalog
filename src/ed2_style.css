@@ -162,24 +162,26 @@ body.light .ed2-btn.close-x:hover{color:var(--ink-on-fill);background:var(--re);
   --spect-glow:rgba(180,120,240,.35)}
 body.light{--spect:#7a3fc0;--spect-ink:#6a2fb0;--spect-fill:rgba(122,63,192,.10);
   --spect-glow:rgba(122,63,192,.28)}
-/* a sleeve's Gradient list, on its Card Back tile (session 101) */
-/* the Templates page's rows (the author, session 111): the card preview, Card Frame and Card Back; Stat Icons and Dice. The two
-   sections of a row have the same width, one under the other where the page is narrow */
+/* the Templates page's rows (the author, session 112): Card Frame and Card Back with the card preview between them; Stat Icons and
+   Dice. The two sections of a row have the same width, one under the other where the page is narrow */
 .tpp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 30px;align-items:stretch;margin-bottom:14px}
-.tpp-three{grid-template-columns:240px repeat(2,minmax(0,1fr))}
+.tpp-three{grid-template-columns:minmax(0,1fr) 240px minmax(0,1fr)}
 .tpp-two > .tpp-sec{display:flex;flex-direction:column;min-width:0}
 /* a heading's row is as high as its tallest control in both sections, so what is under them starts level */
 .tpp-two > .tpp-sec > .kwp-head{min-height:32px}
-.tpp-dgradrow,.tpp-row,.tpp-adj{letter-spacing:normal;text-transform:none}
-.tpp-sec .kwp-head .tpp-adj{margin-left:auto}
-/* where the row cannot hold them all, Adjustments keeps to the heading's row and Outline and Metal go under it */
+.tpp-dgradrow,.tpp-row{letter-spacing:normal;text-transform:none}
+/* Card Frame's and Card Back's headings stand level with Adjustments, over the preview */
+@media (min-width:900px){ .tpp-three > .tpp-sec > .kwp-head{margin-top:0} }
+/* where the heading's row cannot hold them, Outline and Metal go under it */
 @media (max-width:1579.98px){
+  .tpp-three > .tpp-sec > .kwp-head{min-height:0;padding-top:5px}
   .tpp-sec[data-tpp-sec='frame'] > .kwp-head::after{content:'';flex:0 0 100%;order:1}
-  .tpp-sec[data-tpp-sec='frame'] .tpp-adj{order:1}
   .tpp-sec[data-tpp-sec='frame'] .tpp-row{order:2;margin:0 14px 0 0}
 }
-/* the card in the template in use, its front or its back, and Flip under it (tppCardPv in ed2_frames.js) */
-.tpp-pv{display:flex;flex-direction:column;gap:12px;padding-top:18px}
+/* the card in the template in use, its front or its back: Adjustments over it, Flip and the picked sleeve's Gradient list under it
+   (tppPvHTML in ed2_frames.js) */
+.tpp-pv{display:flex;flex-direction:column;gap:12px}
+.tpp-pv .tpp-adj{width:100%;min-height:32px}
 .tpp-flip{width:100%}
 .tpp-bpv{flex:0 0 auto;width:240px;height:336px;perspective:900px}
 .tpp-bpv .mcard-fit{width:100%}
@@ -189,15 +191,16 @@ body.light{--spect:#7a3fc0;--spect-ink:#6a2fb0;--spect-fill:rgba(122,63,192,.10)
 .tpp-bpv .cbk-pv-in > .cbk{transform:scale(.32);transform-origin:0 0}
 @media (max-width:899.98px){
   .tpp-two{display:block;margin-bottom:0}
-  .tpp-pv{align-items:center;padding-top:10px}
-  .tpp-flip{width:240px}
+  .tpp-pv{align-items:center;padding:10px 0 18px}
+  .tpp-flip,.tpp-pv .tpp-adj,.tpp-pvgrad{width:240px}
 }
-/* the Templates page's Dice section: a chip for each set of dice, the tray Roll throws them in (session 101), all of it in three equal
-   columns (session 111) */
+/* the Templates page's Dice section: a chip for each set of dice, five to a row, the tray Roll throws them in (session 101), and one row
+   of eight equal buttons: All, the six dice, Roll (session 112) */
 .tpp-dice{display:flex;flex-direction:column;gap:10px;margin:8px 0 18px}
-.tpp-dchips,.tpp-drow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tpp-dchips,.tpp-drow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tpp-drow{grid-template-columns:repeat(8,minmax(0,1fr))}
 .tpp-dice .nb{width:100%;min-width:0;justify-content:center;text-align:center}
-.tpp-dall,.tpp-droll{grid-column:1/-1}
+.tpp-drow .nb{min-height:32px}
 .tpp-dchip.on{box-shadow:0 0 0 2px var(--go) inset}
 .tpp-dpv{position:relative;width:100%;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(70% 60% at 50% 45%,var(--s2),var(--bg) 85%)}
 .tpp-dpv > .cj-dice-layer{position:absolute;inset:0}
@@ -206,7 +209,8 @@ body.light{--spect:#7a3fc0;--spect-ink:#6a2fb0;--spect-fill:rgba(122,63,192,.10)
 .tpp-dgradrow{display:inline-flex;align-items:center}
 .tpp-dgradrow:empty{display:none}
 .tpp-dcolor{min-width:160px;padding:3px 6px;font:400 13px 'Crimson Pro',serif;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
-.tpp-sgrad{display:block;width:100%;max-width:160px;margin:2px auto 0;padding:3px 6px;font:inherit;font-size:12px;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
+.tpp-pvgrad:empty{display:none}
+.tpp-sgrad{display:block;width:100%;padding:5px 8px;font:400 14px 'Crimson Pro',serif;color:var(--tx);background:var(--s1);border:1px solid var(--b2);border-radius:6px;cursor:pointer}
 .ed2-btn.spect{color:var(--spect-ink);border-color:var(--spect)}
 .ed2-btn.spect:hover{background:var(--spect-fill);color:var(--spect-ink);
   border-color:var(--spect);box-shadow:0 0 8px var(--spect-glow)}

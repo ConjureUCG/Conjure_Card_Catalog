@@ -37,7 +37,7 @@ var CJ_DICE = [
   { key: 'skin-marble', name: 'Marble', skin: 'marble', colors: 'game', grads: 'skin' },
   { key: 'skin-neon', name: 'Neon', skin: 'neon', colors: 'game', grads: 'skin' },
   { key: 'skin-ghost', name: 'Ghost', skin: 'ghost', colors: 'game', grads: 'skin' },
-  { key: 'skin-molten', name: 'Molten', skin: 'molten', colors: 'game', grads: 'skin' },
+  { key: 'skin-molten', name: 'Hammered', skin: 'molten', colors: 'game', grads: 'skin' },
   { key: 'skin-aurora', name: 'Aurora', skin: 'aurora', colors: 'game', grads: 'skin' },
   { key: 'skin-lair', name: 'Lair', skin: 'lair', colors: 'game', grads: 'skin', white: 1 }
 ].forEach(function(d){ if(!CJ_DICE.some(function(x){ return x.key === d.key; })) CJ_DICE.push(d); });
@@ -197,8 +197,9 @@ function cjDiceSet(k){
 }
 /* A look that wears a sleeve (cat_dicelooks.js: sleeve, sleeveGrad) takes the gradient a player picks for it on the
    Templates page's Dice section, as a sleeve on the Card Back does (the author): kept in this browser, one for each
-   look, for each game; else the look's own. A gradient is one of the site's highlight sets (cat_sleeves.js cjSleeveOf
-   checks it), 'none' the sleeve's own colours (Classic). */
+   look, for each game. A gradient is one of the site's highlight sets (cat_sleeves.js cjSleeveOf checks it). With none
+   picked ("Default"), each kind of die wears the sleeve in its own colour (cjDiceSleeveKind; the author, session 112),
+   and "Classic", the sleeve's own colours, is gone: a browser that kept it falls to "Default". */
 var CJ_DICE_GRAD_STORE = 'conjure_dice_grads' + (window.REBIRTH ? '_rebirth' : '');
 function cjDiceGrads(){
   try{ var o = JSON.parse(localStorage.getItem(CJ_DICE_GRAD_STORE) || '{}'); return o && typeof o === 'object' ? o : {}; }catch(_){ return {}; }
@@ -213,15 +214,25 @@ function cjDiceGradOk(fam, g){
 }
 /* (the author, session 101) a look made for one (CJ_DICE grads) takes a gradient too; one picked is over its colour */
 function cjDiceHlSets(){ var h = typeof window.edHlSets === 'function' ? window.edHlSets() : null; return h && h.sets ? h.sets : null; }
-/* the gradient a look's sleeve is in: the one picked for it, else its own; a look made for a gradient, the one picked
-   or 'none'; '' for any other look */
+/* the gradient picked for a sleeve's look, or '' under "Default" */
+function cjDiceSleevePick(k){
+  var fam = cjDiceSleeve(k), g = cjDiceGrads()[k];
+  if(typeof window.cjGradNow === 'function') g = window.cjGradNow(g);
+  return fam && g && g !== 'none' && /^[a-z]+$/.test(g) && cjDiceGradOk(fam, g) ? g : '';
+}
+/* a kind's colour as a gradient for a sleeve, dark at its ends and light in its middle, as the site's metals run; null where
+   the colours are not to hand (the look is then in the gradient it was made in). ink: its numbers', light enough to read */
+function cjDiceSleeveKind(n, ink){
+  var hex = cjDiceColorHex(n, 'default');
+  return hex ? (ink ? [[.85, .74], [.8, .9], [.85, .72]] : [[.9, .14], [.9, .36], [.88, .52], [.82, .74], [.88, .46], [.9, .22]])
+    .map(function(v){ return cjHexHsl(hex, v[0], v[1]); }) : null;
+}
+/* the gradient a look's sleeve is in: the one picked for it, else the one the look was made in; a look made for a gradient,
+   the one picked or 'none'; '' for any other look */
 function cjDiceGrad(k){
   var fam = cjDiceSleeve(k), d = cjDiceOf(k), g = cjDiceGrads()[k], sets;
   if(typeof window.cjGradNow === 'function') g = window.cjGradNow(g);
-  if(fam){
-    if(g && /^[a-z]+$/.test(g) && cjDiceGradOk(fam, g)) return g;
-    return String(d.added.look.sleeveGrad || 'none');
-  }
+  if(fam) return cjDiceSleevePick(k) || String(d.added.look.sleeveGrad || 'none');
   if(!d || !d.grads) return '';
   sets = cjDiceHlSets();
   return g && /^[a-z]+$/.test(g) && sets && Array.isArray(sets[g]) ? g : 'none';
@@ -235,7 +246,7 @@ function cjDiceSetGrad(k, g){
   var fam = cjDiceSleeve(k), d = cjDiceOf(k), sets = cjDiceHlSets();
   var own = fam && g === '';   /* back to the gradient the look was made in */
   if(!own && !/^[a-z]+$/.test(String(g || ''))) return false;
-  if(fam){ if(!own && !cjDiceGradOk(fam, g)) return false; }
+  if(fam){ if(!own && (g === 'none' || !cjDiceGradOk(fam, g))) return false; }
   else if(!d || !d.grads || (g !== 'none' && !(sets && Array.isArray(sets[g])))) return false;
   var o = cjDiceGrads();
   if(own) delete o[k]; else o[k] = g;
@@ -245,11 +256,10 @@ function cjDiceSetGrad(k, g){
   return true;
 }
 /* ---- one list for each look (the author, session 110): "Default", then its colours (Gemstone's stones), then a section of the
-   gradients; no "None" and no "Original". A sleeve's look starts with "Default", the gradient it was made in, and "Classic",
-   its sleeve's own colours. [{name: the section's or '', items: [[value, name]]}]; a gradient's value is 'g:' and its key;
+   gradients; no "None", no "Original" and (session 112) no "Classic". [{name: the section's or '', items: [[value, name]]}]; a gradient's value is 'g:' and its key;
    null for a look with nothing to pick (Prism, Opal). grads: the gradients' keys in their lists' order. */
 function cjDiceChoices(k, grads){
-  var fam = cjDiceSleeve(k), d = cjDiceOf(k), top = fam ? [['default', 'Default'], ['g:none', 'Classic']] : cjDiceColorChoices(k), out;
+  var fam = cjDiceSleeve(k), d = cjDiceOf(k), top = fam ? [['default', 'Default']] : cjDiceColorChoices(k), out;
   if(!d || !top) return null;
   out = [{ name: '', items: top }];
   if(fam || d.grads) out.push({ name: 'Gradients', items: (grads || []).map(function(g){ return ['g:' + g, typeof window.cjGradName === 'function' ? window.cjGradName(g) : g]; }) });
@@ -258,7 +268,7 @@ function cjDiceChoices(k, grads){
 /* what is picked in it */
 function cjDicePick(k){
   var g = cjDiceGrad(k);
-  if(cjDiceSleeve(k)) return cjDiceGrads()[k] ? 'g:' + g : 'default';
+  if(cjDiceSleeve(k)) return cjDiceSleevePick(k) ? 'g:' + g : 'default';
   return g && g !== 'none' ? 'g:' + g : cjDiceColor(k);
 }
 function cjDiceSetPick(k, v){
@@ -356,14 +366,17 @@ var CJ_INK = { line: .05, halo: .2, haloA: .8, ink: '#08060c', reach: 1.2, lava:
 var _cjInkTex = {};
 /* each die's number picture for a throw of these values in a look (and a look for each die): {fill, line} or {grad}; null
    for a look whose numbers are ConJure's own */
-function cjDiceInkFor(key, looks, n){
+function cjDiceInkFor(key, looks, n, kinds){
   var d = cjDiceOf(key), L = cjDiceLib(), st = d ? cjDiceGradStops(key) : null, out = [];
+  /* a sleeve in each kind's own colour: its numbers in that die's, light */
+  var own = d && kinds && cjDiceSleeve(key) && !cjDiceSleevePick(key);
   if(!d || !L) return null;
-  if(!st && !d.white && CJ_DICE_INK.indexOf(key) < 0) return null;
+  if(!st && !own && !d.white && CJ_DICE_INK.indexOf(key) < 0) return null;
   for(var i = 0; i < n; i++){
     var lk = looks && looks[i] ? looks[i] : key, fill = '';
     if(d.white){ out.push({ fill: '#ffffff', line: d.skin === 'lava' ? CJ_INK.lava : CJ_INK.ink }); continue; }
-    if(st){ out.push({ grad: st }); continue; }
+    var ks = own ? cjDiceSleeveKind(kinds[i], true) : null;
+    if(ks || st){ out.push({ grad: ks || st }); continue; }
     try{ fill = L.look(lk).numeralColor; }catch(_){ fill = ''; }
     out.push({ fill: /^#[0-9a-f]{6}$/i.test(String(fill || '')) ? fill : '#f5ecd0', line: CJ_INK.ink });
   }
@@ -541,10 +554,14 @@ function cjDiceIn(box){
           o.skins = values.map(function(){ return pic; });
           o.paint = CJ_DICE_PAINT[key] || CJ_DICE_PAINT['default'];
         }
+        /* a sleeve under "Default": each die wears it in its own kind's colour (the author, session 112) */
+        var kinds = values.map(function(v, i){ return Array.isArray(die) ? +die[i] || +die[0] : +die; }), fam = cjDiceSleeve(key);
+        if(fam && !opts.skins && !cjDiceSleevePick(key) && typeof L.sleeveSkin === 'function')
+          o.skins = kinds.map(function(n){ var ks = cjDiceSleeveKind(n); return ks ? L.sleeveSkin({ sleeve: fam, sleeveGrad: ks }) : null; });
         cjInkClear(e);
         cjPrismOff(e);
         e.__cjPrism = key === 'prism';
-        e.__cjInk = cjDiceInkFor(key, opts.looks, Math.min(values.length, L.MAX || values.length));
+        e.__cjInk = cjDiceInkFor(key, opts.looks, Math.min(values.length, L.MAX || values.length), kinds);
         var done = L.roll(e, die, values, key, Object.assign({}, opts, o, { rect: box.getBoundingClientRect(), reduced: !!opts.reduced }));
         /* with motion reduced the engine throws at once, with no precompile */
         if(e.__cjPrism && e.lowMotion) cjPrismOn(e);

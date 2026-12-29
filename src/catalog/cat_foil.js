@@ -59,13 +59,21 @@ var CJ_FOIL=(function(){
     }).join(' L ')+' Z';
   }
   function pins(card){
-    var q=function(s){ return card.querySelector(s); }, d=[];
+    var q=function(s){ return card.querySelector(s); }, d=[], out=[];
+    /* the name and type boxes in one window (.hx-win), the rules in another: the picture between them has none of the effect, and as one
+       layer it was drawn as well, three fifths of it for nothing (session 112) */
+    var shut=function(els){
+      if(!d.length) return;
+      var b=els.map(function(el){ return place(el,card); }), l=function(i){ return Math.min.apply(0,b.map(function(p){ return p[i]; })); }, r=function(i){ return Math.max.apply(0,b.map(function(p){ return p[i]+p[i+2]; })); };
+      var x=Math.floor(l(0))-2, y=Math.floor(l(1))-2; out.push({host:card,b:[x,y,Math.ceil(r(0))+2-x,Math.ceil(r(1))+2-y],clip:cut(d.join(' '))}); d=[];
+    };
     var name=q('.m-nameline'), type=q('.m-typeline'), rules=q('.m-rules');
     if(name&&name.offsetWidth) d.push(ring(place(name,card)));
     if(type&&type.offsetWidth){
       var tb=place(type,card), a=poly(getComputedStyle(type,'::before').clipPath,tb), b=poly(getComputedStyle(type,'::after').clipPath,tb);
       if(a) d.push(a+(b?' '+b:''));
     }
+    shut([name,type].filter(function(el){ return el&&el.offsetWidth; }));
     if(rules&&rules.offsetWidth){
       var r=place(rules,card), hole=[r[0]+4,r[1]+4,r[2]-8,r[3]-8];
       d.push(ring(r));
@@ -77,8 +85,9 @@ var CJ_FOIL=(function(){
         var clip=[Math.max(p[0],r[0]),Math.max(p[1],r[1])], c2=[Math.min(p[0]+p[2],r[0]+r[2]),Math.min(p[1]+p[3],r[1]+r[3])];
         d.push(rr(clip[0],clip[1],c2[0]-clip[0],c2[1]-clip[1],0)+(x2>x&&y2>y?' '+rr(x,y,x2-x,y2-y,0):''));
       });
+      shut([rules]);
     }
-    return cut(d.join(' '));
+    return out;
   }
   /* the art's outline, as the frame draws it (session 110): layers of their own, under the type line and the stats that cross it */
   function artRing(card){
@@ -87,13 +96,12 @@ var CJ_FOIL=(function(){
     return {host:card,cls:'hx-on-art',clip:cut(rr(b[0]-o,b[1]-o,b[2]+2*o,b[3]+2*o,6+o)+' '+rr(b[0]+i,b[1]+i,b[2]-2*i,b[3]-2*i,6-i))};
   }
   /* the numerals of the stat icons as a hole in the effect: each with its outline, and a soft edge past it in which the icon's own
-     colour comes back, so the number and what it is read against are as without an effect. A picture of the box b (card pixels), clear
-     where the numerals are, as the mask's top layer, which keeps the others only where it is solid. Drawn on a canvas, which has
-     the page's own fonts; a letter's place is read from the face, so any set's numerals fit. */
-  var HOLE=[[8.8,.2],[7.4,.34],[5.8,.5],[4.2,1]];
+     colour comes back, so the number and what it is read against are as without an effect. A canvas the size of the box b (card pixels,
+     HK dots to each), clear where the numerals are and solid elsewhere, or null with none. A canvas has the page's own fonts; a
+     letter's place is read from the face, so any set's numerals fit. */
+  var HOLE=[[8.8,.2],[7.4,.34],[5.8,.5],[4.2,1]], HK=4;
   function numHole(col,card,b){
-    if(!(window.CSS&&CSS.supports&&CSS.supports('mask-composite','intersect'))) return '';
-    var k=3, c=document.createElement('canvas'), x=c.getContext('2d'), any=false;
+    var k=HK, c=document.createElement('canvas'), x=c.getContext('2d'), any=false;
     c.width=Math.round(b[2]*k); c.height=Math.round(b[3]*k);
     x.scale(k,k); x.translate(-b[0],-b[1]); x.fillRect(b[0],b[1],b[2],b[3]);
     x.globalCompositeOperation='destination-out'; x.lineJoin='round'; x.textBaseline='alphabetic';
@@ -112,13 +120,33 @@ var CJ_FOIL=(function(){
       x.globalAlpha=1; x.fillText(txt,0,0);
       x.restore(); any=true;
     });
-    return any?'url("'+c.toDataURL()+'") '+b[0].toFixed(2)+'px '+b[1].toFixed(2)+'px/'+b[2].toFixed(2)+'px '+b[3].toFixed(2)+'px no-repeat intersect':'';
+    return any?c:null;
+  }
+  /* the stat icons' shapes with the numerals out of them, as one small picture (session 112): the shapes were an SVG laid over the
+     whole card, drawn again with every move of the light, a quarter of all the Pinlines' effect cost. shapes: [picture address, x, y,
+     w, h] in card pixels. An icon that may not be read (one from another site) is left out, as a mask leaves it out. Kept by what it
+     shows. */
+  var stats={}, statN=0;
+  function statPic(key,shapes,hole,b,done){
+    if(stats[key]!==undefined){ done(stats[key]); return; }
+    Promise.all(shapes.map(function(s){
+      return new Promise(function(ok){ var i=new Image(); i.onload=function(){ ok(i); }; i.onerror=function(){ ok(null); }; if(!/^(data|blob):/.test(s[0])) i.crossOrigin='anonymous'; i.src=s[0]; });
+    })).then(function(im){
+      var c=document.createElement('canvas'), x=c.getContext('2d');
+      c.width=Math.round(b[2]*HK); c.height=Math.round(b[3]*HK); x.scale(HK,HK);
+      im.forEach(function(i,n){ var s=shapes[n]; if(i) x.drawImage(i,s[1]-b[0],s[2]-b[1],s[3],s[4]); });
+      if(hole){ x.globalCompositeOperation='destination-in'; x.drawImage(hole,0,0,b[2],b[3]); }
+      return new Promise(function(ok,no){ c.toBlob(function(o){ o?ok(URL.createObjectURL(o)):no(); },'image/png'); });
+    }).catch(function(){ return ''; }).then(function(u){   /* '' is no effect on the icons */
+      if(++statN>24){ for(var k in stats) if(stats[k]) URL.revokeObjectURL(stats[k]); stats={}; statN=1; }
+      stats[key]=u; done(u);
+    });
   }
   /* the stat icons, whole (session 110): one pair of layers over the column, inside it, so it takes the icons' depth and lights nothing
      under them. Cut to the icons' shapes, an uploaded icon to its own picture, and out of that the numerals (numHole): the author,
      session 111, "the holo effect isn't applied to the number, still apply it to the fill color behind the number". */
   function statIcons(card){
-    var col=card.querySelector('.m-orbs'), drawn='', masks=[], ys=[], x=0;
+    var col=card.querySelector('.m-orbs'), drawn='', shapes=[], ys=[], x=0;
     if(!col||!col.offsetWidth||!window.edOrbWhole) return null;
     var c=place(col,card), top=null;
     col.querySelectorAll('.m-orb-slot').forEach(function(s){
@@ -126,16 +154,17 @@ var CJ_FOIL=(function(){
       top=top||s.querySelector('svg.o-top'); x=b[0]; ys.push(b[1]);
       if(!im){ drawn+='<svg x="'+(b[0]-4)+'" y="'+(b[1]-4)+'" width="46" height="46" viewBox="-4 -4 46 46">'+edOrbWhole(s.getAttribute('data-stat')||'')+'</svg>'; return; }
       var k=Math.min(b[2]/(im.naturalWidth||1),b[3]/(im.naturalHeight||1)), w=(im.naturalWidth||1)*k, h=(im.naturalHeight||1)*k;
-      masks.push('url("'+(im.currentSrc||im.src).split('"').join('%22')+'") '+(b[0]+(b[2]-w)/2).toFixed(2)+'px '+(b[1]+(b[3]-h)/2).toFixed(2)+'px/'+w.toFixed(2)+'px '+h.toFixed(2)+'px no-repeat');
+      shapes.push([im.currentSrc||im.src,b[0]+(b[2]-w)/2,b[1]+(b[3]-h)/2,w,h]);
     });
     if(!ys.length) return null;
-    if(drawn) masks.push('url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+drawn+'</svg>')+'") 0 0/'+W+'px '+H+'px no-repeat');
     /* where the card turns: just over the icons' own top layer, and under their numerals */
     var up=top?(parseFloat(getComputedStyle(top.parentNode).getPropertyValue('--orbS'))||3)*(parseFloat(top.style.getPropertyValue('--orbN'))||1):0;
     var y1=Math.min.apply(0,ys)-5, y2=Math.max.apply(0,ys)+43;
-    var hole=numHole(col,card,[x-5,y1,48,y2-y1]);
-    if(hole) masks.unshift(hole);
-    return {host:col,box:c,cls:'hx-on-stat',up:up+.4,mask:masks.join(','),clip:cut(rr(x-5,y1,48,y2-y1,0))};
+    var b=[x-5,y1,48,y2-y1];
+    /* four dots to a pixel in the SVG itself: some browsers draw one at its own size and stretch that */
+    if(drawn) shapes.push(['data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+b[2]*HK+'" height="'+b[3]*HK+'" viewBox="'+b.join(' ')+'">'+drawn+'</svg>')].concat(b));
+    var nums=[].map.call(col.querySelectorAll('.m-orb-slot'),function(s){ return s.textContent.trim()+'@'+place(s,card).join(); }).join('|');
+    return {host:col,box:c,cls:'hx-on-stat',up:up+.4,b:b,shapes:shapes,clip:'none',key:nums+JSON.stringify(shapes)+(col.querySelector('.m-orb-slot svg.o-num text')?getComputedStyle(col.querySelector('.m-orb-slot svg.o-num text')).fontFamily:'')};
   }
   /* where each slot's layers go: the element they go in, its place on the card, and the shape they are cut to. A list where a slot
      has more than one: the pinlines' are on the boxes' frames, the art's outline and the stat icons. */
@@ -147,7 +176,7 @@ var CJ_FOIL=(function(){
       if(!art||card.querySelector('.m-art.empty')) return null;
       return {host:art,box:place(art,card),clip:full?cut(rr(0,0,W,H,16)):'none'};
     }
-    if(slot==='pin') return [{host:card,clip:pins(card)},artRing(card),statIcons(card)].filter(Boolean);
+    if(slot==='pin') return pins(card).concat(artRing(card),statIcons(card)).filter(Boolean);
     if(slot==='border'){
       if(bare) return null;
       return {host:card,clip:cut(full?rr(1.5,1.5,337,473,14.5)+' '+rr(5.5,5.5,329,465,10.5):rr(0,0,W,H,16)+' '+rr(8.1,8.1,323.8,459.8,10))};
@@ -217,44 +246,63 @@ var CJ_FOIL=(function(){
     if(!want.length){ off(); return; }
     pictures();
     var fcols=colsOf(card);
-    var icons=iconsOf(fcols), n=seedOf(card), layers=[];
+    var icons=iconsOf(fcols), n=seedOf(card), layers=[], pairs=[], wins=[], stat=null;
     want.forEach(function(w){
-      [].concat(spots(card,w.slot)||[]).forEach(function(at){ ['glare','shine'].forEach(function(part){   /* the foil over the light on it, as there */
+      [].concat(spots(card,w.slot)||[]).forEach(function(at){ var pair=[]; pairs.push(pair); ['glare','shine'].forEach(function(part){   /* the foil over the light on it, as there */
         var d=document.createElement('div');
         d.className='hx hx-'+part+' hx-'+w.fx+' '+(at.cls||'hx-on-'+w.slot);
         d.setAttribute('data-hx-col',fcols[0]||'grey'); d.setAttribute('aria-hidden','true');
         d.style.setProperty('--hx-a',w.a); d.style.setProperty('--hx-clip',at.clip);
-        if(at.mask){ d.style.webkitMask=at.mask; d.style.mask=at.mask; d.style.setProperty('--hx-up',at.up+'px'); }
-        if(at.box){ d.style.setProperty('--hx-l',(-at.box[0]-(at.host.clientLeft||0))+'px'); d.style.setProperty('--hx-t',(-at.box[1]-(at.host.clientTop||0))+'px'); }
+        var x=at.box?-at.box[0]-(at.host.clientLeft||0):0, y=at.box?-at.box[1]-(at.host.clientTop||0):0, win=at.b&&d.cloneNode();
+        if(win){   /* d in a window the size of what it is on */
+          d.className='hx hx-in hx-'+part+' hx-'+w.fx; win.classList.add('hx-win'); win.appendChild(d);
+          if(at.shapes){ win.style.visibility='hidden'; win.style.setProperty('--hx-up',at.up+'px'); wins.push(win); stat=at; }
+          win.style.setProperty('--hx-w',at.b[2]+'px'); win.style.setProperty('--hx-h',at.b[3]+'px');
+          win.style.setProperty('--hx-l',x+at.b[0]+'px'); win.style.setProperty('--hx-t',y+at.b[1]+'px');
+          x=-at.b[0]; y=-at.b[1]; layers.push(win); pair.push(win);
+        }
+        if(at.box||win){ d.style.setProperty('--hx-l',x+'px'); d.style.setProperty('--hx-t',y+'px'); }
         if(w.fx==='nebular') d.style.setProperty('--hx-cosmosbg',(n%734)+'px '+((n>>>9)%1280)+'px');
-        at.host.appendChild(d); layers.push(d);
+        at.host.appendChild(win||d); layers.push(d); pair.push(d);
         if(w.fx==='reverse'&&part==='shine') iconFoil(icons).then(function(u){ d.style.setProperty('--hx-foil',u); });
       }); });
     });
-    on={card:card,box:box,layers:layers,says:card.getAttribute('data-foil')};
+    if(stat) statPic(stat.key,stat.shapes,numHole(stat.host,card,stat.b),stat.b,function(u){
+      var m=u&&'url("'+u+'") 0 0/100% 100% no-repeat';
+      if(m) wins.forEach(function(d){ d.style.webkitMask=m; d.style.mask=m; d.style.visibility=''; });
+    });
+    on={card:card,box:box,layers:layers,pairs:pairs,turn:0,says:card.getAttribute('data-foil')};
     if(!same){
       /* a card newly looked at: its light comes up from the middle, or from where the pointer already is */
       clearTimeout(snap); K=FOLLOW;
       S={x:50,y:50,o:0,bx:50,by:50}; P=Object.assign({},S); T={x:50,y:50,o:1,bx:50,by:50};
     }
-    paint(); run();
+    paint(true); run();
   }
-  function paint(){
+  /* A move of the light draws every layer it changes again, all of it. With more than two pairs of layers on a card they take turns
+     (session 112), half of the pairs in a frame, a third where the frames still come late, so a frame has no more to draw than on a
+     card with one or two effects, and the card turns as evenly. The light is slow (the springs above) and nobody sees the turns. all: every
+     layer at once, when it is put on and when it comes to rest. */
+  var late=0;
+  function paint(all){
     if(!on) return;
+    var n=on.pairs.length, of=n<3?1:late>40&&n>3?3:2, now=on.layers;
+    if(!all&&of>1){ var t=on.turn=(on.turn+1)%of; now=[]; on.pairs.forEach(function(p,i){ if(i%of===t) now.push.apply(now,p); }); }
     var c=clamp(Math.sqrt((S.y-50)*(S.y-50)+(S.x-50)*(S.x-50))/50,0,1), r=function(v){ return +v.toFixed(3); };
     var v={'pointer-x':r(S.x)+'%','pointer-y':r(S.y)+'%','pointer-from-center':r(c),'pointer-from-top':r(S.y/100),'pointer-from-left':r(S.x/100),
            'card-opacity':r(clamp(S.o,0,1)),'background-x':r(S.bx)+'%','background-y':r(S.by)+'%'};
-    on.layers.forEach(function(d){ for(var k in v) d.style.setProperty('--hx-'+k,v[k]); });
+    now.forEach(function(d){ for(var k in v) d.style.setProperty('--hx-'+k,v[k]); });
   }
   function step(now){
     raf=0; if(!on) return;
+    if(last) late=clamp(late+(now-last>24&&now-last<250?1:-.25),0,60);
     var dt=last?clamp((now-last)*.06,.25,3):1, still=true; last=now;
     for(var k in T){
       var gap=T[k]-S[k], v=(S[k]-P[k])/dt, d=(v+(K[0]*gap-K[1]*v))*dt, p=k==='o'?.001:.01;
       P[k]=S[k];
       if(Math.abs(d)<p&&Math.abs(gap)<p) S[k]=T[k]; else { S[k]+=d; still=false; }
     }
-    paint();
+    paint(still);
     if(still) last=0; else run();
   }
   function run(){ if(!raf&&on){ raf=requestAnimationFrame(step); } }
@@ -271,7 +319,7 @@ var CJ_FOIL=(function(){
   }
 
   /* ---- which card is being looked at: {card, box}, box the place it is shown in */
-  var HOSTS='#edPvHost,#mdi,#clPreview,#tdZoom';
+  var HOSTS='#edPvHost,#mdi,#clPreview,#tdZoom,#tppPv';
   /* every place a card's face is a tile or a token; a counter on a board card is not one */
   var TILES='.ci,.td-card,.td-scard,.td-rew-mini,.td-rew-card,.td-lord';
   var over=null;    /* what the pointer is on */
@@ -284,8 +332,9 @@ var CJ_FOIL=(function(){
     if(p) return {card:face(p),box:p};
     if(mo&&mo.classList.contains('on')) return {card:face(m),box:m};
     var t=over&&over.isConnected&&over.closest?(over.closest(HOSTS)||over.closest(TILES)):null;
-    if(t&&!t.matches(HOSTS)) return {card:face(t),box:t};
-    var e=id('edPvHost');
+    if(t&&(!t.matches(HOSTS)||t.id==='tppPv')) return {card:face(t),box:t};
+    /* the editor's preview, or the Templates page's */
+    var e=id('edPvHost'); if(!face(e)) e=id('tppPv')||e;
     return {card:face(e),box:e};
   }
   /* The one card being looked at wears its effects, and no other. again: its face was drawn or laid out anew. */
@@ -302,13 +351,15 @@ var CJ_FOIL=(function(){
   }
   function move(ev){
     if(!on||!ev.target||!ev.target.closest) return;
-    /* the Alt zoom's light comes from the card on the board (tdAltTilt, cat_testdeck.js) */
-    if(on.box.id==='tdZoom') return;
+    /* the Alt zoom's light comes from the card on the board (tdAltTilt, cat_testdeck.js), the Templates page's from its preview's
+       lean (tppLight, ed2_frames.js) */
+    if(on.box.id==='tdZoom'||on.box.id==='tppPv') return;
     if(!on.box.contains(ev.target)||(on.box.matches(HOSTS)&&!on.card.contains(ev.target))){ rest(); return; }
     var r=on.card.getBoundingClientRect(); if(r.width&&r.height) point((ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height);
   }
   document.addEventListener('pointerover',function(ev){ over=ev.target; look(); },{passive:true,capture:true});
-  document.addEventListener('pointermove',move,{passive:true});
+  /* before the page's own handlers turn the card: read after them, its place has the browser work its styles out twice a move */
+  document.addEventListener('pointermove',move,{passive:true,capture:true});
   document.addEventListener('pointerdown',move,{passive:true});
   document.addEventListener('pointerleave',function(ev){ if(ev.target===document){ over=null; look(); } },true);
 

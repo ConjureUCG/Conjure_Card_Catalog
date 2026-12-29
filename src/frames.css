@@ -111,31 +111,35 @@ body .mcard.fr.fr .m-orb-slot .o-sheen,body .tpp-icons .m-orb-slot .o-sheen{posi
 body .mcard.fr.fr .m-orb-slot .o-ring,body .tpp-icons .m-orb-slot .o-ring{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 /* a numeral on a layer of its own (a card with Pinlines effects) stays over them; the Holo Effect lies in .m-orbs at 1 (holo_foil.css) */
 body .mcard.fr.fr .m-orb-slot svg.o-num,body .mcard.fr.fr .m-orb-slot .m-orb-img span{z-index:2}
-/* ===== depth, only where a face turns (the editor preview, the card window, Alt zoom on the board): the layers 5px apart, the stat icons 3px ===== */
-#edPvHost .mcard.fr,#mdi .mcard.fr,#tdZoom .mcard.fr,#edPvHost .mcard.fr .mcard-inner,#mdi .mcard.fr .mcard-inner,#tdZoom .mcard.fr .mcard-inner,#edPvHost .mcard.fr .m-art,#mdi .mcard.fr .m-art,#tdZoom .mcard.fr .m-art,#edPvHost .mcard.fr .m-mid,#mdi .mcard.fr .m-mid,#tdZoom .mcard.fr .m-mid,#edPvHost .mcard.fr .m-mana-bar,#mdi .mcard.fr .m-mana-bar,#tdZoom .mcard.fr .m-mana-bar,#edPvHost .mcard.fr .m-orbs,#mdi .mcard.fr .m-orbs,#tdZoom .mcard.fr .m-orbs,#edPvHost .mcard.fr .m-orb-slot,#mdi .mcard.fr .m-orb-slot,#tdZoom .mcard.fr .m-orb-slot,#edPvHost .mcard.fr .m-rules.has-ident,#mdi .mcard.fr .m-rules.has-ident,#tdZoom .mcard.fr .m-rules.has-ident,#edPvHost .mcard.fr .m-rules.has-ident .m-rsecs,#mdi .mcard.fr .m-rules.has-ident .m-rsecs,#tdZoom .mcard.fr .m-rules.has-ident .m-rsecs{transform-style:preserve-3d}
+/* ===== depth, only where a face turns (the editor preview, the card window, Alt zoom on the board, the preview on the Templates page): the layers 5px apart, the stat icons 3px ===== */
+#edPvHost .mcard.fr,#mdi .mcard.fr,#tdZoom .mcard.fr,#tppPv.tpp-lean .mcard.fr,#edPvHost .mcard.fr .mcard-inner,#mdi .mcard.fr .mcard-inner,#tdZoom .mcard.fr .mcard-inner,#tppPv.tpp-lean .mcard.fr .mcard-inner,#edPvHost .mcard.fr .m-art,#mdi .mcard.fr .m-art,#tdZoom .mcard.fr .m-art,#tppPv.tpp-lean .mcard.fr .m-art,#edPvHost .mcard.fr .m-mid,#mdi .mcard.fr .m-mid,#tdZoom .mcard.fr .m-mid,#tppPv.tpp-lean .mcard.fr .m-mid,#edPvHost .mcard.fr .m-mana-bar,#mdi .mcard.fr .m-mana-bar,#tdZoom .mcard.fr .m-mana-bar,#tppPv.tpp-lean .mcard.fr .m-mana-bar,#edPvHost .mcard.fr .m-orbs,#mdi .mcard.fr .m-orbs,#tdZoom .mcard.fr .m-orbs,#tppPv.tpp-lean .mcard.fr .m-orbs,#edPvHost .mcard.fr .m-orb-slot,#mdi .mcard.fr .m-orb-slot,#tdZoom .mcard.fr .m-orb-slot,#tppPv.tpp-lean .mcard.fr .m-orb-slot,#edPvHost .mcard.fr .m-rules.has-ident,#mdi .mcard.fr .m-rules.has-ident,#tdZoom .mcard.fr .m-rules.has-ident,#tppPv.tpp-lean .mcard.fr .m-rules.has-ident,#edPvHost .mcard.fr .m-rules.has-ident .m-rsecs,#mdi .mcard.fr .m-rules.has-ident .m-rsecs,#tdZoom .mcard.fr .m-rules.has-ident .m-rsecs,#tppPv.tpp-lean .mcard.fr .m-rules.has-ident .m-rsecs{transform-style:preserve-3d}
 #tdZoom .td-zoom-face,#tdZoom .mcard-fit,#tdZoom .mcard-scale{transform-style:preserve-3d}
 #tdZoom .mcard-fit{overflow:visible}
-#edPvHost .mcard.fr .deco,#mdi .mcard.fr .deco,#tdZoom .mcard.fr .deco{transform:translateZ(calc(var(--fz,1)*5px))}
-#edPvHost .mcard.fr .inner-fill,#mdi .mcard.fr .inner-fill,#tdZoom .mcard.fr .inner-fill,#edPvHost .mcard.fr .m-info,#mdi .mcard.fr .m-info,#tdZoom .mcard.fr .m-info,#edPvHost .mcard.fr .m-bg-holo,#mdi .mcard.fr .m-bg-holo,#tdZoom .mcard.fr .m-bg-holo{transform:translateZ(5px)}
-#edPvHost .mcard.fr .m-nameline,#mdi .mcard.fr .m-nameline,#tdZoom .mcard.fr .m-nameline,#edPvHost .mcard.fr .m-typeline,#mdi .mcard.fr .m-typeline,#tdZoom .mcard.fr .m-typeline,#edPvHost .mcard.fr .m-rules,#mdi .mcard.fr .m-rules,#tdZoom .mcard.fr .m-rules{transform:translateZ(10px)}
-#edPvHost .mcard.fr.mcard-tpl-essence-boxed .m-art .m-rules,#mdi .mcard.fr.mcard-tpl-essence-boxed .m-art .m-rules,#tdZoom .mcard.fr.mcard-tpl-essence-boxed .m-art .m-rules{transform:translateX(-50%) translateZ(10px)}
-#edPvHost .mcard.fr .m-mana-bar,#mdi .mcard.fr .m-mana-bar,#tdZoom .mcard.fr .m-mana-bar,#edPvHost .mcard.fr .m-orbs,#mdi .mcard.fr .m-orbs,#tdZoom .mcard.fr .m-orbs,#edPvHost .mcard.fr .ring-lift,#mdi .mcard.fr .ring-lift,#tdZoom .mcard.fr .ring-lift,#edPvHost .mcard.fr .m-rules-rim,#mdi .mcard.fr .m-rules-rim,#tdZoom .mcard.fr .m-rules-rim,#edPvHost .mcard.fr .fa-edge,#mdi .mcard.fr .fa-edge,#tdZoom .mcard.fr .fa-edge{transform:translateZ(15px)}
-#edPvHost .mcard.fr .fa-scrim,#mdi .mcard.fr .fa-scrim,#tdZoom .mcard.fr .fa-scrim{transform:translateZ(5px)}
-#edPvHost .mcard.fr .m-pin-holo,#mdi .mcard.fr .m-pin-holo,#tdZoom .mcard.fr .m-pin-holo{transform:translateZ(15.2px)}
-#edPvHost .mcard.fr .m-pin-holo[data-box='art'],#mdi .mcard.fr .m-pin-holo[data-box='art'],#tdZoom .mcard.fr .m-pin-holo[data-box='art']{transform:translateZ(5.2px)}
-#edPvHost .mcard.fr.holo-border::before,#mdi .mcard.fr.holo-border::before,#tdZoom .mcard.fr.holo-border::before{transform:translateZ(15.3px)}
+#tppPv.tpp-lean .mcard-fit,#tppPv.tpp-lean .mcard-scale{transform-style:preserve-3d}
+#tppPv .mcard-fit{overflow:visible}
+#tppPv.tpp-lean .mcard-fit{transform:translateZ(-10.5px)}
+#tppPv.tpp-lean .mcard-scale{scale:1 1 .7}
+#edPvHost .mcard.fr .deco,#mdi .mcard.fr .deco,#tdZoom .mcard.fr .deco,#tppPv.tpp-lean .mcard.fr .deco{transform:translateZ(calc(var(--fz,1)*5px))}
+#edPvHost .mcard.fr .inner-fill,#mdi .mcard.fr .inner-fill,#tdZoom .mcard.fr .inner-fill,#tppPv.tpp-lean .mcard.fr .inner-fill,#edPvHost .mcard.fr .m-info,#mdi .mcard.fr .m-info,#tdZoom .mcard.fr .m-info,#tppPv.tpp-lean .mcard.fr .m-info,#edPvHost .mcard.fr .m-bg-holo,#mdi .mcard.fr .m-bg-holo,#tdZoom .mcard.fr .m-bg-holo,#tppPv.tpp-lean .mcard.fr .m-bg-holo{transform:translateZ(5px)}
+#edPvHost .mcard.fr .m-nameline,#mdi .mcard.fr .m-nameline,#tdZoom .mcard.fr .m-nameline,#tppPv.tpp-lean .mcard.fr .m-nameline,#edPvHost .mcard.fr .m-typeline,#mdi .mcard.fr .m-typeline,#tdZoom .mcard.fr .m-typeline,#tppPv.tpp-lean .mcard.fr .m-typeline,#edPvHost .mcard.fr .m-rules,#mdi .mcard.fr .m-rules,#tdZoom .mcard.fr .m-rules,#tppPv.tpp-lean .mcard.fr .m-rules{transform:translateZ(10px)}
+#edPvHost .mcard.fr.mcard-tpl-essence-boxed .m-art .m-rules,#mdi .mcard.fr.mcard-tpl-essence-boxed .m-art .m-rules,#tdZoom .mcard.fr.mcard-tpl-essence-boxed .m-art .m-rules,#tppPv.tpp-lean .mcard.fr.mcard-tpl-essence-boxed .m-art .m-rules{transform:translateX(-50%) translateZ(10px)}
+#edPvHost .mcard.fr .m-mana-bar,#mdi .mcard.fr .m-mana-bar,#tdZoom .mcard.fr .m-mana-bar,#tppPv.tpp-lean .mcard.fr .m-mana-bar,#edPvHost .mcard.fr .m-orbs,#mdi .mcard.fr .m-orbs,#tdZoom .mcard.fr .m-orbs,#tppPv.tpp-lean .mcard.fr .m-orbs,#edPvHost .mcard.fr .ring-lift,#mdi .mcard.fr .ring-lift,#tdZoom .mcard.fr .ring-lift,#tppPv.tpp-lean .mcard.fr .ring-lift,#edPvHost .mcard.fr .m-rules-rim,#mdi .mcard.fr .m-rules-rim,#tdZoom .mcard.fr .m-rules-rim,#tppPv.tpp-lean .mcard.fr .m-rules-rim,#edPvHost .mcard.fr .fa-edge,#mdi .mcard.fr .fa-edge,#tdZoom .mcard.fr .fa-edge,#tppPv.tpp-lean .mcard.fr .fa-edge{transform:translateZ(15px)}
+#edPvHost .mcard.fr .fa-scrim,#mdi .mcard.fr .fa-scrim,#tdZoom .mcard.fr .fa-scrim,#tppPv.tpp-lean .mcard.fr .fa-scrim{transform:translateZ(5px)}
+#edPvHost .mcard.fr .m-pin-holo,#mdi .mcard.fr .m-pin-holo,#tdZoom .mcard.fr .m-pin-holo,#tppPv.tpp-lean .mcard.fr .m-pin-holo{transform:translateZ(15.2px)}
+#edPvHost .mcard.fr .m-pin-holo[data-box='art'],#mdi .mcard.fr .m-pin-holo[data-box='art'],#tdZoom .mcard.fr .m-pin-holo[data-box='art'],#tppPv.tpp-lean .mcard.fr .m-pin-holo[data-box='art']{transform:translateZ(5.2px)}
+#edPvHost .mcard.fr.holo-border::before,#mdi .mcard.fr.holo-border::before,#tdZoom .mcard.fr.holo-border::before,#tppPv.tpp-lean .mcard.fr.holo-border::before{transform:translateZ(15.3px)}
 #mdi .mcard-fit,#edPvHost .mcard-fit{overflow:visible}
-#edPvHost .mcard.fr .m-rules.has-ident .m-rsec.ident,#mdi .mcard.fr .m-rules.has-ident .m-rsec.ident,#tdZoom .mcard.fr .m-rules.has-ident .m-rsec.ident{transform:translateZ(4.6px)}
-#edPvHost .mcard.fr .m-orb-slot svg.o-top,#mdi .mcard.fr .m-orb-slot svg.o-top,#tdZoom .mcard.fr .m-orb-slot svg.o-top{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1)))}
-#edPvHost .mcard.fr .m-orb-slot svg.o-mid1,#mdi .mcard.fr .m-orb-slot svg.o-mid1,#tdZoom .mcard.fr .m-orb-slot svg.o-mid1,#edPvHost .mcard.fr .m-orb-slot .o-gal,#mdi .mcard.fr .m-orb-slot .o-gal,#tdZoom .mcard.fr .m-orb-slot .o-gal{transform:translateZ(var(--orbS,3px))}
-#edPvHost .mcard.fr .m-orb-slot svg.o-mid2,#mdi .mcard.fr .m-orb-slot svg.o-mid2,#tdZoom .mcard.fr .m-orb-slot svg.o-mid2{transform:translateZ(calc(var(--orbS,3px)*2))}
-#edPvHost .mcard.fr .m-orb-slot .o-sheen,#mdi .mcard.fr .m-orb-slot .o-sheen,#tdZoom .mcard.fr .m-orb-slot .o-sheen{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) - .1px))}
-#edPvHost .mcard.fr .m-orb-slot .o-ring,#mdi .mcard.fr .m-orb-slot .o-ring,#tdZoom .mcard.fr .m-orb-slot .o-ring{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .1px))}
-#edPvHost .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb'],#mdi .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb'],#tdZoom .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb']{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .2px))}
-#edPvHost .mcard.fr .m-orb-slot svg.o-num,#mdi .mcard.fr .m-orb-slot svg.o-num,#tdZoom .mcard.fr .m-orb-slot svg.o-num{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .6px))}
-#edPvHost .mcard.fr .m-orb-slot .m-orb-delta,#mdi .mcard.fr .m-orb-slot .m-orb-delta,#tdZoom .mcard.fr .m-orb-slot .m-orb-delta{transform:translateZ(11px)}
-#edPvHost .mcard.fr .m-orb-slot .m-orb-img,#mdi .mcard.fr .m-orb-slot .m-orb-img,#tdZoom .mcard.fr .m-orb-slot .m-orb-img{transform-style:preserve-3d}
-#edPvHost .mcard.fr .m-orb-slot .m-orb-img span,#mdi .mcard.fr .m-orb-slot .m-orb-img span,#tdZoom .mcard.fr .m-orb-slot .m-orb-img span{transform:translateZ(.6px)}
+#edPvHost .mcard.fr .m-rules.has-ident .m-rsec.ident,#mdi .mcard.fr .m-rules.has-ident .m-rsec.ident,#tdZoom .mcard.fr .m-rules.has-ident .m-rsec.ident,#tppPv.tpp-lean .mcard.fr .m-rules.has-ident .m-rsec.ident{transform:translateZ(4.6px)}
+#edPvHost .mcard.fr .m-orb-slot svg.o-top,#mdi .mcard.fr .m-orb-slot svg.o-top,#tdZoom .mcard.fr .m-orb-slot svg.o-top,#tppPv.tpp-lean .mcard.fr .m-orb-slot svg.o-top{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1)))}
+#edPvHost .mcard.fr .m-orb-slot svg.o-mid1,#mdi .mcard.fr .m-orb-slot svg.o-mid1,#tdZoom .mcard.fr .m-orb-slot svg.o-mid1,#tppPv.tpp-lean .mcard.fr .m-orb-slot svg.o-mid1,#edPvHost .mcard.fr .m-orb-slot .o-gal,#mdi .mcard.fr .m-orb-slot .o-gal,#tdZoom .mcard.fr .m-orb-slot .o-gal,#tppPv.tpp-lean .mcard.fr .m-orb-slot .o-gal{transform:translateZ(var(--orbS,3px))}
+#edPvHost .mcard.fr .m-orb-slot svg.o-mid2,#mdi .mcard.fr .m-orb-slot svg.o-mid2,#tdZoom .mcard.fr .m-orb-slot svg.o-mid2,#tppPv.tpp-lean .mcard.fr .m-orb-slot svg.o-mid2{transform:translateZ(calc(var(--orbS,3px)*2))}
+#edPvHost .mcard.fr .m-orb-slot .o-sheen,#mdi .mcard.fr .m-orb-slot .o-sheen,#tdZoom .mcard.fr .m-orb-slot .o-sheen,#tppPv.tpp-lean .mcard.fr .m-orb-slot .o-sheen{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) - .1px))}
+#edPvHost .mcard.fr .m-orb-slot .o-ring,#mdi .mcard.fr .m-orb-slot .o-ring,#tdZoom .mcard.fr .m-orb-slot .o-ring,#tppPv.tpp-lean .mcard.fr .m-orb-slot .o-ring{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .1px))}
+#edPvHost .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb'],#mdi .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb'],#tdZoom .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb'],#tppPv.tpp-lean .mcard.fr .m-orb-slot .m-pin-holo[data-box='orb']{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .2px))}
+#edPvHost .mcard.fr .m-orb-slot svg.o-num,#mdi .mcard.fr .m-orb-slot svg.o-num,#tdZoom .mcard.fr .m-orb-slot svg.o-num,#tppPv.tpp-lean .mcard.fr .m-orb-slot svg.o-num{transform:translateZ(calc(var(--orbS,3px)*var(--orbN,1) + .6px))}
+#edPvHost .mcard.fr .m-orb-slot .m-orb-delta,#mdi .mcard.fr .m-orb-slot .m-orb-delta,#tdZoom .mcard.fr .m-orb-slot .m-orb-delta,#tppPv.tpp-lean .mcard.fr .m-orb-slot .m-orb-delta{transform:translateZ(11px)}
+#edPvHost .mcard.fr .m-orb-slot .m-orb-img,#mdi .mcard.fr .m-orb-slot .m-orb-img,#tdZoom .mcard.fr .m-orb-slot .m-orb-img,#tppPv.tpp-lean .mcard.fr .m-orb-slot .m-orb-img{transform-style:preserve-3d}
+#edPvHost .mcard.fr .m-orb-slot .m-orb-img span,#mdi .mcard.fr .m-orb-slot .m-orb-img span,#tdZoom .mcard.fr .m-orb-slot .m-orb-img span,#tppPv.tpp-lean .mcard.fr .m-orb-slot .m-orb-img span{transform:translateZ(.6px)}
 /* ===== a face wearing an uploaded frame image (fr-upl): the inner frame as the site drew it, no rim ===== */
 body .mcard.fr.fr-upl .mcard-inner{background:var(--frame-dark,var(--frame))!important;box-shadow:0 0 0 1.5px var(--ink-dark,#141418)!important}
 body .mcard.fr.fr-upl .m-rules-rim{display:none}
@@ -181,8 +185,9 @@ body .mcard.fr.fr-nebula .m-art .m-rules{z-index:6}
 /* ===== the Templates page (edRenderTplPage): the card preview, Card Frame with the Outline buttons and Adjustments beside its heading, Card Back; Stat Icons, Dice (its rows: ed2_style.css) ===== */
 body .kwp-body.tpp-body{display:block}
 .tpp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:8px 0 18px}
-.tpp-orbsets{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1 1 auto;grid-auto-rows:1fr}
-.tpp-orbsets .tpp-opt{justify-content:center}
+.tpp-grid.tpp-more{overflow:hidden auto;scrollbar-gutter:stable;scrollbar-width:thin;align-content:start;padding:2px}
+.tpp-orbsets{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tpp-orbsets .tpp-opt{gap:4px;padding:8px 10px 7px}
 .tpp-backs{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}
 .tpp-sec .kwp-head{flex-wrap:wrap}
 .tpp-row{display:inline-flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0 0 0 14px;letter-spacing:normal}
@@ -194,10 +199,11 @@ body .kwp-body.tpp-body{display:block}
 .tpp-card{display:block;width:170px;max-width:100%}
 .tpp-card .mcard-fit{width:100%}
 .tpp-card .mcard{box-shadow:none;transform:none;transition:none}
-.tpp-icons{display:flex;gap:6%;align-items:center;justify-content:center;width:100%;min-height:50px;padding:6px 6%;box-sizing:border-box}
+.tpp-icons{display:flex;gap:6%;align-items:center;justify-content:center;width:100%;padding:0 6%;box-sizing:border-box}
 .tpp-icons .m-orb-slot{flex:1 1 0;min-width:0;max-width:56px;width:auto;height:auto;aspect-ratio:1}
-.tpp-orbsets .tpp-name{font-size:.78rem}
+.tpp-orbsets .tpp-name{font-size:var(--tpp-fs,.78rem)!important}
 .tpp-back{display:block;width:100%;max-width:120px;aspect-ratio:5/7}
 .tpp-name{font-family:'Cinzel',serif;font-size:.85rem;font-weight:700;color:var(--tx);text-align:center}
+.tpp-grid[data-tpp-room] .tpp-name{align-self:stretch;margin:0 -6px;white-space:nowrap;font-size:var(--tpp-fs,.85rem);line-height:18px}
 .ed2-artsel-row{flex-wrap:wrap}.ed2-artsel-row select{flex:1 1 64px;min-width:64px}.ed2-artsel-row .ed2-art-full{flex:0 0 auto;margin-left:auto}
 @media (max-width:900px){.tpp-grid,.tpp-backs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tpp-orbsets{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.tpp-card{width:100%}.tpp-icons{gap:8px;padding:4px 4%}.tpp-back{width:90px;height:126px}}
