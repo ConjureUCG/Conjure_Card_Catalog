@@ -3,7 +3,7 @@
   "name": "Conjure UCG",
   "format": 2,
   "testing": true,
-  "cardCount": 72
+  "cardCount": 75
  },
  "cards": [
   {
@@ -55,7 +55,7 @@
     }
    ],
    "range": "",
-   "lastUpdated": "2026-12-08",
+   "lastUpdated": "2026-12-29",
    "cid": "c1fhd70c1xt2dpy",
    "sagaIds": [
     "Beginnings"
@@ -343,9 +343,10 @@
     "Infinite"
    ],
    "sagaId": "Infinite",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-08",
    "testing": 1,
-   "mark": "wm_cmudw0ix3xj34z"
+   "mark": "wm_cmudw0ix3xj34z",
+   "frame": "vr"
   },
   {
    "id": "cmup9h6m9ovz8e",
@@ -2041,7 +2042,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-11",
    "testing": 1
   },
   {
@@ -2514,7 +2515,7 @@
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "lastUpdated": "2026-11-30",
+   "lastUpdated": "2026-12-10",
    "variants": [
     {
      "id": "v1",
@@ -2981,7 +2982,7 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-12-03",
+   "lastUpdated": "2026-12-29",
    "testing": 1,
    "range": "",
    "flavorRows": 1,
@@ -2989,23 +2990,27 @@
     "holo": {
      "image": {
       "set": "none",
-      "a": 0.35,
-      "blend": "screen"
+      "a": 1,
+      "blend": "screen",
+      "foil": "splash"
      },
      "bg": {
       "set": "none",
-      "a": 0.35,
-      "blend": "screen"
+      "a": 1,
+      "blend": "screen",
+      "foil": "nebular"
      },
      "pin": {
-      "set": "none",
-      "a": 0.35,
-      "blend": "screen"
+      "set": "goldgrove",
+      "a": 0.5,
+      "blend": "normal",
+      "foil": "lines"
      },
      "border": {
-      "set": "ember",
-      "a": 1,
-      "blend": "soft-light"
+      "set": "goldgrove",
+      "a": 0.5,
+      "blend": "normal",
+      "foil": "lines"
      }
     }
    }
@@ -3803,6 +3808,154 @@
     }
    ],
    "lastUpdated": "2026-12-02",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmxgvufxzp94k3",
+   "name": "_Stout Enforcer",
+   "manaCost": "R1",
+   "cmc": "2",
+   "colors": [
+    "red"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Warrior",
+    "Soldier"
+   ],
+   "attack": "2",
+   "health": "2",
+   "arcane": "1",
+   "ruleText": "Battlecry — Choose target Character to block this card (<i>It only blocks if able</i>).\n{Y1}: Prevent all Battle damage that would be dealt to and dealt by this card this turn.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmxgvufxzjhlbt7s1zbth",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "2"
+    },
+    {
+     "type": "health",
+     "value": "2"
+    },
+    {
+     "type": "arcane",
+     "value": "1"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-10",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmxgw00viwi290",
+   "name": "_Whisper Fey",
+   "manaCost": "Y",
+   "cmc": "1",
+   "colors": [
+    "yellow"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Zephyr",
+    "Spirit"
+   ],
+   "attack": "1",
+   "health": "1",
+   "arcane": "1",
+   "ruleText": "Airborne\nSacrifice, {Y1}: Target Character gains +1 and Airborne this turn.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmxgw00vjwf7bedvj3hre",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "1"
+    },
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "arcane",
+     "value": "1"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-10",
+   "testing": 1,
+   "range": ""
+  },
+  {
+   "id": "cmxgw919mszi6f",
+   "name": "_Witch's Toad",
+   "manaCost": "I1",
+   "cmc": "2",
+   "colors": [
+    "indigo"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Slimy",
+    "Familiar",
+    "Beast"
+   ],
+   "attack": "3",
+   "health": "1",
+   "arcane": "",
+   "ruleText": "Arrive — Reveal the top card of your Deck, you may pay Life equal to its Mana Cost. If you do, put it into your Hand. Otherwise you may put it back on top of your Deck or Grind 1.",
+   "flavor": "",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "",
+   "art": "",
+   "cid": "cmxgw919mlbn7scpq57fx",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "3"
+    },
+    {
+     "type": "health",
+     "value": "1"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-10",
    "testing": 1,
    "range": ""
   }

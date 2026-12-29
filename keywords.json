@@ -1,5 +1,17 @@
 [
  {
+  "name": "+1 counter",
+  "mode": "counter",
+  "match": "+1 counter",
+  "reminder": ""
+ },
+ {
+  "name": "-1 counter",
+  "mode": "counter",
+  "match": "-1 counter",
+  "reminder": ""
+ },
+ {
   "name": "Animate counter",
   "mode": "counter",
   "match": "Animate counter",
@@ -780,26 +792,6 @@
   "param": "none",
   "__custom": true,
   "__id": "kwc_cmx2ndp3opbhkj"
- },
- {
-  "name": "-1 counter",
-  "mode": "counter",
-  "match": "-1 counter",
-  "reminder": "",
-  "reminderBare": "",
-  "param": "none",
-  "__custom": true,
-  "__id": "kwc_cmx2ndtagmsjv9"
- },
- {
-  "name": "+1 counter",
-  "mode": "counter",
-  "match": "+1 counter",
-  "reminder": "",
-  "reminderBare": "",
-  "param": "none",
-  "__custom": true,
-  "__id": "kwc_cmx2ndv05b407i"
  },
  {
   "name": "Color counter",

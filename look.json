@@ -1417,26 +1417,6 @@
     "reminderBare": ""
    },
    {
-    "id": "kwc_cmx2ndtagmsjv9",
-    "name": "-1 counter",
-    "mode": "counter",
-    "match": "-1 counter",
-    "matchAlt": "",
-    "param": "none",
-    "reminder": "",
-    "reminderBare": ""
-   },
-   {
-    "id": "kwc_cmx2ndv05b407i",
-    "name": "+1 counter",
-    "mode": "counter",
-    "match": "+1 counter",
-    "matchAlt": "",
-    "param": "none",
-    "reminder": "",
-    "reminderBare": ""
-   },
-   {
     "id": "kwc_cmx2ndwu2gf4ja",
     "name": "Color counter",
     "mode": "counter",
@@ -1570,7 +1550,7 @@
   "cardLook": {
    "frame": "classic",
    "orbs": "",
-   "back": "cosmos"
+   "back": "sl-quicksilver-oceanlight"
   },
   "gearTypes": [
    "Armament",
