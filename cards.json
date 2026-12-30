@@ -3,7 +3,7 @@
   "name": "Conjure UCG",
   "format": 2,
   "game": "main",
-  "cardCount": 1605,
+  "cardCount": 1607,
   "keywordCount": 93,
   "lookSlots": 0,
   "markCount": 1,
@@ -111093,6 +111093,66 @@
    }
   },
   {
+   "id": "cmuywskxv7vxqa",
+   "name": "Stray Phantasm",
+   "manaCost": "V2",
+   "cmc": "3",
+   "colors": [
+    "violet"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Necro",
+    "Geist"
+   ],
+   "attack": "2",
+   "health": "2",
+   "arcane": "3",
+   "ruleText": "Airborne\nArrive — Draw 1, sacrifice a Character.",
+   "flavor": "\"One of us will enter the afterlife, it is your choice.\"",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/userart_cmy9cmv3eljsni_my9dulyk.webp",
+   "art": "",
+   "cid": "cmuywskxvaspdosu42jo5",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "2"
+    },
+    {
+     "type": "health",
+     "value": "2"
+    },
+    {
+     "type": "arcane",
+     "value": "3"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-30",
+   "range": "",
+   "fit": "contain",
+   "artXf": {
+    "z": 1.21,
+    "x": 0,
+    "y": 0,
+    "r": 0,
+    "f": 1
+   },
+   "kwReminders": [
+    "Arrive"
+   ],
+   "flavorRows": 1
+  },
+  {
    "id": "cmuyyc92ui2ldd",
    "name": "Collect the Empty",
    "manaCost": "I1",
@@ -111588,6 +111648,94 @@
    ],
    "mark": "wm_cmudw0ix3xj34z",
    "range": ""
+  },
+  {
+   "id": "cmx2madug89oz3",
+   "name": "Sonnance of Temper",
+   "manaCost": "OYG1",
+   "cmc": "4",
+   "colors": [
+    "orange",
+    "yellow",
+    "green"
+   ],
+   "superTypes": [
+    "Character"
+   ],
+   "subTypes": [
+    "Divine",
+    "Winged",
+    "Spirit"
+   ],
+   "attack": "2",
+   "health": "2",
+   "arcane": "2",
+   "ruleText": "Unique\nEach Onset — The active player may play a Field Card among Crystallized cards they control without paying its Mana Cost.",
+   "flavor": "\"Stability leads to consistency, consistency leads to unity.\"",
+   "saga": "",
+   "revision": "1.0",
+   "artist": "Midjourney",
+   "designer": "Conjure UCG LLC 2027",
+   "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/userart_cmy9cmv3eczwed_my9e9g3l.webp",
+   "art": "",
+   "cid": "cmx2madugliju13j8opjx",
+   "orbs": [
+    {
+     "type": "attack",
+     "value": "2"
+    },
+    {
+     "type": "health",
+     "value": "2"
+    },
+    {
+     "type": "arcane",
+     "value": "2"
+    },
+    {
+     "type": "hidden",
+     "value": ""
+    }
+   ],
+   "lastUpdated": "2026-12-30",
+   "range": "",
+   "flavorRows": 1,
+   "borderLook": {
+    "holo": {
+     "image": {
+      "set": "none",
+      "a": 1,
+      "blend": "screen",
+      "foil": "splash"
+     },
+     "bg": {
+      "set": "none",
+      "a": 1,
+      "blend": "screen",
+      "foil": "nebular"
+     },
+     "pin": {
+      "set": "goldgrove",
+      "a": 0.5,
+      "blend": "normal",
+      "foil": "lines"
+     },
+     "border": {
+      "set": "goldgrove",
+      "a": 0.5,
+      "blend": "normal",
+      "foil": "lines"
+     }
+    }
+   },
+   "fit": "contain",
+   "artXf": {
+    "z": 1.04,
+    "x": 0,
+    "y": 4.5,
+    "r": 0,
+    "f": 1
+   }
   },
   {
    "id": "cmx5olviwo8o41",

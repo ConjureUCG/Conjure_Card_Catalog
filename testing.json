@@ -3,7 +3,7 @@
   "name": "Conjure UCG",
   "format": 2,
   "testing": true,
-  "cardCount": 60
+  "cardCount": 58
  },
  "cards": [
   {
@@ -853,55 +853,6 @@
    ],
    "testing": 1,
    "lastUpdated": "2026-11-30",
-   "range": ""
-  },
-  {
-   "id": "cmuywskxv7vxqa",
-   "name": "_Stray Phantasm",
-   "manaCost": "V2",
-   "cmc": "3",
-   "colors": [
-    "violet"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Necro",
-    "Geist"
-   ],
-   "attack": "2",
-   "health": "2",
-   "arcane": "3",
-   "ruleText": "Airborne\nArrive — Draw 1, sacrifice a Character.",
-   "flavor": "",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmuywskxvaspdosu42jo5",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "2"
-    },
-    {
-     "type": "health",
-     "value": "2"
-    },
-    {
-     "type": "arcane",
-     "value": "3"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-11-30",
-   "testing": 1,
    "range": ""
   },
   {
@@ -2151,87 +2102,6 @@
    "range": ""
   },
   {
-   "id": "cmx2madug89oz3",
-   "name": "_Pinion of Stead",
-   "manaCost": "OYG1",
-   "cmc": "4",
-   "colors": [
-    "orange",
-    "yellow",
-    "green"
-   ],
-   "superTypes": [
-    "Character"
-   ],
-   "subTypes": [
-    "Divine",
-    "Winged",
-    "Spirit"
-   ],
-   "attack": "2",
-   "health": "2",
-   "arcane": "2",
-   "ruleText": "Unique\nEach Onset — The active player may play a Field Card among Crystallized cards they control without paying its Mana Cost.",
-   "flavor": "\"Stability leads to consistency, consistency leads to unity.\"",
-   "saga": "",
-   "revision": "1.0",
-   "artist": "Midjourney",
-   "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
-   "art": "",
-   "cid": "cmx2madugliju13j8opjx",
-   "orbs": [
-    {
-     "type": "attack",
-     "value": "2"
-    },
-    {
-     "type": "health",
-     "value": "2"
-    },
-    {
-     "type": "arcane",
-     "value": "2"
-    },
-    {
-     "type": "hidden",
-     "value": ""
-    }
-   ],
-   "lastUpdated": "2026-12-29",
-   "testing": 1,
-   "range": "",
-   "flavorRows": 1,
-   "borderLook": {
-    "holo": {
-     "image": {
-      "set": "none",
-      "a": 1,
-      "blend": "screen",
-      "foil": "splash"
-     },
-     "bg": {
-      "set": "none",
-      "a": 1,
-      "blend": "screen",
-      "foil": "nebular"
-     },
-     "pin": {
-      "set": "goldgrove",
-      "a": 0.5,
-      "blend": "normal",
-      "foil": "lines"
-     },
-     "border": {
-      "set": "goldgrove",
-      "a": 0.5,
-      "blend": "normal",
-      "foil": "lines"
-     }
-    }
-   }
-  },
-  {
    "id": "cmx2mkov4kuonk",
    "name": "_Flock Ram",
    "manaCost": "OG",
@@ -2778,7 +2648,7 @@
   },
   {
    "id": "cmx5osuikno4e5",
-   "name": "_Herald of the Sunrise",
+   "name": "Herald of the Sunrise",
    "manaCost": "RY4",
    "cmc": "6",
    "colors": [
@@ -2789,20 +2659,20 @@
     "Character"
    ],
    "subTypes": [
-    "Winged",
     "Divine",
+    "Winged",
     "Warrior"
    ],
    "attack": "4",
    "health": "5",
    "arcane": "3",
    "ruleText": "Airborne, Sustain\nWhenever this card attacks alone, it gains +1 for each other Character you control.",
-   "flavor": "",
+   "flavor": "\"Stand in the face of adversity, for I will herald a new dawn.\"",
    "saga": "",
    "revision": "1.0",
    "artist": "Midjourney",
    "designer": "Conjure UCG LLC 2027",
-   "imageUrl": "",
+   "imageUrl": "https://cdn.jsdelivr.net/gh/ConjureUCG/Conjure_Card_Catalog@main/art-uploads/userart_cmy9cmv3ebqju4_my9e2fpu.webp",
    "art": "",
    "cid": "cmx5osuika0gwilapab0d",
    "orbs": [
@@ -2823,9 +2693,17 @@
      "value": ""
     }
    ],
-   "lastUpdated": "2026-12-02",
+   "lastUpdated": "2026-12-30",
    "testing": 1,
-   "range": ""
+   "range": "",
+   "artXf": {
+    "z": 1.03,
+    "x": 2.5,
+    "y": 5,
+    "r": 0,
+    "f": 1
+   },
+   "fit": "contain"
   },
   {
    "id": "cmx5oyjdje3h95",
