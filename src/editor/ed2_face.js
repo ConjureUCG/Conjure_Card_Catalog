@@ -989,7 +989,7 @@ function variantPickerHTML(c){
   return "<div class='ed2-var-row'>"
     +"<label class='ed2-var-h'>Variant</label>"
     +(vs?("<select class='ed2-in' aria-label='Look' onchange=\"edSetVariant(this.value)\">"+opts+"</select>"
-          +"<button class='ed2-btn nb nb-green nb-s' title='Rename' aria-label='Rename this look' onclick='edRenameVariant()'>✎</button>"
+          +"<button class='ed2-btn nb nb-green nb-s' title='Rename' aria-label='Rename this look' onclick='edRenameVariant()'>"+uiIco('pen')+"</button>"
           +(vs.length>1?"<button class='ed2-btn nb nb-red nb-s' title='Delete this variant' aria-label='Delete this look' onclick='edDeleteVariant()'>Delete ✕</button>":""))
         :"<i class='tpl-hint' style='flex:1'>single look</i>")
     +"<button class='ed2-btn tiny primary' title='Add another look' aria-label='Add another look' onclick='edAddVariant()'>+</button>"
@@ -1084,7 +1084,7 @@ function holoSectionHTML(c){
   return "<div class='ed2-group ed2-hlbox'>"+rows
     +"<div class='ed2-hl-row ed2-hl-mark'>"
       +"<button type='button' class='ed2-btn tiny ed2-hl-markbtn' onclick='edOpenMarks()'"
-        +" title='Make and edit watermarks'>◈ Watermark</button>"
+        +" title='Make and edit watermarks'>"+uiIco('stamp')+" Watermark</button>"
       +"<select class='ed2-input' id='f-mark' aria-label='Watermark' onchange='edSetCardMark(this.value)'></select></div>"
   +"</div>"
   +"<div class='ed2-hl-ovr' id='edOvrRow'>"+frameOvrRowHTML(c)+"</div>";
@@ -1783,7 +1783,7 @@ function renderFields(){
   var host=document.getElementById('edFields'); if(!host)return;
   var c=curCard();
   if(!c){ edLinkedMask(false); host.innerHTML=
-    "<div class='ed2-empty'><div class='ei'>&#9997;</div>"
+    "<div class='ed2-empty'><div class='ei'><svg class='ico' aria-hidden='true'><use href='#i-pen'/></svg></div>"
     +"<p>Pick a card's <b>Edit</b> button in the catalog, or make a new one.</p>"
     +"<div style='display:flex;gap:8px'>"
     +"<button class='ed2-btn primary' onclick='edNewCard()'>"+uiIco('plus')+" New card</button>"
@@ -1807,16 +1807,16 @@ function renderFields(){
     /* Fix and Delete card keep the right-hand corners, away from the hand; placement is .ed2-btngrid in ed2_style.css, and on
        a phone the ed2-bg- classes in mobile.css (HANDOFF §82). Import and Export stay on the app's top row. */
     +"<div class='ed2-btngrid'>"
-      +"<button class='ed2-btn info ed2-bg-back' onclick='edCloseEditor()'>&larr; Back to catalog</button>"
+      +"<button class='ed2-btn info ed2-bg-back' onclick='edCloseEditor()'>"+uiIco('arrow-left')+" Back to catalog</button>"
       +(function(){ var on=(typeof window.edAutosaveOn==='function')?window.edAutosaveOn():true;
           return "<button class='ed2-btn ed2-bg-auto"+(on?' on':'')+"' id='edAutoBtn' aria-pressed='"+(on?'true':'false')+"'"
             +" title='Autosave: every change is stored by itself a moment after you make it. Turn it off to store only when you press Save.'"
             +" onclick='edToggleAutosave()'>Autosave</button>"; })()
-      +"<button class='ed2-btn ed2-btn-pur ed2-bg-dup' onclick='edDuplicate()'>⧉ Duplicate</button>"
+      +"<button class='ed2-btn ed2-btn-pur ed2-bg-dup' onclick='edDuplicate()'>"+uiIco('copy')+" Duplicate</button>"
       +"<button class='ed2-btn ed2-btn-pur ed2-bg-kw' onclick=\"showTab('keywords')\">"+uiIco('tag')+" Keywords</button>"
-      +"<button class='ed2-btn ed2-bg-fix' onclick='edOpenFix()'>⚙ Fix</button>"
+      +"<button class='ed2-btn ed2-bg-fix' onclick='edOpenFix()'>"+uiIco('wrench')+" Fix</button>"
       +"<div class='ed2-bg-pair'>"
-        +"<button class='ed2-btn primary' id='edSaveBtn' onclick='edSave()'>Save</button>"
+        +"<button class='ed2-btn primary' id='edSaveBtn' onclick='edSave()'>"+uiIco('save')+"Save</button>"
         +"<button class='ed2-btn primary' id='edSaveAllBtn' onclick='edSaveAll()'>Save All</button>"
         /* A badge on the pair, not in the button: the button clips what runs past it, and edFitGridSize measures what is inside it. */
         +"<span class='ed2-count' id='edSaveAllCount' aria-hidden='true' hidden></span>"
@@ -1826,9 +1826,9 @@ function renderFields(){
         +" title='A Test card is left out of the published catalogue - people using the app never see it. It goes to testing.json, which only your copy reads.'"
         +" onclick='edToggleTesting()'>Test</button>"
       /* No card look toggles: Classic and Dark are the only look (edLockCardLook). */
-      +"<button class='ed2-btn info ed2-bg-tpl' onclick='edOpenTplPage()'>▣ Templates</button>"
+      +"<button class='ed2-btn info ed2-bg-tpl' onclick='edOpenTplPage()'>"+uiIco('image')+" Templates</button>"
       /* edDeleteCard writes a tombstone: a card only taken out of CARDS comes back with the next boot merge. */
-      +"<button class='ed2-btn warn ed2-bg-del' onclick='edDeleteCard(curIdNow())'>✕ Delete card</button>"
+      +"<button class='ed2-btn warn ed2-bg-del' onclick='edDeleteCard(curIdNow())'>"+uiIco('trash')+" Delete card</button>"
     +"</div>"
     +"</div>"
     +linkNote
@@ -1867,7 +1867,7 @@ function renderFields(){
     +"<div class='ed2-group ed2-g-rules'><div class='ed2-row3'>"
       +"<div class='ed2-rules-col'>"
         +rulesEditorHTML(c)
-        +"<div class='ed2-field ed2-flavor-row'><label class='ed2-stack-lbl' for='f-flavor'>Flavor<br>Text</label>"
+        +"<div class='ed2-field ed2-flavor-row'><label class='ed2-stack-lbl' for='f-flavor'>Flavor <br>Text</label>"
           +"<div class='ed2-textwrap'>"
             +"<div class='ed2-rows'><span title='Lines of flavor text on the card. Blank = automatic.'>lines</span>"
               +"<input class='ed2-rowsin' type='number' min='0' max='8' step='0.5' value='"+e(String(m.flavorRows||''))
@@ -1880,12 +1880,12 @@ function renderFields(){
     /* The split closes after the rules and flavour, or align-items:stretch pads the left column out above Rule Text. */
     +"</div><div class='ed2-artcol'>"
       +"<div class='ed2-group ed2-art' id='edArtPanel'></div>"
-      /* One block, so on a desktop the art editor can end mid rules box and this start there without pushing the credits down. */
       +"<div class='ed2-artrest'>"
       +holoSectionHTML(c)
-      +"<div class='ed2-kwbar' id='f-kwbar'></div>"
       +"</div>"
     +"</div></div>"
+    /* After both columns, so on a desktop it runs across the bottom under them. */
+    +"<div class='ed2-kwbar' id='f-kwbar'></div>"
 /* Owner is c.designer. The Saga field adds a saga: c.saga is only a fallback that sagaIdOf reads on a card with no sagaId. */
     +"<div class='ed2-group ed2-g-meta'><div class='ed2-meta'>"
       +"<div class='ed2-field ed2-inl f-owner-wrap'><label for='f-designer'>Owner</label><input class='ed2-input' id='f-designer' value='"+e(m.designer||'')+"' oninput='edLive()'></div>"

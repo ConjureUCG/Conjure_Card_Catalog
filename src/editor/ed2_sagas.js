@@ -713,13 +713,22 @@ window.edSaveSagaInfo=function(id,vals){
     return true;
   });
 };
+/* Five of a saga's pictures, taken evenly through its cards, across the front of its row. */
+function sagaArtHTML(list){
+  var out=[], n=list.length, i, j, u;
+  for(i=0;i<5&&n;i++){
+    for(j=0;j<12;j++){ u=window.edCardArtSrc(list[(Math.floor(n*(i+.5)/5)+j)%n]); if(u&&out.indexOf(u)<0)break; u=''; }
+    if(u)out.push(u);
+  }
+  return out.length===5?"<span class='sg-art' aria-hidden='true'>"+out.map(function(x){ return "<i><img src=\""+e(x)+"\" alt='' loading='lazy'></i>"; }).join('')+"</span>":'';
+}
 function sagaRowHTML(sg){
   var list=sagaCards(sg.id), n=list.length;
   var orph=list.filter(function(c){return c&&c.orphan;}).length;
   var shr=list.filter(isShared).length;
   var edit=sagaInfoEditable(sg);
   return "<div class='sg-row"+(sg.enabled===false?' off':'')+"'>"
-    +"<div class='sg-main'><b>"+e(sg.name)+"</b>"
+    +"<div class='sg-main'>"+sagaArtHTML(list)+"<b>"+e(sg.name)+"</b>"
       +(orph?"<span class='sg-tag orph' title='Cards their source no longer lists. "
             +"Nothing was deleted.'>"+orph+" orphaned</span>":"")
       +(shr?"<span class='sg-tag shr' title='Identical cards this saga holds jointly "

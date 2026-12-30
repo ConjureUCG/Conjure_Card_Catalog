@@ -1,7 +1,7 @@
   </main>
   <button id='dpShow' class='dp-show nb nb-green nb-m nb-over' style='display:none' onclick='minimizeDeckPanel(false)'><svg class='ico' aria-hidden='true'><use href='#i-deck'/></svg>Deck</button>
   <aside class='dp'>
-    <div class='dph'><div class='dph-top mob-phead'><span class='dph-title'>Deck List</span><button type='button' class='mob-close mob-only' onclick='mobDeckList(false)'>Close &#x2715;</button></div><button class='sb-min nb nb-green nb-l' onclick='minimizeDeckPanel(true)'>Minimize</button><div class='dpb'><button class='dco' onclick='copyDeck()'>Copy</button><button class='dim' onclick='importDeck()'>Import</button><button class='dcl' onclick='clearDeck()'>Clear</button></div></div>
+    <div class='dph'><div class='dph-top mob-phead'><span class='dph-title'>Deck List</span><button type='button' class='mob-close mob-only' onclick='mobDeckList(false)'>Close &#x2715;</button></div><button class='sb-min nb nb-plain nb-s' onclick='minimizeDeckPanel(true)'>Minimize<svg class='ico' aria-hidden='true'><use href='#i-arrow-right'/></svg></button><div class='dpb'><button class='dco' onclick='copyDeck()'><svg class='ico' aria-hidden='true'><use href='#i-copy'/></svg><span class='bl'>Copy</span></button><button class='dim' onclick='importDeck()'><svg class='ico' aria-hidden='true'><use href='#i-download'/></svg><span class='bl'>Import</span></button><button class='dcl' onclick='clearDeck()'><svg class='ico' aria-hidden='true'><use href='#i-x'/></svg>Clear</button></div></div>
     <input type='file' id='dimFile' accept='.txt,.dec,.dek' style='display:none' onchange='importDeckFile(this)'>
     <div class='dp-scroll'>
       <div class='dp-sec-hdr' id='dpsec-main' onclick="setDVFilter('main')"><svg class='ico' aria-hidden='true'><use href='#i-deck'/></svg> Main Deck<span class='dp-sec-cnt' id='dpCnt-main'>0</span></div>
@@ -10,7 +10,7 @@
       <textarea class='dta dta-sec' id='dta-wish' placeholder='Add Wish Deck cards…' spellcheck='false'></textarea>
       <div class='dp-sec-hdr dp-sec-fixed' id='dpsec-essence' title='Essence cards go here by themselves'><svg class='ico' aria-hidden='true'><use href='#i-diamond'/></svg> Essence Deck<span class='dp-sec-cnt' id='dpCnt-essence'>0</span></div>
       <textarea class='dta dta-sec' id='dta-essence' placeholder='Essence cards…' spellcheck='false'></textarea>
-      <div class='dp-sec-hdr rb-only' id='dpsec-armament' onclick="setDVFilter('armament')">&#9876; Armament<span class='dp-sec-cnt' id='dpCnt-armament'>0</span></div>
+      <div class='dp-sec-hdr rb-only' id='dpsec-armament' onclick="setDVFilter('armament')"><svg class='ico' aria-hidden='true'><use href='#i-sword'/></svg> Armament<span class='dp-sec-cnt' id='dpCnt-armament'>0</span></div>
       <textarea class='dta dta-sec rb-only' id='dta-armament' placeholder='Add Armament cards…' spellcheck='false'></textarea>
     </div>
     <div class='dcnt' id='dcnt'>0 cards</div>
@@ -30,8 +30,8 @@
   <button class='mnav-out mnav-out-l' onclick='navigateMod(-1)' aria-label='Previous card' title='Previous card (&#8592;)'><svg class='ico' aria-hidden='true'><use href='#i-arrow-left'/></svg></button>
   <div class='md'>
   <button class='mcl' onclick='closeMod()'>Close &#x2715;</button>
-  <button class='medit' onclick='editCurrentCard()'>&#9998; Edit</button>
-  <button class='mdup' onclick='dupCurrentCard()' style='display:none'>&#10697; Duplicate</button>
+  <button class='medit' onclick='editCurrentCard()'><svg class='ico' aria-hidden='true'><use href='#i-pen'/></svg> Edit</button>
+  <button class='mdup' onclick='dupCurrentCard()' style='display:none'><svg class='ico' aria-hidden='true'><use href='#i-copy'/></svg> Duplicate</button>
   <button class='mdn' id='mdnBtn' onclick='downloadCardImage(cur)'><svg class='ico' aria-hidden='true'><use href='#i-download'/></svg> Download</button>
   <button class='mnav mnav-l' onclick='navigateMod(-1)' aria-label='Previous card' title='Previous card (&#8592;)'><svg class='ico' aria-hidden='true'><use href='#i-arrow-left'/></svg></button>
   <button class='mnav mnav-r' onclick='navigateMod(1)' aria-label='Next card' title='Next card (&#8594;)'><svg class='ico' aria-hidden='true'><use href='#i-arrow-right'/></svg></button>

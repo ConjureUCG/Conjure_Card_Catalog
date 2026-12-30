@@ -3,10 +3,17 @@
   var hdr = document.querySelector('header');
   if(!hdr) return;
 
-  var glow = document.createElement('div');
-  glow.className = 'hdr-glow';
-  glow.setAttribute('aria-hidden', 'true');
-  hdr.insertBefore(glow, hdr.firstChild);
+  /* What lies behind the top rows, both of them on a desktop: the wash, the version's line and the sparks. It stands under
+     the rows, so a spark rises or falls behind their words. */
+  var tabs = document.querySelector('.tabs');
+  var rows = tabs ? [hdr, tabs] : [hdr];
+  var back = document.createElement('div');
+  back.className = 'hdr-back';
+  back.setAttribute('aria-hidden', 'true');
+  var line = document.createElement('div');
+  line.className = 'hdr-vline';
+  back.appendChild(line);
+  if(hdr.parentNode) hdr.parentNode.insertBefore(back, hdr);
 
   var FX = {hot:0, want:0};
   var SEL = 'button, a, .rb-toggle';
@@ -14,33 +21,38 @@
     FX.want = on ? 1 : 0;
     hdr.classList.toggle('hdr-hot', !!on);
   }
-  hdr.addEventListener('pointerover', function(ev){
-    var t = ev.target;
-    want(!!(t && t.closest && t.closest(SEL)));
+  rows.forEach(function(el){
+    el.addEventListener('pointerover', function(ev){
+      var t = ev.target;
+      want(!!(t && t.closest && t.closest(SEL)));
+    });
+    el.addEventListener('pointerleave', function(){ want(false); });
+    el.addEventListener('focusin', function(ev){
+      if(ev.target && ev.target.closest && ev.target.closest(SEL)) want(true);
+    });
+    el.addEventListener('focusout', function(){ want(false); });
   });
-  hdr.addEventListener('pointerleave', function(){ want(false); });
-  hdr.addEventListener('focusin', function(ev){
-    if(ev.target && ev.target.closest && ev.target.closest(SEL)) want(true);
-  });
-  hdr.addEventListener('focusout', function(){ want(false); });
 
   var cv = document.createElement('canvas');
   cv.className = 'hdr-fx';
   cv.setAttribute('aria-hidden', 'true');
-  hdr.insertBefore(cv, glow.nextSibling);
+  back.insertBefore(cv, line);
   var cx = cv.getContext && cv.getContext('2d');
   if(!cx) return;
 
   var W = 0, H = 0;
   function size(){
     var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var h = 0;
+    rows.forEach(function(el){ h += el.offsetHeight; });
+    back.style.height = h + 'px';
     W = hdr.clientWidth;
-    H = Math.max(1, hdr.clientHeight - 4);     /* above the 4px metal bar */
+    H = Math.max(1, h - 4);     /* above the mana line */
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   size();
-  if(window.ResizeObserver) new ResizeObserver(size).observe(hdr);
+  if(window.ResizeObserver){ var ro = new ResizeObserver(size); rows.forEach(function(el){ ro.observe(el); }); }
   else addEventListener('resize', size);
 
   function dot(rgb){
@@ -61,7 +73,7 @@
   var SPR = {};
   Object.keys(PAL).forEach(function(k){ SPR[k] = PAL[k].map(dot); });
 
-  var P = [], MAX = 320;
+  var P = [], MAX = 960;
   function spawn(){
     var b = document.body.classList;
     var rb = b.contains('rebirth'), lt = b.contains('light');
@@ -75,16 +87,17 @@
   }
 
   var M = {x:-1e4, y:-1e4, vx:0, vy:0, t:0};
-  hdr.addEventListener('pointermove', function(ev){
-    var r = hdr.getBoundingClientRect(), now = performance.now();
-    var x = ev.clientX - r.left, y = ev.clientY - r.top;
-    if(M.t){
-      var dt = Math.max(8, now - M.t);
-      M.vx = (x - M.x) / dt * 16; M.vy = (y - M.y) / dt * 16;
-    }
-    M.x = x; M.y = y; M.t = now;
-  }, {passive:true});
-  hdr.addEventListener('pointerleave', function(){ M.x = M.y = -1e4; M.t = 0; });
+  rows.forEach(function(el){
+    el.addEventListener('pointermove', function(ev){
+      var now = performance.now(), x = ev.clientX, y = ev.clientY;
+      if(M.t){
+        var dt = Math.max(8, now - M.t);
+        M.vx = (x - M.x) / dt * 16; M.vy = (y - M.y) / dt * 16;
+      }
+      M.x = x; M.y = y; M.t = now;
+    }, {passive:true});
+    el.addEventListener('pointerleave', function(){ M.x = M.y = -1e4; M.t = 0; });
+  });
 
   var R = 40, acc = 0, last = 0;
   function frame(t){
@@ -92,9 +105,9 @@
     last = t;
     FX.hot += (FX.want - FX.hot) * Math.min(1, 0.08 * f);
     M.vx *= Math.pow(0.85, f); M.vy *= Math.pow(0.85, f);
-    acc += (W / 1400) * (0.22 + FX.hot * 0.9) * f;
+    acc += (W / 1400) * 3 * (0.22 + FX.hot * 0.9) * f;
     while(acc >= 1 && P.length < MAX){ spawn(); acc -= 1; }
-    if(acc > 3) acc = 3;
+    if(acc > 9) acc = 9;
     cx.clearRect(0, 0, W, H);
     var bc = document.body.classList, nowRb = bc.contains('rebirth'), nowLt = bc.contains('light');
     var mode = '';

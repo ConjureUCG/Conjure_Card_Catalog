@@ -200,8 +200,7 @@ function renderDVSection(deckCards, cgId, ctId, ctbId, hdrId, statsId, deckTaId)
       bottomArea = dvEssenceArea;
     } else if(isDetails){
       var rt = card.ruleText ? fmtRuleInline(card.ruleText) : '';
-      bottomArea = '<div class="ci-dt"><div class="ci-dt-rule">'+rt+'</div>'
-        +(card.lastUpdated?'<div class="ci-dt-date">'+_fmtDate(card.lastUpdated)+'</div>':'')+'</div>';
+      bottomArea = '<div class="ci-dt"><div class="ci-dt-rule">'+rt+'</div></div>';
     } else {
       var _src2 = _artSrc(card);
       var _onerr2 = _src2 ? ' onerror="_imgErr(this)"' : '';
@@ -222,6 +221,7 @@ function renderDVSection(deckCards, cgId, ctId, ctbId, hdrId, statsId, deckTaId)
             '<div class="ci-mana">'+renderManaCost(card.manaCost,22)+'</div>'+
             (ss?'<div class="ci-super">'+e(ss)+'</div>':'')+
             (sb?'<div class="ci-sub">'+e(sb)+'</div>':'')+
+            (isDetails&&dvEssenceArea===null&&card.lastUpdated?'<div class="ci-dt-date">'+_fmtDate(card.lastUpdated)+'</div>':'')+
           '</div>'+
           dvStatHtml+
         '</div>'+
@@ -382,19 +382,20 @@ function dvIcon(ctx, name, x, y, r){
   if(img && img.complete && img.naturalWidth) ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
 }
 
-function drawPipBar(id, labels, values){
-  var canvas = document.getElementById(id); if(!canvas) return;
-  var dpr = window.devicePixelRatio||1;
+/* o draws it small, on a deck's box in Deck Lists: {w: how wide, bar: how tall}; everything on it shrinks alike. */
+function drawPipBar(id, labels, values, o){
+  var canvas = typeof id === 'string' ? document.getElementById(id) : id; if(!canvas) return;
+  var dpr = window.devicePixelRatio||1, K = o ? o.bar / 52 : 1;
   /* room round the bar for its gems' light (cat_gems.js) */
-  var BAR_H = 52, ICON_R = 15, PAD_TOP = 12, PAD_BOT = 12, OX = 12;
+  var OX = o ? 10 : 12, BAR_H = 52 * K, ICON_R = 15 * K, PAD_TOP = OX, PAD_BOT = OX, FONT = '700 ' + (o ? Math.max(13, 19 * K) : 19) + 'px Cinzel, serif', NEXT = 5 * Math.max(K, .8);
   var H = BAR_H + PAD_TOP + PAD_BOT;
 
   var SLANT_DEG = 66;
   var slantRad = SLANT_DEG * Math.PI / 180;
   var dx = BAR_H / Math.tan(slantRad);
 
-  var rawW = Math.max(getCanvasW(canvas), 300);
-  var W = Math.floor((rawW - Math.ceil(dx)) * 0.9);
+  var rawW = o ? o.w : Math.max(getCanvasW(canvas), 300);
+  var W = Math.floor((rawW - Math.ceil(dx)) * (o ? 1 : 0.9));
   if(W < 100) W = 100;
 
   var total = values.reduce(function(a,b){return a+b;},0);
@@ -405,7 +406,7 @@ function drawPipBar(id, labels, values){
     canvas.style.width = W_CANVAS+'px'; canvas.style.height = H+'px';
     var ctx = canvas.getContext('2d'); ctx.scale(dpr,dpr);
     ctx.fillStyle='rgba(255,255,255,.3)'; ctx.textAlign='center';
-    ctx.font='12px sans-serif'; ctx.fillText('No data', W_CANVAS/2, H/2+4); return;
+    ctx.font='14px "Crimson Pro",serif'; ctx.fillText('No data', W_CANVAS/2, H/2+4); return;
   }
 
   // Expand canvas so the right-side slant (and the glow either side) doesn't clip
@@ -423,26 +424,26 @@ function drawPipBar(id, labels, values){
 
   /* each part's share beside its icon where it fits: measured against the slant at the text's foot, where the part is
      narrowest (a guess or the top corner let labels run past it) */
-  ctx.font = '700 19px Cinzel, serif';
+  ctx.font = FONT;
   var segs = labels.map(function(color, i){
     var s = {name:color, a:cumW[i], b:cumW[i+1], pct:Math.round(values[i]/total*100)};
-    var tw = ctx.measureText(s.pct+'%').width, edge = s.b - 3 + dx * (1 - (BH/2 + 10) / BH);
-    s.fits = s.pct >= 7 && (s.a + s.b)/2 + dx/2 - 14 + ICON_R + 5 + tw <= edge - 2;
-    s.cx = (s.a + s.b)/2 + dx/2 - (s.fits ? 14 : 0);
+    var tw = ctx.measureText(s.pct+'%').width, edge = s.b - 3 + dx * (1 - (BH/2 + 10 * K) / BH), left = o ? (tw + NEXT) / 2 : 14;
+    s.fits = s.pct >= 7 && (s.a + s.b)/2 + dx/2 - left + ICON_R + NEXT + tw <= edge - 2;
+    s.cx = (s.a + s.b)/2 + dx/2 - (s.fits ? left : 0);
     return s;
   });
   var segCy = BY + BH/2;
   /* a glowing gem for each colour (the author, session 111: the mana gems of the Epitaph sleeve on the bars' slanted shape),
      its symbol lit inside it; a gap between two */
-  var gap = 6;
+  var gap = o ? 5 : 6;
   canvas._gems = segs.map(function(s, i){
     var a = s.a + (i ? gap / 2 : 0), b = s.b - (i < segs.length - 1 ? gap / 2 : 0);
     if(b - a < 4){ a = s.a; b = Math.max(s.b, s.a + 2); }
-    var tw = s.fits ? ctx.measureText(s.pct + '%').width : 0, ir = Math.min(ICON_R + 2, (b - a - 6) * .46);
-    return {kind:'bar', a:a + OX, b:b + OX, y0:BY, y1:BY + BH, dx:dx, k:cjGemOf(s.name), ix:s.cx + OX, iy:segCy, ir:ir >= 6 ? ir : 0,
-            tx:s.cx + OX + ICON_R + 5 + tw / 2, ty:segCy, tw:tw / 2};
+    var tw = s.fits ? ctx.measureText(s.pct + '%').width : 0, ir = Math.min(ICON_R + 2 * K, (b - a - 6 * K) * .46);
+    return {kind:'bar', a:a + OX, b:b + OX, y0:BY, y1:BY + BH, dx:dx, k:cjGemOf(s.name), ix:s.cx + OX, iy:segCy, ir:ir >= 6 * K ? ir : 0,
+            tx:s.cx + OX + ICON_R + NEXT + tw / 2, ty:segCy, tw:tw / 2, reach:OX};
   });
-  cjGemChart(canvas, {w:W_CANVAS, h:H, gems:canvas._gems, over:function(ctx, live, light){
+  cjGemChart(canvas, {w:W_CANVAS, h:H, gems:canvas._gems, list:!!o, over:function(ctx, live, light){
     ctx.translate(OX, 0);
     /* the plain jewels have no symbols of their own: the page's icons */
     if(!live) segs.forEach(function(s, i){
@@ -450,9 +451,9 @@ function drawPipBar(id, labels, values){
       if(r) dvIcon(ctx, s.name, s.cx, segCy, r);
     });
     /* the shares over it all, to be read */
-    ctx.font = '700 19px Cinzel, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.shadowColor = light ? 'rgba(255,255,255,.95)' : 'rgba(0,0,0,.95)'; ctx.shadowBlur = 5 * dpr; ctx.fillStyle = light ? '#000' : '#fff';
-    segs.forEach(function(s){ if(s.fits) ctx.fillText(s.pct + '%', s.cx + ICON_R + 5, segCy + 1); });
+    segs.forEach(function(s){ if(s.fits) ctx.fillText(s.pct + '%', s.cx + ICON_R + NEXT, segCy + 1); });
   }});
 }
 
@@ -570,7 +571,7 @@ function drawBarMulticolor(id,labels,values,barColors,textClr,gridClr,sel){
   var max=Math.max.apply(null,values)||1;
   var gap=cW/labels.length, bw=gap*0.65;
   canvas._bars={w:W,left:pad.l,gap:gap,n:labels.length,top:pad.t-20,bottom:H-pad.b+20};
-  ctx.font='bold 13px sans-serif';
+  ctx.font='bold 15px "Crimson Pro",serif';
   var tight=typeof catIsPhone==='function' && catIsPhone() && ctx.measureText('Total '+max).width>gap-2;
   /* each bar a stack of glowing gems, one for each colour in it, shaded as the rows' bars are (the author, session 111) */
   var gems=[], bars=labels.map(function(lbl,i){
@@ -585,7 +586,7 @@ function drawBarMulticolor(id,labels,values,barColors,textClr,gridClr,sel){
   canvas._gems=gems;
   cjGemChart(canvas,{w:W, h:H, gems:gems, under:function(ctx){
     ctx.strokeStyle=gridClr; ctx.lineWidth=1;
-    ctx.fillStyle=textClr; ctx.font='bold 13px sans-serif'; ctx.textAlign='right';
+    ctx.fillStyle=textClr; ctx.font='bold 15px "Crimson Pro",serif'; ctx.textAlign='right';
     for(var i=0;i<=4;i++){
       var y=pad.t+cH-(i/4*cH);
       ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
@@ -595,10 +596,10 @@ function drawBarMulticolor(id,labels,values,barColors,textClr,gridClr,sel){
     ctx.fillStyle=ctx.strokeStyle=textClr; ctx.textAlign='center'; ctx.lineWidth=2;
     bars.forEach(function(b,i){
       if(i===sel && values[i]>0) ctx.strokeRect(b.x-4,b.top-4,bw+8,b.h+8);
-      ctx.font='bold 11px sans-serif';
+      ctx.font='bold 13px "Crimson Pro",serif';
       ctx.fillText((tight?'':'Cost ')+labels[i], b.x+bw/2, H-pad.b+15);
       if(values[i]>0){
-        ctx.font='bold 13px sans-serif';
+        ctx.font='bold 15px "Crimson Pro",serif';
         ctx.fillText((tight?'':'Total ')+values[i], b.x+bw/2, b.top-9);
       }
     });
@@ -634,7 +635,7 @@ function drawPieMulti(id,labels,values,colorsArr,textClr,cardCounts,squareLegend
     var ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
     var total=values.reduce(function(a,b){return a+b;},0);
     if(!total){
-      ctx.fillStyle=textClr; ctx.textAlign='center'; ctx.font='13px sans-serif';
+      ctx.fillStyle=textClr; ctx.textAlign='center'; ctx.font='15px "Crimson Pro",serif';
       ctx.fillText('No data',W/2,H/2); return;
     }
     var r=Math.min(H/2*0.82, W/4*0.82);
@@ -678,7 +679,7 @@ function drawPieMulti(id,labels,values,colorsArr,textClr,cardCounts,squareLegend
       } else {
         ctx.fillStyle=clrs[0]||'#888'; ctx.beginPath(); ctx.arc(lx+iconSz/2,midY,iconSz/2,0,Math.PI*2); ctx.fill();
       }
-      ctx.fillStyle=textClr; ctx.font='bold 16px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+      ctx.fillStyle=textClr; ctx.font='bold 18px "Crimson Pro",serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
       ctx.fillText(pct+'%', lx+iconSz+8, midY);
       ly+=rowH;
     });
@@ -692,7 +693,7 @@ function drawPieMulti(id,labels,values,colorsArr,textClr,cardCounts,squareLegend
   var ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
   var total=values.reduce(function(a,b){return a+b;},0);
   if(!total){
-    ctx.fillStyle=textClr; ctx.textAlign='center'; ctx.font='13px sans-serif';
+    ctx.fillStyle=textClr; ctx.textAlign='center'; ctx.font='15px "Crimson Pro",serif';
     ctx.fillText('No data',W/2,H/2); return;
   }
   var r=Math.min(H*0.42,90);
@@ -738,8 +739,8 @@ function drawPieMulti(id,labels,values,colorsArr,textClr,cardCounts,squareLegend
     var lbl=labels[i]; if(lbl.length>13) lbl=lbl.substring(0,12)+'\u2026';
     var pct=Math.round(v/total*100);
     var iconSz = cardCounts ? 32 : 16;
-    var pctFont = cardCounts ? 'bold 22px sans-serif' : 'bold 12px sans-serif';
-    var cardFont = cardCounts ? '18px sans-serif' : '11px sans-serif';
+    var pctFont = cardCounts ? 'bold 24px "Crimson Pro",serif' : 'bold 14px "Crimson Pro",serif';
+    var cardFont = cardCounts ? '20px "Crimson Pro",serif' : '13px "Crimson Pro",serif';
     var lineH = cardCounts ? 40 : rowH;
 
     if(cardCounts){

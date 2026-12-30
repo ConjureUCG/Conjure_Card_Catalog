@@ -96,14 +96,15 @@ var CJ_GEM_FS = [
   ' float fr=pow(1.-max(dot(Ns,V),0.),3.);',
   ' /* white glass: what glows in the dark one is the colour in this one. The symbol is black, its line and its shade white */',
   ' if(uLight>.5){vec3 mn=mana(k),pg=mix(mn*mn,mn,.45);float sm=1.-.75*nr,lo=uPie>.5?.06:.20,fa=1.-exp(-max(max(back.r,max(back.g,back.b))-lo,0.)*1.05),fb=1.-exp(-max(max(col.r,max(col.g,col.b))-lo*.7,0.)*1.05);',
-  '  vec3 w=mix(vec3(1.),pg,fa*.80*sm);w=mix(w,vec3(1.),dk);w=mix(w,vec3(.035,.03,.04),ic);w=mix(w,pg,fb*.80*sm*(1.-dk));w=mix(w,pg*.92,clamp(fr*.85+.55*smoothstep(3.2,.6,d),0.,.92));',
+  '  vec3 w=mix(vec3(1.),pg,fa*.80*sm);w=mix(w,pg,fb*.80*sm*(1.-dk));w=mix(w,pg*.92,clamp(fr*.85+.55*smoothstep(3.2,.6,d),0.,.92));w=mix(mix(w,vec3(1.),dk),vec3(.035,.03,.04),ic);',
   '  gl_FragColor=vec4(w,1.)*cov;return;}',
   ' col*=1.-.45*fr;col+=tint(0.,.45,k)*.95*fr;',
   ' /* what the glass mirrors: a tall window, and a paler echo of it low on the far side */',
   ' vec3 Nw=normalize(vec3(-g0.x,g0.y,1.)),R=reflect(-V,Nw);vec2 r2=R.xy/(1.+max(R.z,-.5)),lk=L.xy/(1.+L.z),ax=normalize(lk),w2=r2-lk*1.30;w2=vec2(dot(w2,vec2(ax.y,-ax.x)),dot(w2,ax));',
   ' float win=smoothstep(.030,-.020,max(abs(w2.x+w2.y*w2.y*.5)-.20,abs(w2.y)-.10))*(1.-.7*smoothstep(.016,.008,abs(w2.x)));vec2 w3=r2+lk*1.55;float up=smoothstep(-.35,-.05,R.z),ec=exp(-dot(w3,w3)*16.)*up;win*=up;',
   ' col+=lt*(win*.52+ec*.10+pow(max(dot(Nw,H2),0.),320.)*.7);col*=mix(.30,1.,smoothstep(1.,.90,r));',
-  ' gl_FragColor=vec4(soft(col*.96),1.)*cov;}'
+  ' /* the symbol and its black line last, over the threads and what the glass mirrors: solid, nothing seen through it */',
+  ' gl_FragColor=vec4(mix(soft(col*.96)*(1.-dk),mix(tint(0.,0.,k),vec3(1.),uPie>.5?.62:.84),ic),1.)*cov;}'
 ].join('\n');
 
 /* The one WebGL canvas and its program. null until it is asked for, false where there is none; .ok once the program is
@@ -289,13 +290,23 @@ function cjGemGo(){
   _cjGemLast = 0;
   _cjGemRaf = requestAnimationFrame(cjGemTick);
 }
+/* The charts that move now. Deck Lists can show dozens (list), so past sixteen only the deck under the pointer moves, and where
+   they were too slow together they stand still and the Build page's still move. */
+var _cjGemListStill = false;
+function cjGemMoving(){
+  var on = _cjGemCharts.filter(function(c){ return c.on && c.cv.isConnected; }), many = on.length > 16;
+  return on.filter(function(c){ return !c.list || (!_cjGemListStill && (!many || c.cv.closest('.dl-card:hover'))); });
+}
 function cjGemTick(now){
   _cjGemRaf = 0;
-  var on = _cjGemCharts.filter(function(c){ return c.on && c.cv.isConnected; });
+  var on = cjGemMoving();
   if(!on.length || !(_cjGem && _cjGem.ok)) return;
   if(!_cjGemLast || now - _cjGemLast >= 31){
     if(_cjGemLast) _cjGemSlow = now - _cjGemLast > 75 ? _cjGemSlow + 1 : 0;
-    if(_cjGemSlow >= CJ_GEM_SLOW) return;
+    if(_cjGemSlow >= CJ_GEM_SLOW){
+      if(_cjGemListStill || !on.some(function(c){ return c.list; })) return;
+      _cjGemListStill = true; _cjGemSlow = 0; on = cjGemMoving();
+    }
     /* the clock goes on with the pictures, not with the time between them, so a slow one or a pause is no jump */
     if(_cjGemLast) _cjGemT += Math.min(now - _cjGemLast, 50) / 1000;
     _cjGemLast = now;

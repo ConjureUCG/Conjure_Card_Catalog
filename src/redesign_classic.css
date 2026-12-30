@@ -1,0 +1,51 @@
+/* ── CLASSIC ── the author's sixth theme (30 December 2026): this layout in the colours the site had before the redesign, dark blue and gold, with
+   its gold lines along the panels and round the sections. It is a dark theme with .classic on the body, so every rule written for dark holds for it. */
+@scope (:root) to (#tdBoard, .mcard, #tdDiceTray, #tdZoom, .td-menu, .td-dice, .td-pcolpop, .td-t3d-autos){
+
+.thm-i-classic{--thm-ink:#e8c96a;--thm-edge:#c9a84c;--thm-fill:#13161f;--thm-rgb:201,168,76;--thm-metal:var(--thm-metal-gold)}
+
+body.classic,body.classic :is(.tbl-dlg,.ed2-modal){
+  --bg:#0c0e14;--s1:#13161f;--s2:#1a1e2b;--s3:#212638;--b1:#2a2f45;--b2:#363d58;
+  --go:#c9a84c;--g2:#e8c96a;--gd:#7a6030;--th-fill:#e8c96a;
+  --tx:#f0ead8;--td:#c0b89a;--tm:#9a8f79;--tm2:#9a8f79;--txt-accent:#f0ead8;--ink-on-fill:#0c0e14;
+  --ac:#7b9cda;--a2:#a0b8e8;--re:#c45c5c;--re-ink:#e07a7a;--re-hi:#f0b8b8;--gr:#5c9e6e;
+  --sh:rgba(0,0,0,.5);--hv-fill:rgba(255,255,255,.07);--hv-glow:transparent;
+  --mast:#0c0e14;--mast2:#13161f;
+  --pl:linear-gradient(180deg,#f0dfa6 0%,#e8c96a 42%,#c9a84c 100%);--pl-ink:#17130a;--pl-line:#f5ecd0;
+  --metal-gold:linear-gradient(180deg,#4a3818 0%,#7a6030 15%,#f5ecd0 40%,#e8c96a 50%,#c9a84c 60%,#7a6030 85%,#4a3818 100%);
+  --metal-gold-side:linear-gradient(270deg,#4a3818 0%,#7a6030 15%,#f5ecd0 40%,#e8c96a 50%,#c9a84c 60%,#7a6030 85%,#4a3818 100%);
+  --metal-gold-row:linear-gradient(90deg,#4a3818,#7a6030,#f5ecd0,#e8c96a,#c9a84c,#f5ecd0,#7a6030,#4a3818);
+  --td-gold:linear-gradient(135deg,#4a3818 0%,#7a6030 15%,#f5ecd0 40%,#e8c96a 50%,#c9a84c 60%,#7a6030 85%,#4a3818 100%);
+  --tbl-m-gold:var(--metal-gold);--tbl-metal:var(--metal-gold)}
+
+/* ── The lines between ── under the top rows (the mana line keeps its place, along the top of the gold) and down the inner edge of each panel */
+body.classic .tabs::after,body.classic.testdeck-active header::after{height:8px;opacity:1;
+  background:linear-gradient(90deg,var(--ml1),var(--ml2),var(--ml3),var(--ml4),var(--ml5),var(--ml6),var(--ml7)) top/100% 4px no-repeat,var(--metal-gold) bottom/100% 4px no-repeat}
+/* the page you are on: its bar stands on the lines, not in them */
+body.classic .tab-btn.tab-btn::after,body.classic .tab-btn.tab-btn:hover::after{bottom:8px;height:3px}
+@media (max-width:899.98px){body.classic header::after{height:7px;
+  background:linear-gradient(90deg,var(--ml1,var(--m-red)),var(--ml2,var(--m-orange)),var(--ml3,var(--m-yellow)),var(--ml4,var(--m-green)),var(--ml5,var(--m-blue)),var(--ml6,var(--m-indigo)),var(--ml7,var(--m-violet))) top/100% 4px no-repeat,var(--metal-gold) bottom/100% 3px no-repeat}}
+body.classic .sb:not(.minimized){border-right:4px solid;border-image:var(--metal-gold) 1}
+body.classic .dp:not(.minimized){border-left:4px solid;border-image:var(--metal-gold) 1}
+body.classic .dp-sec-hdr.dp-sec-hdr,body.classic .dp-sec-hdr.dp-sec-hdr:not(.dp-sec-fixed):hover{border-top:2px solid;border-image:var(--metal-gold-row) 1}
+body.classic .wh.wh,body.classic .tbl-dlg .tbl-head.tbl-head{border-bottom:2px solid;border-image:var(--metal-gold-row) 1}
+body.classic :is(.dv-section-hdr,.kwp-head.kwp-box)::after{height:2px;background:linear-gradient(90deg,var(--g2),var(--gd) 45%,transparent)}
+body.classic .ed2-preview{border-right:4px solid;border-image:var(--metal-gold) 1}
+
+/* ── The lines round ── two layers, the face inside the border and the metal under it: a border-image has square corners */
+body.classic :is(.chart-box.chart-box,.kwp-row.kwp-row,.sg-group.sg-group,.sg-group.official.official,.tbl-box.tbl-box,.tbl-lobby,.tbl-seatcard.tbl-seatcard,
+  .ed2-modal.ed2-modal,.tbl-dlg.tbl-dlg,.kw-page.kw-page,.doc-page.doc-page,.thm-menu,.dv-menu,.hl-panel){--face:var(--s1);
+  border:3px solid transparent;border-image:none;background:linear-gradient(var(--face),var(--face)) padding-box,var(--td-gold) border-box}
+body.classic #pane-editor :is(.ed2-group:not(.ed2-btnbox),#edArtPanel.ed2-art,.ed2-artrest,.ed2-kwbar){
+  border:3px solid transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,var(--td-gold) border-box}
+body.classic :is(.tbl-box.tbl-box,.tbl-lobby,.tbl-seatcard.tbl-seatcard){--face:var(--s2)}
+body.classic :is(.kwp-row.kwp-row,.tbl-lobby,.tbl-seatcard.tbl-seatcard,.thm-menu,.dv-menu,.hl-panel){border-width:2px}
+body.classic .kwp-row.kwp-row:hover{--face:var(--s2)}
+body.classic .dl-card.dl-card,body.classic .dl-card.dl-card:hover{border:2px solid transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,var(--td-gold) border-box}
+body.classic .dl-card.dl-card:hover{box-shadow:0 0 18px color-mix(in srgb,var(--go) 40%,transparent),0 20px 40px -16px var(--sh)}
+body.classic .tpp-opt.tpp-opt.on{border:2px solid var(--go)}
+body.classic .md.md{border:4px solid transparent;
+  background:radial-gradient(46% 62% at 22% 34%,color-mix(in srgb,var(--cl1,var(--go)) 26%,transparent),transparent 78%) padding-box,
+    radial-gradient(38% 50% at 30% 74%,color-mix(in srgb,var(--cl2,var(--go)) 18%,transparent),transparent 78%) padding-box,
+    linear-gradient(var(--s1),var(--s1)) padding-box,var(--td-gold) border-box}
+}

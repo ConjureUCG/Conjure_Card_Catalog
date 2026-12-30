@@ -5177,7 +5177,14 @@ function tdTopRowFit(){
   var pane = document.getElementById('pane-testdeck');
   if(row && pane){
     var h = row.offsetHeight + 'px';
-    if(pane.style.getPropertyValue('--td-tbl-h') !== h) pane.style.setProperty('--td-tbl-h', h);
+    if(pane.style.getPropertyValue('--td-tbl-h') !== h){
+      pane.style.setProperty('--td-tbl-h', h);
+      /* A window placed under the row before the row had its buttons sits over it: placed again now it is this tall. */
+      ['tdFeed', 'tblChat'].forEach(function(id){
+        var w = document.getElementById(id);
+        if(w && w._tdWin && !w.hidden && !tdWinSaved(w._tdWin)) tdFloatWin(w, w._tdWin);
+      });
+    }
   }
 }
 window.tdTopRowFit = tdTopRowFit;

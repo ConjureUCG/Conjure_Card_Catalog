@@ -265,7 +265,7 @@ function copyDeck(btn){
   var text = parts.join('\n\n');
   if(!text) return;
   /* A refused copy says so: over plain http there is no clipboard, and a browser may refuse the write. */
-  var b=(btn && btn.nodeType===1) ? btn : document.querySelector('.dco');
+  var b=(btn && btn.nodeType===1) ? btn : document.querySelector('.dco .bl') || document.querySelector('.dco');
   function flash(msg){
     if(!b) return;
     if(b.__copyT) clearTimeout(b.__copyT); else b.__copyO=b.textContent;
@@ -1359,7 +1359,7 @@ function _applyImport(parsed){
   if(!entries.length){
     /* Text that was only a stat block is not a failed import. */
     if(tookStats && !unmatched.length){
-      var sb = document.querySelector('.dim');
+      var sb = (document.querySelector('.dim .bl') || document.querySelector('.dim'));
       if(sb){ var so = sb.textContent; sb.textContent = 'Stats set';
               setTimeout(function(){ sb.textContent = so; }, 2200); }
       return;
@@ -1392,7 +1392,7 @@ function _applyImport(parsed){
   deckStatsSyncToText();
   updCnt();
   _hashSaveDeck();
-  var btn = document.querySelector('.dim');
+  var btn = (document.querySelector('.dim .bl') || document.querySelector('.dim'));
   if(btn){
     var orig = btn.textContent;
     btn.textContent = '+'+entries.length+(unmatched.length ? ' ('+unmatched.length+' skipped)':'');
@@ -1434,7 +1434,7 @@ function _applySectioned(parsed){
   deckStatsSyncToText();
   updCnt();
   _hashSaveDeck();
-  var btn = document.querySelector('.dim');
+  var btn = (document.querySelector('.dim .bl') || document.querySelector('.dim'));
   if(btn){
     var orig = btn.textContent;
     btn.textContent = '+' + added + ' \u2192 ' + touched.length

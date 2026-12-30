@@ -1766,8 +1766,8 @@ function tppDice(t){
    #tppPv is one of the hosts with depth (make_frames_css.py D3), a live sky (NebSky) and Holo Effects (cat_foil.js), lit by tppLight. */
 var FR_BPV_STOP=null, FR_PV_BACK=false, FR_PV_FLAT=0;
 function tppPvHTML(){
-  return "<button type='button' class='nb nb-gold nb-s tpp-adj' onclick='edOpenTemplates()'>Adjustments</button>"
-    +"<div class='tpp-bpv' id='tppPv' aria-hidden='true'></div><button type='button' class='nb nb-gold nb-m tpp-flip' data-tpp-flip='1'>Flip</button>"
+  return "<button type='button' class='nb nb-gold nb-s tpp-adj' onclick='edOpenTemplates()'>"+uiIco('wrench')+"Adjustments</button>"
+    +"<div class='tpp-bpv' id='tppPv' aria-hidden='true'></div><button type='button' class='nb nb-gold nb-m tpp-flip' data-tpp-flip='1'>"+uiIco('return')+"Flip</button>"
     +"<div class='tpp-pvgrad'>"+tppSleeveGradHTML()+"</div>";
 }
 /* The front's light for a lean of nx, ny (-1..1), as the board's zoom has it (tdAltHolo in cat_testdeck.js): the gradients, the icons'

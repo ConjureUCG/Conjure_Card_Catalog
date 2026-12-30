@@ -468,12 +468,12 @@ var SORT_DEFS = [
 var SORT_BY_KEY = {};
 SORT_DEFS.forEach(function(d){ SORT_BY_KEY[d.key] = d; });
 
-var CAT_THEME_NAMES = {dark:'Dark', light:'Light', arcane:'Arcane', medday:'Medieval Day', mednight:'Medieval Night'};
-var CAT_THEME_ICONS = {dark:'moon', light:'sun', arcane:'sparkle', medday:'leaf', mednight:'candle'};
+var CAT_THEME_NAMES = {dark:'Dark', light:'Light', arcane:'Arcane', medday:'Medieval Day', mednight:'Medieval Night', classic:'Classic'};
+var CAT_THEME_ICONS = {dark:'moon', light:'sun', arcane:'sparkle', medday:'leaf', mednight:'candle', classic:'crown'};
 function catTheme(){
   var b = document.body.classList;
   return b.contains('medday') ? 'medday' : b.contains('mednight') ? 'mednight' :
-    b.contains('light') ? 'light' : b.contains('arcane') ? 'arcane' : 'dark';
+    b.contains('light') ? 'light' : b.contains('arcane') ? 'arcane' : b.contains('classic') ? 'classic' : 'dark';
 }
 function pickTheme(t, opening){
   if(!CAT_THEME_NAMES.hasOwnProperty(t)) t = 'dark';
@@ -481,6 +481,7 @@ function pickTheme(t, opening){
   document.body.classList.toggle('light', t === 'light' || t === 'medday');
   document.body.classList.toggle('arcane', t === 'arcane');
   document.body.classList.toggle('medday', t === 'medday');
+  document.body.classList.toggle('classic', t === 'classic');
   document.body.classList.toggle('mednight', t === 'mednight');
   document.body.classList.toggle('medieval', t === 'medday' || t === 'mednight');
   var nm = document.getElementById('thmName');
@@ -1372,7 +1373,8 @@ function renderPage(){
   if(pgRange) pgRange.textContent = _allFiltered.length>0 ? 'Showing '+(start+1)+' \u2013 '+end+' of '+_allFiltered.length : '';
 
   var pgBar = document.getElementById('pgBar');
-  if(pgBar) pgBar.style.display = total>1 ? '' : 'none';
+  /* One page has nothing to turn, but the view and the order still belong in this row (redesign.css .pg-one). */
+  if(pgBar) pgBar.classList.toggle('pg-one', total<=1);
 
   drawPage(page);
   if(typeof mobOnRender === 'function') mobOnRender();
@@ -1956,7 +1958,7 @@ function drawPage(cards){
       bottomArea = essenceArea;
     } else if(isDetails){
       var rt = card.ruleText ? fmtRuleInline(card.ruleText) : '';
-      bottomArea = '<div class="ci-dt"><div class="ci-dt-rule">'+rt+'</div>'+(card.lastUpdated?'<div class="ci-dt-date">'+_fmtDate(card.lastUpdated)+'</div>':'')+'</div>';
+      bottomArea = '<div class="ci-dt"><div class="ci-dt-rule">'+rt+'</div></div>';
     } else {
       var _src = _artSrc(card);
       var _onerr = _src ? ' onerror="_imgErr(this)"' : '';
@@ -1971,6 +1973,7 @@ function drawPage(cards){
           '<div class="ci-mana">'+renderManaCost(card.manaCost,22)+'</div>'+
           (superStr?'<div class="ci-super">'+e(superStr)+'</div>':'')+
           (subStr?'<div class="ci-sub">'+e(subStr)+'</div>':'')+
+          (isDetails&&essenceArea===null&&card.lastUpdated?'<div class="ci-dt-date">'+_fmtDate(card.lastUpdated)+'</div>':'')+
         '</div>'+
         statStripHtml+
       '</div>'+
@@ -2178,7 +2181,7 @@ function openMod(card){
     h+='<div style="display:flex;gap:8px;margin-top:auto">'
       +'<button class="madd-3" id="maddbtn3" type="button" data-deck="'+(gearOnly ? 'armament' : 'main')+'" title="Add 3 copies" aria-label="Add 3 copies to the '+addWhere+'">+3</button>'
       +'<button class="madd" id="maddbtn" type="button" data-deck="'+(gearOnly ? 'armament' : 'main')+'" aria-label="Add to '+addWhere+'" style="flex:1">'+uiIco('plus')+' Add</button>'
-      +(!gearOnly && _isArmamentLegal(card) ? '<button class="madd madd-wish madd-arm" id="maddbtn2" type="button" data-deck="armament" style="flex:0.9;font-size:.85rem;padding:13px 10px">'+uiIco('plus')+' Armament</button>' : '')
+      +(!gearOnly && _isArmamentLegal(card) ? '<button class="madd madd-wish madd-arm" id="maddbtn2" type="button" data-deck="armament" style="flex:0.9">'+uiIco('plus')+' Armament</button>' : '')
       +'</div>';
   } else if(isEssenceMod){
     h+='<button class="madd" id="maddbtn" type="button" data-deck="essence" aria-label="Add to Essence Deck">'+uiIco('plus')+' Add</button>';
@@ -2186,7 +2189,7 @@ function openMod(card){
     h+='<div style="display:flex;gap:8px;margin-top:auto">'
       +'<button class="madd-3" id="maddbtn3" type="button" data-deck="main" title="Add 3 copies" aria-label="Add 3 copies to the Main Deck">+3</button>'
       +'<button class="madd" id="maddbtn" type="button" data-deck="main" aria-label="Add to Main Deck" style="flex:1">'+uiIco('plus')+' Add</button>'
-      +'<button class="madd madd-wish" id="maddbtn2" type="button" data-deck="wish" style="flex:0.7;font-size:.85rem;padding:13px 10px">'+uiIco('plus')+' Wish</button>'
+      +'<button class="madd madd-wish" id="maddbtn2" type="button" data-deck="wish" style="flex:0.7">'+uiIco('plus')+' Wish</button>'
       +'</div>';
   }
   /* not a copy, as Duplicate makes: the official card itself, kept in step with the official set, in a saga of yours */

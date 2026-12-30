@@ -1051,6 +1051,7 @@ function _dlFilter(){
   });
   var empty = document.getElementById('dlEmpty');
   if(empty) empty.style.display = shown ? 'none' : 'block';
+  if(typeof lookLineSoon === 'function') lookLineSoon();
 }
 
 /* Everything that remembers a deck by name (TBO.host.deck, TBO.deckPick, TBO.host.ddeck, DRS.deck) follows a rename. */
@@ -1076,6 +1077,17 @@ function _deckRenamed(oldName, newName){
 }
 window._deckRenamed = _deckRenamed;
 
+/* Its words in one line, set smaller until they fit, down to min; past that the name ends in dots. */
+function _dlOneLine(el, min){
+  if(!el || el.querySelector('input')) return;
+  el.style.fontSize = '';
+  var size = parseFloat(getComputedStyle(el).fontSize);
+  for(var i = 0; i < 24 && size > min && el.scrollWidth > el.clientWidth + .5; i++){
+    size = Math.max(min, Math.min(size - .5, size * el.clientWidth / el.scrollWidth));
+    el.style.fontSize = size + 'px';
+  }
+}
+var _dlEye = null, _dlWide = 0;
 function renderDeckLists(){
   var saved = _savedLoad();
   var grid = document.getElementById('dlGrid');
@@ -1087,61 +1099,18 @@ function renderDeckLists(){
   if(empty) empty.style.display='none';
   var cardMap = {};
   CARDS.forEach(function(c){ cardMap[c.name] = c; });
-
-  function _drawMiniPipBar(canvas, labels, values){
-    var dpr = window.devicePixelRatio||1;
-    var W = canvas.parentElement ? Math.max(canvas.parentElement.clientWidth - 10, 80) : 180;
-    var BAR_H = 28, ICON_R = 9, PAD = 2;
-    var H = BAR_H + PAD*2;
-    var total = values.reduce(function(a,b){return a+b;},0);
-    if(!total){ canvas.width=0; canvas.height=0; return; }
-    var SLANT_DEG = 66;
-    var dx = BAR_H / Math.tan(SLANT_DEG * Math.PI / 180);
-    var W_CANVAS = W + Math.ceil(dx);
-    canvas.width = W_CANVAS*dpr; canvas.height = H*dpr;
-    canvas.style.width = W_CANVAS+'px'; canvas.style.height = H+'px';
-    var ctx = canvas.getContext('2d'); ctx.scale(dpr,dpr);
-    var fracs = values.map(function(v){return v/total;});
-    var cumW = [0];
-    fracs.forEach(function(f){cumW.push(cumW[cumW.length-1]+f*W);});
-    var BY = PAD, BH = BAR_H;
-    labels.forEach(function(color,i){
-      var x0=cumW[i], x1=cumW[i+1];
-      var fill = PIP_FILL[color]||'#888';
-      var outline = PIP_OUTLINE[color]||'#000';
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(x0+dx,BY); ctx.lineTo(x1+dx,BY);
-      ctx.lineTo(x1,BY+BH); ctx.lineTo(x0,BY+BH);
-      ctx.closePath(); ctx.clip();
-      ctx.fillStyle = fill;
-      ctx.fillRect(0,BY,W_CANVAS,BH);
-      var segCx=(x0+x1)/2+dx/2, segCy=BY+BH/2;
-      if(ICON_IMGS[color] && ICON_IMGS[color].complete && ICON_IMGS[color].naturalWidth>0){
-        ctx.save();
-        ctx.beginPath(); ctx.arc(segCx,segCy,ICON_R,0,Math.PI*2); ctx.clip();
-        ctx.drawImage(ICON_IMGS[color],segCx-ICON_R,segCy-ICON_R,ICON_R*2,ICON_R*2);
-        ctx.restore();
-      }
-      ctx.restore();
-      ctx.strokeStyle = outline; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(x0+dx,BY); ctx.lineTo(x0,BY+BH); ctx.stroke();
+  /* fitted again when the page is made wider or narrower, and moving again when the pointer comes back (cjGemMoving) */
+  if(!_dlEye && window.ResizeObserver){
+    _dlEye = new ResizeObserver(function(){
+      if(!grid.clientWidth || grid.clientWidth === _dlWide) return;
+      _dlWide = grid.clientWidth;
+      requestAnimationFrame(function(){ grid.querySelectorAll('.dl-card').forEach(function(c){ if(c._fit) c._fit(); }); });
     });
-    var lastOutline = PIP_OUTLINE[labels[labels.length-1]]||'#000';
-    ctx.strokeStyle = lastOutline; ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(cumW[labels.length]+dx,BY);
-    ctx.lineTo(cumW[labels.length],BY+BH);
-    ctx.stroke();
-    var thOutline = getComputedStyle(document.documentElement).getPropertyValue('--gd').trim()||'#7a6030';
-    ctx.strokeStyle = thOutline; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cumW[0]+dx,BY); ctx.lineTo(cumW[labels.length]+dx,BY);
-    ctx.lineTo(cumW[labels.length],BY+BH); ctx.lineTo(cumW[0],BY+BH);
-    ctx.closePath(); ctx.stroke();
+    _dlEye.observe(grid);
+    grid.addEventListener('pointerover', function(){ cjGemGo(); }, {passive:true});
   }
 
-  names.forEach(function(name){
+  names.forEach(function(name, at){
     var entry = saved[name];
     var mainText = '', essText = '', wishText = '';
     var savedMode = 'constructed';
@@ -1227,7 +1196,7 @@ function renderDeckLists(){
     cardEl.innerHTML =
       '<div class="dl-card-acts"><button class="dl-card-dup nb nb-purple nb-s nb-over" title="Duplicate" data-dn="'+e(name)+'">'+uiIco('copy')+'Duplicate</button><button class="dl-card-del nb nb-red nb-s nb-over" title="Delete" data-dn="'+e(name)+'">Delete &#10005;</button></div>'+
       '<div class="dl-card-hero">'+(heroUrl ? '<img src="'+e(heroUrl)+'" alt="" loading="lazy">' : '')+'<div class="dl-card-hero-grad"></div></div>'+
-      '<div class="dl-card-top"><div class="dl-card-name-box"><span class="dl-card-name">'+e(name)+'</span></div><div style="display:flex;align-items:center;gap:4px"><div class="dl-card-mode-box"><span class="dl-card-mode">'+modeLabel+'</span></div><span class="dl-card-legal '+legalClass+'">'+legalIcon+'</span></div></div>'+
+      '<div class="dl-card-top"><div class="dl-card-name-box"><span class="dl-card-name" title="'+e(name)+'">'+e(name)+'</span></div><div class="dl-card-type"><div class="dl-card-mode-box"><span class="dl-card-mode">'+modeLabel+'</span></div><span class="dl-card-legal '+legalClass+'">'+legalIcon+'</span></div></div>'+
       '<div class="dl-card-body">'+
         (isDraft
           ? '<div class="dl-card-row">'+
@@ -1243,8 +1212,8 @@ function renderDeckLists(){
               '<span>Avg CMC: <strong>'+avgCmc+'</strong></span>'+
             '</div>')+
         '<div class="dl-card-bars">'+
-          '<canvas class="dl-pip-canvas" style="display:block;width:100%"></canvas>'+
-          (essTotal2 > 0 ? '<canvas class="dl-ess-canvas" style="display:block;width:100%;margin-top:3px"></canvas>' : '')+
+          (pipLabels.length ? '<canvas class="dl-pip-canvas" id="dlPip'+at+'"></canvas>' : '')+
+          (essTotal2 > 0 ? '<canvas class="dl-ess-canvas" id="dlEss'+at+'"></canvas>' : '')+
         '</div>'+
       '</div>';
 
@@ -1330,19 +1299,18 @@ function renderDeckLists(){
 
     grid.appendChild(cardEl);
 
-    requestAnimationFrame(function(){
-      // Lock the width, so minimising a panel does not resize the tiles.
-      if(!cardEl._wLocked && cardEl.clientWidth > 50){
-        cardEl.style.width = cardEl.clientWidth + 'px';
-        cardEl._wLocked = true;
-      }
-      var pipCanvas = cardEl.querySelector('.dl-pip-canvas');
-      if(pipCanvas && pipLabels.length) _drawMiniPipBar(pipCanvas, pipLabels, pipValues);
-      else if(pipCanvas) pipCanvas.style.display='none';
-      var essCanvas = cardEl.querySelector('.dl-ess-canvas');
-      if(essCanvas && essLabels.length) _drawMiniPipBar(essCanvas, essLabels, essValues);
-      else if(essCanvas) essCanvas.style.display='none';
-    });
+    /* What depends on how wide the box is: its name and its counts each on one line, and its graphs (the Build page's, small). */
+    cardEl._fit = function(){
+      var body = cardEl.querySelector('.dl-card-bars'), w = body ? body.clientWidth : 0;
+      if(w < 60) return;
+      _dlOneLine(nameEl, 12); _dlOneLine(cardEl.querySelector('.dl-card-row'), 12);
+      var bar = w > 420 ? 32 : 30;
+      [['.dl-pip-canvas', pipLabels, pipValues], ['.dl-ess-canvas', essLabels, essValues]].forEach(function(b){
+        var cv = cardEl.querySelector(b[0]);
+        if(cv && b[1].length) drawPipBar(cv, b[1], b[2], {w:w, bar:bar});
+      });
+    };
+    requestAnimationFrame(cardEl._fit);
   });
 }
 
@@ -1701,11 +1669,20 @@ function catFitTabs(){
 }
 function _tabsOver(row){
   if(row.scrollWidth > row.clientWidth + 1) return true;
-  var edge = row.getBoundingClientRect().right + 0.5;
-  var kids = row.querySelectorAll('.tab-btn, .vb, .info-toggle-wrap, .dl-count');
-  for(var i = 0; i < kids.length; i++){
-    if(kids[i].getClientRects().length && kids[i].getBoundingClientRect().right > edge) return true;
-  }
+  /* Play Online stands in the middle of the row (redesign.css): the pages end before it, the tools start after it. */
+  var on = document.getElementById('btnOnline'), o = on && on.getClientRects().length ? on.getBoundingClientRect() : null;
+  var r = row.getBoundingClientRect(), mid = o && o.bottom > r.top ? o : null;
+  var side = function(sel, lo, hi){
+    var kids = row.querySelectorAll(sel);
+    for(var i = 0; i < kids.length; i++){
+      if(!kids[i].getClientRects().length) continue;
+      var k = kids[i].getBoundingClientRect();
+      if(k.left < lo - 0.5 || k.right > hi + 0.5) return true;
+    }
+    return false;
+  };
+  if(side('.tabs-main>*', r.left, mid ? mid.left - 6 : r.right)) return true;
+  if(side('.tabs-tools>*', mid ? mid.right + 6 : r.left, r.right)) return true;
   return false;
 }
 window.catFitTabs = catFitTabs;

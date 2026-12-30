@@ -16,6 +16,13 @@ src/holo_foil.css
 src/medieval.css
 src/dungeon.css
 src/mobile.css
+src/redesign.css
+src/redesign_pages.css
+src/redesign_windows.css
+src/redesign_play.css
+src/redesign_phone.css
+src/redesign_classic.css
+src/redesign_board.css
 src/style_close.html
 data/json_islands.txt
 src/markup_head.html
@@ -72,6 +79,7 @@ src/catalog/cat_table3d.js
 src/catalog/cat_table3d_rb.js
 src/catalog/cat_ctrdice3d.js
 src/catalog/cat_playfx.js
+src/catalog/cat_look.js
 src/catalog/cat_mobile.js
 src/catalog/cat_tail.js
 src/ed2_marker.html
